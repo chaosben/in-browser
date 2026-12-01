@@ -4,10 +4,6 @@ import { createSocket } from 'node:dgram';
 // the router (UPnP IGD) to forward it, so browsers behind any NAT reach the node at the router's public IPv4.
 // Without UPnP (off, or not allowed for this computer) the log says which ports to forward by hand.
 
-/** UDP ports of the node's WebRTC sockets: below the ephemeral ranges of Linux (32768–) and Windows (49152–), and
- * wide enough for several instances and devices (werift takes one port per local address and connection). */
-export const ICE_PORTS: [number, number] = [29400, 29449];
-
 const SSDP = { address: '239.255.255.250', port: 1900 };
 const SEARCH_TARGETS = [
 	'urn:schemas-upnp-org:device:InternetGatewayDevice:1',

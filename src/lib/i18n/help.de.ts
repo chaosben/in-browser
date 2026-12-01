@@ -492,7 +492,7 @@ const help: typeof enHelp = {
 						},
 						service: {
 							title: '3. Dauerhaft laufen lassen',
-							text: 'Richtet einen Hintergrunddienst ein: unter Linux einen systemd-Benutzerdienst, unter Windows eine Aufgabe bei der Anmeldung.',
+							text: 'Richtet einen Hintergrunddienst ein: unter Linux einen systemd-Benutzerdienst, unter Windows eine Aufgabe bei der Anmeldung. Außerdem gibt er die Ports des Nodes in der Firewall des Rechners frei (ufw oder firewalld unter Linux, die Windows-Firewall) – dafür fragt er einmal nach deinem Passwort oder der Erlaubnis von Windows.',
 							code: 'in-browser-p2p-node install home',
 							tip: 'Unter Linux endet ein Benutzerdienst, wenn du dich abmeldest. Auf einem Server erlaubst du ihm mit „loginctl enable-linger $USER“ weiterzulaufen.'
 						},
@@ -502,7 +502,7 @@ const help: typeof enHelp = {
 							options: {
 								pair: { label: 'pair <name>', text: 'Fügt eine neue Instanz als Gerät hinzu und fragt nach dem Link aus „Gerät hinzufügen“. „--folder <dir>“ wählt den synchronisierten Ordner (Standard: im Datenordner), „--name <device name>“ den Namen, den deine Geräte sehen, „--exclude <ordner>“ lässt einen Ordner von Meine Dateien aus (für mehrere wiederholen, z. B. „--exclude Videos --exclude Fotos/2019“). Ohne „--exclude“ bekommt der Rechner alles.' },
 								run: { label: 'run <name>', text: 'Startet eine Instanz im Vordergrund, z. B. um zuzusehen.' },
-								install: { label: 'install <name>', text: 'Lässt sie im Hintergrund und bei jedem Start laufen. „uninstall <name>“ beendet das und behält die Daten.' },
+								install: { label: 'install <name>', text: 'Lässt sie im Hintergrund und bei jedem Start laufen und gibt ihre Ports in der Firewall frei. „uninstall <name>“ beendet das und behält die Daten und die Firewall-Regel (andere Instanzen nutzen dieselben Ports); es nennt den Befehl, der die Regel entfernt.' },
 								status: { label: 'status [<name>]', text: 'Zeigt Geräte, Ordner, Papierkorb und frühere Versionen einer oder aller Instanzen.' },
 								update: { label: 'update', text: 'Sucht jetzt nach einer neuen Version statt innerhalb der Stunde.' }
 							}
@@ -531,7 +531,7 @@ const help: typeof enHelp = {
 					items: {
 						why: {
 							title: 'Warum das wichtig ist',
-							text: 'Geräte verbinden sich direkt, ohne Umweg-Server. Zu Hause klappt das immer. Von unterwegs – ein Telefon im Mobilfunk, ein Laptop im Hotel – kommt die Verbindung nur durch deinen Router, wenn der Node dort erreichbar ist.'
+							text: 'Geräte verbinden sich direkt, ohne Umweg-Server. Zu Hause klappt das immer, aus den meisten Netzen unterwegs auch – vor allem, wenn beide Seiten IPv6 haben. Nur wenige Netze – manche Mobilfunk- und Firmennetze – lassen eine Verbindung bloß durch, wenn der Node an deinem Router von außen erreichbar ist. Für sie leitet der Node seine Ports weiter und öffnet die Firewall.'
 						},
 						upnp: {
 							title: 'Automatisch: UPnP',
@@ -547,7 +547,7 @@ const help: typeof enHelp = {
 						},
 						firewall: {
 							title: 'Firewall',
-							text: 'Hat der Rechner eine eigene Firewall, erlaube denselben Bereich auch dort, z. B. mit ufw:',
+							text: '„install“ gibt UDP 29400–29449 in ufw, firewalld und der Windows-Firewall selbst frei (Regel „in-browser p2p-node“). Hast du das abgelehnt oder nutzt du eine andere Firewall, erlaube den Bereich selbst, z. B. mit ufw:',
 							code: 'sudo ufw allow 29400:29449/udp'
 						},
 						cgnat: {

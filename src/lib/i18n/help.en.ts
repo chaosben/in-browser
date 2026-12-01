@@ -496,7 +496,7 @@ const help = {
 						},
 						service: {
 							title: '3. Keep it running',
-							text: 'Installs a background service: a systemd user service on Linux, a task at logon on Windows.',
+							text: 'Installs a background service: a systemd user service on Linux, a task at logon on Windows. It also allows the node’s ports in the computer’s firewall (ufw or firewalld on Linux, the Windows firewall) – for that it asks once for your password or Windows’ permission.',
 							code: 'in-browser-p2p-node install home',
 							tip: 'On Linux, a user service stops when you log out. On a server, allow it to keep running with “loginctl enable-linger $USER”.'
 						},
@@ -506,7 +506,7 @@ const help = {
 							options: {
 								pair: { label: 'pair <name>', text: 'Adds a new instance as a device and asks for the link from “Add device”. “--folder <dir>” picks the synced folder (default: inside the data folder), “--name <device name>” the name your devices see, “--exclude <folder>” leaves a folder of My files out (repeat it for more, e.g. “--exclude Videos --exclude Photos/2019”). Without “--exclude” the computer gets everything.' },
 								run: { label: 'run <name>', text: 'Runs an instance in the foreground, e.g. to watch it.' },
-								install: { label: 'install <name>', text: 'Runs it in the background and at every start. “uninstall <name>” stops that and keeps the data.' },
+								install: { label: 'install <name>', text: 'Runs it in the background and at every start, and allows its ports in the firewall. “uninstall <name>” stops that and keeps the data and the firewall rule (other instances use the same ports); it names the command that removes the rule.' },
 								status: { label: 'status [<name>]', text: 'Shows devices, folder, trash and earlier versions of one or all instances.' },
 								update: { label: 'update', text: 'Looks for a new version now instead of within the hour.' }
 							}
@@ -535,7 +535,7 @@ const help = {
 					items: {
 						why: {
 							title: 'Why it matters',
-							text: 'Devices connect directly, without a relay server. At home that always works. From outside – a phone on mobile data, a laptop in a hotel – the connection only gets through your router if the node can be reached there.'
+							text: 'Devices connect directly, without a relay server. At home that always works, and from most networks outside too – especially where both ends have IPv6. Only a few networks – some mobile data and company networks – let a connection through only when the node can be reached at your router from outside. For them the node forwards its ports and opens the firewall.'
 						},
 						upnp: {
 							title: 'Automatic: UPnP',
@@ -551,7 +551,7 @@ const help = {
 						},
 						firewall: {
 							title: 'Firewall',
-							text: 'If the computer has a firewall of its own, allow the same range there too, e.g. with ufw:',
+							text: '“install” allows UDP 29400–29449 in ufw, firewalld and the Windows firewall by itself (rule “in-browser p2p-node”). If that was declined, or for another firewall, allow the range yourself, e.g. with ufw:',
 							code: 'sudo ufw allow 29400:29449/udp'
 						},
 						cgnat: {

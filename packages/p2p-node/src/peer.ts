@@ -15,7 +15,8 @@ import en from '@in-browser/files/i18n/en.js';
 import { EXIT_REMOVED, PAIR_LINK, type FromPeer, type ToPeer } from './ipc.js';
 import { fileStore } from './store.js';
 import { fsTree } from './tree.js';
-import { ICE_PORTS, keepForwarded } from './upnp.js';
+import { ICE_PORTS } from './ports.js';
+import { keepForwarded } from './upnp.js';
 import { watchTree } from './watch.js';
 
 // The sync process of one p2p-node instance (the bundle the site serves as `/p2p-node/peer-<commit>.js`). The

@@ -14,8 +14,9 @@ The package is consumed as source like the others, but Node can't run it that wa
 
 - `src/peer.ts`: the sync process: `Device` from `@in-browser/files` with a folder (`tree.ts`), JSON state
   (`store.ts`) and Trystero with [werift](https://github.com/shinyoshiaki/werift-webrtc) as WebRTC (pure JavaScript, no
-  native modules); `upnp.ts` keeps its fixed UDP range forwarded by the router.
-- `src/starter.ts`: instances, updates (`updates.ts`), service setup (`service.ts`), sandbox (`sandbox.ts`).
+  native modules); `upnp.ts` keeps its fixed UDP range (`ports.ts`) forwarded by the router.
+- `src/starter.ts`: instances, updates (`updates.ts`), service setup and firewall rule (`service.ts`), sandbox
+  (`sandbox.ts`).
 - `src/release.ts`: manifest and signature. The private release key is never in the repository. The build reads it
   from `P2P_NODE_SIGNING_KEY` or `~/.config/in-browser/p2p-node-signing-key.json`. Without it the build is
   unsigned: fine for tests, but nodes refuse it and `npm run deploy` stops.

@@ -5,8 +5,8 @@
 // private key never enters the repository (see `scripts/build.ts`).
 
 /** Version of the starter (`starter.ts`); a manifest can require a newer one for its sync process */
-/** 2: `pair --exclude` · 3: releases only forward (`built`), `pair` asks for the link and hands it on outside the arguments */
-export const STARTER_VERSION = 3;
+/** 2: `pair --exclude` · 3: releases only forward (`built`), `pair` asks for the link and hands it on outside the arguments · 4: `install` opens the firewall */
+export const STARTER_VERSION = 4;
 
 /** Public release key (Ed25519, raw, base64url) */
 export const RELEASE_KEY = '2KGRb82KM5mWDO9mmhTx4fnyjUtBW7Cj0pP8SRLArbg';
