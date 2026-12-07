@@ -328,8 +328,6 @@ const en = {
 		ahead: 'Has changes this device doesn’t have yet.',
 		selfAhead:
 			'Another of your devices has changes this device doesn’t have yet. Open in-browser there (or on a device that synced with it) before you continue here – otherwise conflict copies may appear.',
-		selfBehind: (ago: string) =>
-			`This device was last synced ${ago}. Open in-browser on one of your other devices before you continue here – otherwise conflict copies may appear.`,
 		excludedCount: (n: number) => (n === 1 ? '1 folder not synced on this device' : `${n} folders not synced on this device`),
 		pendingDeletes: (n: number) => `${n} files were deleted on another device. Delete them here as well?`,
 		applyDeletes: 'Delete here too',

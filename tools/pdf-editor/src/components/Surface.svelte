@@ -12,7 +12,7 @@
 	import { highlightBoxes } from '#lib/render/highlight.js';
 	import { isCommented, isMarkup, pdfKit, type MarkKind, type MarkupItem } from '#lib/render/markup.js';
 	import type { CaretItem } from '#lib/render/caret.js';
-	import { isNote, NOTE_SIZE } from '#lib/render/note.js';
+	import { drawNote, isNote, NOTE_SIZE, type NoteItem } from '#lib/render/note.js';
 	import { DOCUMENT_FONTS } from '@in-browser/graphics/rich-text.js';
 	import { loadFonts, onFontsChanged } from '@in-browser/graphics/fonts.js';
 	import { fontOf, isText, loadTextFont, minTextSize, roomOf, withText, type TextItem } from '#lib/render/textbox.js';
@@ -29,9 +29,10 @@
 	import { shownBox } from '#lib/model/fields.js';
 	import { formView } from '#lib/model/forms.svelte.js';
 	import type { PdfDocument } from '#lib/model/document.svelte.js';
-	import { caretColor, isCaretTool, isMarkTool, isTextTool, markColors, measureTool, noteColor, noteIcon, newTextFormat, stampChoice, textStyle, tools } from '#lib/model/tools.svelte.js';
+	import { caretColor, choose, isCaretTool, isMarkTool, isTextTool, markColors, measureTool, noteColor, noteIcon, newTextFormat, stampChoice, textStyle, tools } from '#lib/model/tools.svelte.js';
 	import { intlLocale, m } from '#lib/i18n/index.js';
-	import { stampTool, stampWords } from '#lib/model/stamps.svelte.js';
+	import { placing, stampTool, stampWords } from '#lib/model/stamps.svelte.js';
+	import { placeAt } from '@in-browser/graphics/place.js';
 	import { isLink } from '#lib/render/link.js';
 	import { shapePoints, withStyle } from '@in-browser/ink/shapes.js';
 	import { contentAt, contentEdit, cornerAt, movedBox, unionBox } from '#lib/model/content.svelte.js';
@@ -461,8 +462,8 @@
 					selection.select(there.page, new Set([on.id]));
 					return onedit?.(on.id);
 				}
-				const k = NOTE_SIZE / 20;
-				const id = pdf.items.addItem(hit.index, { id: crypto.randomUUID(), type: 'note', x: hit.x - 4 * k, y: hit.y - 20 * k, color: noteColor.value, text: '', ...(noteIcon.value !== 'Comment' && { icon: noteIcon.value }) });
+				const placed = placedItem(s, pdf, hit);
+				const id = placed && pdf.items.addItem(hit.index, placed);
 				if (!id) return;
 				selection.select(hit.index, new Set([id]));
 				onedit?.(id);
@@ -481,7 +482,8 @@
 			end(cancelled) {
 				if (cancelled) return;
 				if (on && isNote(on)) return selection.select(there.page, new Set([on.id]));
-				onattach?.(hit.index, hit.x - NOTE_SIZE / 2, hit.y - NOTE_SIZE / 2);
+				const placed = placedItem(s, pdf, hit);
+				if (placed) onattach?.(hit.index, placed.x, placed.y);
 			}
 		};
 	}
@@ -490,6 +492,8 @@
 	 * (null while its picture is still being read) */
 	function stampItem(pdf: PdfDocument, hit: { index: number; x: number; y: number }): StampItem | null {
 		const page = pdf.pages[hit.index];
+		const once = placing.current;
+		if (once) return { ...pictureStamp(once.picture, page, hit.x, hit.y, once.side), ...once.more };
 		if (stampChoice.custom) return stampTool.picture && pictureStamp(stampTool.picture, page, hit.x, hit.y);
 		const name = suiteSettings.values.profile.name;
 		// Date and time as chosen, each on its own
@@ -512,9 +516,15 @@
 		return {
 			move() {},
 			end(cancelled) {
-				const item = cancelled ? null : stampItem(pdf, hit);
+				const item = cancelled ? null : placedItem(s, pdf, hit);
 				const id = item && pdf.items.addItem(hit.index, item);
-				if (id) selection.select(hit.index, new Set([id]));
+				if (!id) return;
+				selection.select(hit.index, new Set([id]));
+				// A picture, a barcode: one; then “Select”
+				if (placing.current?.once) {
+					placing.current = null;
+					choose('lasso');
+				}
 			}
 		};
 	}
@@ -550,46 +560,94 @@
 	/** The box of "Stamp from area" while it is dragged open */
 	const CAPTURE_TINT = '#3b82f655';
 
-	// The stamp follows the pointer before it is placed (a mouse or a hovering pen; a finger has no place before it taps)
-	let stampGhost = $state<HTMLCanvasElement>();
+	/** What a click with the chosen tool places at a point of a page – a stamp, a picture, a note, a file's paper clip –
+	 * before it is snapped (null: the tool places nothing of its own size) */
+	function placeable(pdf: PdfDocument, hit: { index: number; x: number; y: number }): StampItem | NoteItem | null {
+		if (tools.tool === 'stamp') return stampItem(pdf, hit);
+		const k = NOTE_SIZE / 20;
+		// A note's tail points at the click, a paper clip's middle lies there
+		if (tools.tool === 'note') return { id: crypto.randomUUID(), type: 'note', x: hit.x - 4 * k, y: hit.y - 20 * k, color: noteColor.value, text: '', ...(noteIcon.value !== 'Comment' && { icon: noteIcon.value }) };
+		if (tools.tool === 'attach') return { id: crypto.randomUUID(), type: 'note', x: hit.x - NOTE_SIZE / 2, y: hit.y - NOTE_SIZE / 2, color: noteColor.value, text: '', file: { key: '', name: '', size: 0 } };
+		return null;
+	}
+
+	/** Alt while the pointer moved: snapping the other way round (the click places what the pointer showed) */
+	let placeAlt = false;
+
+	/** The item the chosen tool places at a point: on the page, snapped like a moved item (`placeAt`) – the preview and
+	 * the click both use it, so what was shown lands */
+	function placedItem<T extends StampItem | NoteItem>(s: PdfStage, pdf: PdfDocument, hit: { index: number; x: number; y: number }, guides = false): T | null {
+		const item = placeable(pdf, hit) as T | null;
+		if (!item) return null;
+		const page = pdf.pages[hit.index];
+		const b = pdfKit.bounds(item);
+		const targets = tools.snap !== placeAlt ? s.snapTargets(hit.index, new Set()) : null;
+		const tol = SNAP_PX / s.view.zoom;
+		const { rect, guides: found } = placeAt({ x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 }, { w: b.x1 - b.x0, h: b.y1 - b.y0 }, { x: 0, y: 0, w: page.w, h: page.h }, targets ? { targets, tol: { x: tol, y: tol } } : undefined);
+		if (guides) s.setGuides(found && targets ? { page: hit.index, guides: found, targets } : null);
+		return { ...item, x: item.x + rect.x - b.x0, y: item.y + rect.y - b.y0 };
+	}
+
+	// What a click places follows the pointer before (a mouse or a hovering pen; a finger has no place before it taps,
+	// and fingers pan): drawn at its real size, 60 % opaque, with the guides it snaps to; it follows the view when the
+	// wheel scrolls or zooms
+	let placeGhost = $state<HTMLCanvasElement>();
+	const placesItems = () => tools.tool === 'stamp' || tools.tool === 'note' || tools.tool === 'attach';
 	$effect(() => {
 		const root = elements?.root;
 		const s = stage;
-		const canvas = stampGhost;
+		const canvas = placeGhost;
 		if (!root || !s || !canvas) return;
-		const hide = () => (canvas.style.display = 'none');
+		let last: PointerEvent | null = null;
+		let frame = 0;
+		const hide = () => {
+			if (canvas.style.display !== 'none') s.setGuides(null);
+			canvas.style.display = 'none';
+		};
 		const show = (e: PointerEvent) => {
-			if (tools.tool !== 'stamp' || e.pointerType === 'touch' || e.buttons || doc.editable !== 'yes') return hide();
+			last = e;
+			placeAlt = e.altKey;
+			if (!placesItems() || e.pointerType === 'touch' || e.buttons || doc.editable !== 'yes') return hide();
 			const [sx, sy] = s.local(e.clientX, e.clientY);
 			const hit = s.pageAt(sx, sy);
-			const item = hit && stampItem(doc, hit);
+			const item = hit && placedItem(s, doc, hit, true);
 			if (!hit || !item) return hide();
+			const b = pdfKit.bounds(item);
 			const k = s.view.zoom * devicePixelRatio;
-			const [w, h] = [Math.max(1, Math.round(item.w * k)), Math.max(1, Math.round(item.h * k))];
+			const [w, h] = [Math.max(1, Math.round((b.x1 - b.x0) * k)), Math.max(1, Math.round((b.y1 - b.y0) * k))];
 			if (canvas.width !== w || canvas.height !== h) [canvas.width, canvas.height] = [w, h];
 			const ctx = canvas.getContext('2d');
 			if (!ctx) return;
 			ctx.setTransform(1, 0, 0, 1, 0, 0);
 			ctx.clearRect(0, 0, w, h);
-			ctx.setTransform(k, 0, 0, k, -item.x * k, -item.y * k);
-			drawStamp(ctx, item);
-			canvas.style.width = `${item.w * s.view.zoom}px`;
-			canvas.style.height = `${item.h * s.view.zoom}px`;
-			canvas.style.transform = `translate(${sx - (hit.x - item.x) * s.view.zoom}px, ${sy - (hit.y - item.y) * s.view.zoom}px)`;
+			ctx.setTransform(k, 0, 0, k, -b.x0 * k, -b.y0 * k);
+			if (isStamp(item)) drawStamp(ctx, item);
+			else drawNote(ctx, item);
+			canvas.style.width = `${(b.x1 - b.x0) * s.view.zoom}px`;
+			canvas.style.height = `${(b.y1 - b.y0) * s.view.zoom}px`;
+			canvas.style.transform = `translate(${sx - (hit.x - b.x0) * s.view.zoom}px, ${sy - (hit.y - b.y0) * s.view.zoom}px)`;
 			canvas.style.display = '';
+		};
+		// After the view moved under a resting pointer
+		const again = () => {
+			cancelAnimationFrame(frame);
+			frame = requestAnimationFrame(() => last && canvas.style.display !== 'none' && show(last));
 		};
 		root.addEventListener('pointermove', show);
 		root.addEventListener('pointerleave', hide);
 		root.addEventListener('pointerdown', hide);
+		root.addEventListener('wheel', again, { passive: true });
 		return () => {
+			cancelAnimationFrame(frame);
 			root.removeEventListener('pointermove', show);
 			root.removeEventListener('pointerleave', hide);
 			root.removeEventListener('pointerdown', hide);
+			root.removeEventListener('wheel', again);
 			hide();
 		};
 	});
 	$effect(() => {
-		if (tools.tool !== 'stamp' && stampGhost) stampGhost.style.display = 'none';
+		if (!placesItems() && placeGhost) placeGhost.style.display = 'none';
 	});
 
 	/** The item of the editor at a screen point */
@@ -1066,6 +1124,6 @@
 	<!-- What is picked of the pages' own content ("Edit content") -->
 	<div bind:this={contentHost} class="pointer-events-none absolute inset-0 overflow-hidden"></div>
 	<!-- The stamp about to be placed, at the pointer -->
-	<canvas bind:this={stampGhost} class="pointer-events-none absolute top-0 left-0 opacity-60" style:display="none"></canvas>
+	<canvas bind:this={placeGhost} class="pointer-events-none absolute top-0 left-0 opacity-60" style:display="none"></canvas>
 	{#if stage}{@render children?.(stage)}{/if}
 </SurfaceLayers>

@@ -6,7 +6,7 @@ import { openPdf } from '@in-browser/pdf/pdfjs.js';
 import type { NewAnnotation } from '@in-browser/pdf/write/annotations.js';
 import { IncrementalPdf } from '@in-browser/pdf/write/incremental.js';
 import { pdfKit, type MarkupItem, type PdfItem } from '#lib/render/markup.js';
-import { registerStampImage, stampBitmap, stampsSharp, type StampItem } from '#lib/render/stamp.js';
+import { asSaved, croppedReady, registerStampImage, stampBitmap, stampsSharp, type StampItem } from '#lib/render/stamp.js';
 import type { CaretItem } from '#lib/render/caret.js';
 import type { LinkItem } from '#lib/render/link.js';
 import { isMeasured, measureText } from '#lib/render/measure.js';
@@ -209,6 +209,32 @@ describe('annotations of drawn items', () => {
 		expect(found[1].image).toMatchObject({ width: 2, height: 1 });
 		const bitmap = await imageBitmap(found[1].image!);
 		expect([bitmap.width, bitmap.height]).toEqual([2, 1]);
+	});
+
+	it('writes a cropped picture as only the part shown – the rest is not in the file', async () => {
+		const toUser = toUserSpace(pageTransform([0, 0, 300, 400], 0));
+		const date = new Date();
+		// 4 × 2 pixels: red, green, blue, black columns
+		const canvas = document.createElement('canvas');
+		canvas.width = 4;
+		canvas.height = 2;
+		const ctx = canvas.getContext('2d')!;
+		['#ff0000', '#00ff00', '#0000ff', '#000000'].forEach((c, i) => {
+			ctx.fillStyle = c;
+			ctx.fillRect(i, 0, 1, 2);
+		});
+		registerStampImage('cropme', await encodeImage(await new Promise<Blob>((done) => canvas.toBlob((b) => done(b!), 'image/png'))));
+		// The two middle columns, 100 × 100 points at (40, 200)
+		const cropped: StampItem = { id: 'c', type: 'stamp', x: 40, y: 200, w: 100, h: 100, name: 'Image', color: '#000000', image: 'cropme', crop: { x: 0.25, y: 0, w: 0.5, h: 1 } };
+		await croppedReady([cropped]);
+		const saved = asSaved(cropped);
+		expect(saved.crop).toBeUndefined();
+		const out = await (await IncrementalPdf.open(await sample())).update({ annotations: new Map([[0, [withData(annotationOf(saved, toUser, undefined, date), saved, date, 0, 300, 400)]]]) });
+		const found = (await IncrementalPdf.open(out)).annotations(0);
+		expect(found[0].image).toMatchObject({ width: 2, height: 2 });
+		const [left, right] = [await pixel(out, 1, 0, 65, 250), await pixel(out, 1, 0, 115, 250)];
+		expect(left[1]).toBeGreaterThan(200);
+		expect(right[2]).toBeGreaterThan(200);
 	});
 
 	it('writes a stamp of an SVG as vectors – paths, arcs, transforms – and reads it back as vectors; an SVG with text stays pixels', async () => {

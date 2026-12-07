@@ -20,7 +20,8 @@ import { CARET_LINE, caretPoints, isCaret, type CaretItem } from '#lib/render/ca
 import { isLink, safeUrl, type LinkItem } from '#lib/render/link.js';
 import { isMeasured, labelBox, measureLabel, unitsPerPoint, type Measured } from '#lib/render/measure.js';
 import { isForm } from '@in-browser/pdf/write/form.js';
-import { isStamp, STAMP_TINT, stampImages, stampLayout, type StampItem } from '#lib/render/stamp.js';
+import { croppedPicture, isStamp, STAMP_TINT, stampImages, stampLayout, type StampItem } from '#lib/render/stamp.js';
+import { FULL } from '@in-browser/graphics/crop.js';
 import { isNote, NOTE_INK, NOTE_SIZE, noteIconOf, type NoteItem, attachedFiles, noteShape } from '#lib/render/note.js';
 
 /** Page points as shown → PDF user space (`toUserSpace` of `@in-browser/pdf/geometry.js`) */
@@ -268,12 +269,27 @@ function stampAnnotation(item: StampItem, toUser: ToUser, author: string | undef
 	) as NewAnnotation['rect'];
 	const ops = [`q ${[ax - ox, ay - oy, bx - ox, by - oy, ox, oy].map(num).join(' ')} cm`];
 	const states: NonNullable<NewAnnotation['appearance']['states']> = {};
-	const image = item.image ? stampImages.get(item.image) : undefined;
+	// A cropped pixel picture is written as only the part shown (cut before saving, `croppedReady`)
+	const cut = croppedPicture(item);
+	const image = cut ? stampImages.get(cut) : item.image ? stampImages.get(item.image) : undefined;
 	const base = { subtype: 'Stamp' as const, name: item.id, rect, author, modified, icon: item.name };
 	if (image && isForm(image)) {
-		// Its vectors, scaled into the box (form space: its own size, y up)
-		ops.push(`${num(item.w / image.width)} 0 0 ${num(-item.h / image.height)} 0 ${num(item.h)} cm /Fm0 Do Q`);
+		// Its vectors, scaled into the box (form space: its own size, y up); cropped: the whole drawing placed around
+		// the box and clipped to it
+		const c = item.crop ?? FULL;
+		const w = item.w / c.w;
+		const h = item.h / c.h;
+		const clip = item.crop ? `0 0 ${num(item.w)} ${num(item.h)} re W n ` : '';
+		ops.push(`${clip}${num(w / image.width)} 0 0 ${num(-h / image.height)} ${num(-c.x * w)} ${num(h - c.y * h)} cm /Fm0 Do Q`);
 		return { ...base, appearance: { content: ops.join('\n'), forms: [image] } };
+	}
+	if (image && item.crop && !cut) {
+		// Not cut (yet): the whole picture, clipped to the part shown
+		const c = item.crop;
+		const w = item.w / c.w;
+		const h = item.h / c.h;
+		ops.push(`0 0 ${num(item.w)} ${num(item.h)} re W n ${num(w)} 0 0 ${num(-h)} ${num(-c.x * w)} ${num(h - c.y * h)} cm /Im0 Do Q`);
+		return { ...base, appearance: { content: ops.join('\n'), images: [image] } };
 	}
 	if (image) {
 		// The picture fills the box (image space: y up)

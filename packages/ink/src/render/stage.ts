@@ -913,19 +913,6 @@ export class Stage<P extends SurfacePage, I extends SceneItem> {
 		return this.view.pageAt(this.rects, sx, sy);
 	}
 
-	/** Where something new goes: the page under a screen point, else the middle of the view on the current page */
-	insertPoint(sx?: number, sy?: number): { page: number; x: number; y: number } | null {
-		if (sx !== undefined && sy !== undefined) {
-			const hit = this.view.pageAt(this.rects, sx, sy);
-			if (hit) return { page: hit.index, x: hit.x, y: hit.y };
-		}
-		const page = this.currentPage();
-		const rect = this.rects[page];
-		if (!rect) return null;
-		const [x, y] = this.toPage(page, this.view.width / 2, this.view.height / 2);
-		return { page, x: Math.min(Math.max(0, x), rect.w), y: Math.min(Math.max(0, y), rect.h) };
-	}
-
 	/** Screen point in the coordinates of a page (also outside it) */
 	toPage(page: number, sx: number, sy: number): [number, number] {
 		const rect = this.rects[page];

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { croppedRect, fullRect } from './crop';
+import { croppedRect, fullRect } from './crop.js';
 
 const close = (a: { x: number; y: number; w: number; h: number }, b: typeof a) => {
 	for (const k of ['x', 'y', 'w', 'h'] as const) expect(a[k]).toBeCloseTo(b[k]);

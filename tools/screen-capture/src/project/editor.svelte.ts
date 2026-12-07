@@ -1,16 +1,19 @@
 import { deleteMediaFile, projectFileDate, saveProject } from '#lib/storage/store.js';
 import { addItem, clipsChanged, clipsOf, pasteItems, findItem, group, groupOf, isClip, setTrackState, trackState, ungroup, updateItem } from '#lib/timeline/ops.js';
 import { clipCanvasArea, growTo, largestClipArea, refitDefaults, resizeCanvas, shrunkSources, type Size } from './canvas.js';
-import { cleanCrop, croppedRect, fullRect } from './crop.js';
+import { cleanCrop, croppedRect, fullRect } from '@in-browser/graphics/crop.js';
 import { createClip } from './defaults.js';
 import { pruneHistory } from '@in-browser/graphics/history.js';
 import { canvasSize, placeRecording, recordingSources, type Recording } from './project.js';
-import { newId, type ImageAsset, type Item, type Point, type Rect, type LibraryEntry, type Project, type Selection, type Source, type Timeline, type TrackState } from './types.js';
+import { newId, type Clip, type ImageAnnotation, type ImageAsset, type Item, type Point, type Rect, type LibraryEntry, type Project, type Selection, type Source, type Timeline, type TrackState } from './types.js';
 import { entriesUse } from './library.js';
 import { reportSaveFailure } from '@in-browser/files/documents.js';
 import { parseColor } from '@in-browser/graphics/color.js';
 
 const HISTORY_LIMIT = 100;
+
+/** An item whose picture can be cropped */
+export type Croppable = Clip | ImageAnnotation;
 
 /** Undo/redo step: the canvas size belongs to it, because positions are relative to the canvas; so does the background */
 interface Snapshot extends Size {
@@ -30,7 +33,7 @@ export class Editor {
 	saveError = $state<string | null>(null);
 	/** Open question whether to grow the canvas for new material that is shown shrunk */
 	canvasOffer = $state.raw<{ size: Size; sourceIds: string[] } | null>(null);
-	/** Clip in crop mode; ends when the selection no longer contains it */
+	/** Clip or image in crop mode; ends when the selection no longer contains it */
 	#cropping = $state<string | null>(null);
 
 	get selection(): Selection {
@@ -92,10 +95,20 @@ export class Editor {
 		return item && isClip(item) ? item : null;
 	}
 
-	/** Selected clip with a picture in crop mode */
-	get croppingClip() {
-		const clip = this.selectedClip;
-		return clip && clip.id === this.#cropping && this.source(clip.sourceId)?.hasVideo ? clip : null;
+	/** Pixel size of an item's picture if it can be cropped: a clip with a picture, or an image */
+	pictureSize(item: Item): Size | null {
+		if (isClip(item)) {
+			const source = this.source(item.sourceId);
+			return source?.hasVideo ? source : null;
+		}
+		if (item.kind !== 'image') return null;
+		return this.project.images.find((i) => i.id === item.imageId) ?? null;
+	}
+
+	/** Selected picture (clip or image) in crop mode */
+	get cropping(): Croppable | null {
+		const item = this.selectedItem;
+		return item && item.id === this.#cropping && this.pictureSize(item) ? (item as Croppable) : null;
 	}
 
 	startCrop(id: string) {
@@ -106,12 +119,12 @@ export class Editor {
 		this.#cropping = null;
 	}
 
-	/** Crops a clip; its content stays in place, only the visible part changes (`crop.ts`) */
+	/** Crops a clip or an image; its content stays in place, only the visible part changes (`crop.ts`) */
 	setCrop(id: string, crop: Rect, mergeKey?: string) {
 		this.update((t) => {
 			const item = findItem(t, id);
-			if (!item || !isClip(item)) return t;
-			return updateItem(t, id, { crop: cleanCrop(crop), rect: croppedRect(fullRect(item.rect, item.crop), crop) });
+			if (!item || !(isClip(item) || item.kind === 'image')) return t;
+			return updateItem<Croppable>(t, id, { crop: cleanCrop(crop), rect: croppedRect(fullRect(item.rect, item.crop), crop) });
 		}, mergeKey);
 	}
 

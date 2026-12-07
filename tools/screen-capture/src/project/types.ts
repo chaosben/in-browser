@@ -64,7 +64,7 @@ export interface VideoClip extends ItemBase {
 	rect: Rect;
 	shape?: ClipShape;
 	anchor?: Anchor;
-	/** Visible part of the source (fractions of its used area, see `project/crop.ts`); missing = all of it */
+	/** Visible part of the source (fractions of its used area, see `crop.ts` of `@in-browser/graphics`); missing = all of it */
 	crop?: Rect;
 	/** Volume 0…1 (default 1) */
 	volume?: number;
@@ -270,6 +270,8 @@ export interface ImageAnnotation extends AnnotationBase, Shadowed {
 	kind: 'image';
 	rect: Rect;
 	imageId: string;
+	/** Visible part of the image (fractions of it, see `crop.ts` of `@in-browser/graphics`); missing = all of it */
+	crop?: Rect;
 	/** Corner radius as a fraction of the canvas height */
 	radius: number;
 }

@@ -18,7 +18,8 @@ import { drawLink, isLink, linkBounds, linkView, type LinkItem } from './link.js
 import { drawMeasure, isMeasured, labelBox } from './measure.js';
 
 const unionBox = (a: Box, b: Box): Box => ({ x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) });
-import { drawStamp, isStamp, recolorIcon, stampBounds, type StampItem } from './stamp.js';
+import { croppable, drawStamp, isStamp, recolorIcon, stampBounds, stampCrop, stampImages, type StampItem } from './stamp.js';
+import { cleanCrop, croppedRect, dragCrop, FULL, fullRect } from '@in-browser/graphics/crop.js';
 import { drawStepMark, flipsOf, stepLabel, stepView, withFlips } from './steps.js';
 import { drawCallout, drawText, hitsText, isText, itemBounds, moveTextHandle, paddingOf, roundInsets, textHandles, withText, type TextItem } from './textbox.js';
 import { handlePoint, resizeTextBox, scaleInsets, TEXT_HANDLES } from '@in-browser/graphics/text-box.js';
@@ -218,6 +219,23 @@ const ownHit = (item: Own, x: number, y: number, r: number) =>
 				? hitsText(item, x, y, r)
 				: inBox(ownBounds(item), x, y, r);
 
+/** A picture stamp in crop mode (`stampCrop`): its handles move the edges of the part shown */
+const cropping = (item: PdfItem): item is StampItem => isStamp(item) && item.id === stampCrop.id && croppable(item);
+
+/** The picture stamp with crop handle `index` (`TEXT_HANDLES`) dragged to (x, y): that edge or corner of the part
+ * shown moves, the picture stays where it is */
+function moveCropHandle(item: StampItem, index: number, x: number, y: number): StampItem {
+	const handle = TEXT_HANDLES[index];
+	const [hx, hy] = handlePoint(item, handle);
+	const picture = item.image ? stampImages.get(item.image) : undefined;
+	const size = picture ?? { width: item.w, height: item.h };
+	const crop = item.crop ?? FULL;
+	const whole = fullRect(item, crop);
+	const next = dragCrop(crop, handle, x - hx, y - hy, whole, size);
+	const { x: nx, y: ny, w, h } = croppedRect(whole, next);
+	return { ...item, x: nx, y: ny, w, h, crop: cleanCrop(next) };
+}
+
 /** The comments that are a box drawn by hand – a highlighted area, a link –, resized freely by their corners and sides */
 type Boxed = MarkupItem | LinkItem;
 const isBoxed = (item: PdfItem): item is Boxed => (isMarkup(item) && !!item.area && item.boxes.length === 1) || isLink(item);
@@ -294,10 +312,19 @@ export const pdfKit: ItemKit<PdfItem> = {
 	// Marked text belongs to its text: it never moves away from it (a highlighted area was drawn: it moves)
 	fixed: (item) => (isMarkup(item) && !item.area) || isCaret(item),
 	// A text box's corners and sides change its box (its font only with K), those of a highlighted area or a link
-	// their box, freely; a shape's points
-	handles: (item) => (isText(item) ? textHandles(item) : isBoxed(item) ? TEXT_HANDLES.map((h) => handlePoint(rectOf(item), h)) : isOwn(item) ? null : (inkKit.handles?.(item) ?? null)),
+	// their box, freely; those of a picture being cropped what it shows; a shape's points
+	handles: (item) =>
+		isText(item) ? textHandles(item) : isBoxed(item) ? TEXT_HANDLES.map((h) => handlePoint(rectOf(item), h)) : cropping(item) ? TEXT_HANDLES.map((h) => handlePoint(item, h)) : isOwn(item) ? null : (inkKit.handles?.(item) ?? null),
 	moveHandle: (item, index, x, y, o) =>
-		isText(item) ? moveTextHandle(item, index, x, y, o) : isBoxed(item) ? moveBoxHandle(item, index, x, y, o.keepAspect) : isOwn(item) ? item : inkKit.moveHandle!(item, index, x, y, o),
+		isText(item)
+			? moveTextHandle(item, index, x, y, o)
+			: isBoxed(item)
+				? moveBoxHandle(item, index, x, y, o.keepAspect)
+				: cropping(item)
+					? moveCropHandle(item, index, x, y)
+					: isOwn(item)
+						? item
+						: inkKit.moveHandle!(item, index, x, y, o),
 	ownScale: isText,
 	// Pieces of an erased stroke and a stroke turned into a shape keep their steps
 	inherit: (from, made) => withFlips(made, flipsOf(from))

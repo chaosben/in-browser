@@ -1,6 +1,7 @@
 // Pure geometry of the preview's editing handles, in normalized canvas coordinates (0…1)
 
-import type { CropHandle } from './crop.js';
+import type { CropHandle } from '@in-browser/graphics/crop.js';
+import { handlePoint, TEXT_HANDLES } from '@in-browser/graphics/text-box.js';
 import type { Point, Rect } from './types.js';
 
 export type Corner = 'nw' | 'ne' | 'sw' | 'se';
@@ -80,13 +81,4 @@ export function zoomRectAt(cx: number, cy: number, size: number): Rect {
 }
 
 /** Crop handles: corners, then the middle of each side */
-export const CROP_HANDLES: { handle: CropHandle; at: (r: Rect) => [number, number] }[] = [
-	{ handle: 'nw', at: (r) => [r.x, r.y] },
-	{ handle: 'ne', at: (r) => [r.x + r.w, r.y] },
-	{ handle: 'sw', at: (r) => [r.x, r.y + r.h] },
-	{ handle: 'se', at: (r) => [r.x + r.w, r.y + r.h] },
-	{ handle: 'n', at: (r) => [r.x + r.w / 2, r.y] },
-	{ handle: 's', at: (r) => [r.x + r.w / 2, r.y + r.h] },
-	{ handle: 'w', at: (r) => [r.x, r.y + r.h / 2] },
-	{ handle: 'e', at: (r) => [r.x + r.w, r.y + r.h / 2] }
-];
+export const CROP_HANDLES: { handle: CropHandle; at: (r: Rect) => [number, number] }[] = TEXT_HANDLES.map((handle) => ({ handle, at: (r) => handlePoint(r, handle) }));

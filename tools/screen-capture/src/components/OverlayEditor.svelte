@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import type { Editor } from '#lib/project/editor.svelte.js';
+	import type { Croppable, Editor } from '#lib/project/editor.svelte.js';
 	import { itemIcon, itemLabel } from '#lib/project/labels.js';
 	import type {
 		Annotation,
@@ -23,7 +23,7 @@
 	import { lineHeightOf, moveAnnotation, overlayBounds } from '#lib/render/overlays.js';
 	import { scaleRich } from '@in-browser/graphics/rich-text.js';
 	import { evenInsets, insetsX, insetsY, resizeTextBox, scaleInsets, type TextHandle, type TextSizing } from '@in-browser/graphics/text-box.js';
-	import { FULL, dragCrop, fullRect, type CropHandle } from '#lib/project/crop.js';
+	import { FULL, dragCrop, fullRect, type CropHandle } from '@in-browser/graphics/crop.js';
 	import {
 		clampZoomRect,
 		cornerPoint,
@@ -56,6 +56,10 @@
 	import { isTextLike } from '#lib/ui/text-commands.js';
 	import { inTextField } from '@in-browser/brand/ui/typing.js';
 	import TextInPlace from './TextInPlace.svelte';
+	import { placing } from '#lib/ui/placing.svelte.js';
+	import { placeAt } from '@in-browser/graphics/place.js';
+	import { drawOverlay } from '#lib/render/overlays.js';
+	import type { Point } from '#lib/project/types.js';
 
 	interface Props {
 		editor: Editor;
@@ -96,7 +100,7 @@
 	const selectedZoom = $derived(editor.selectedZoom);
 	const selectedOverlay = $derived(editor.selectedOverlay);
 	const selectedClip = $derived(editor.selectedClip);
-	const croppingClip = $derived(editor.croppingClip);
+	const cropping = $derived(editor.cropping);
 	// When paused (and while editing a zoom segment) the preview shows the full frame, so everything stays editable;
 	// the zoom is seen during playback and in the export.
 	const full = $derived(!!selectedZoom || !player.playing);
@@ -449,11 +453,11 @@
 
 	// --- Clips
 
-	/** Crop mode: an edge or corner crops the clip; the content stays in place, the moved edges snap */
-	function cropClip(e: PointerEvent, c: Clip, handle: CropHandle) {
-		const source = editor.source(c.sourceId);
+	/** Crop mode: an edge or corner crops the clip or image; the content stays in place, the moved edges snap */
+	function cropItem(e: PointerEvent, c: Croppable, handle: CropHandle) {
+		const source = editor.pictureSize(c);
 		if (!source) return;
-		const key = `clip-crop-${c.id}-${e.timeStamp}`;
+		const key = `crop-${c.id}-${e.timeStamp}`;
 		const crop = c.crop ?? FULL;
 		const whole = fullRect(c.rect, crop);
 		const r = c.rect;
@@ -473,6 +477,152 @@
 	}
 
 	// --- Arrow keys while the preview has the focus: move the selection by canvas pixels (Shift: 10)
+
+	// --- Placing like a stamp (`ui/placing.svelte.ts`): the preview follows the pointer, a click puts it there ---
+
+	const FRAME: Rect = { x: 0, y: 0, w: 1, h: 1 };
+	/** Opacity of the preview */
+	const GHOST = 0.6;
+	let ghostCanvas = $state<HTMLCanvasElement>();
+	/** What a click would place now: an annotation, or a zoom segment's view */
+	let ghost = $state.raw<Annotation | Rect | null>(null);
+	/** The last pointer over the preview while placing (to show it again after the view changed) */
+	let lastPointer: { clientX: number; clientY: number; altKey: boolean } | null = null;
+
+	/** A pointer's place in content coordinates */
+	function contentPoint(e: { clientX: number; clientY: number }): Point {
+		const rect = layer.getBoundingClientRect();
+		return { x: view.x + ((e.clientX - rect.left) / rect.width) * view.w, y: view.y + ((e.clientY - rect.top) / rect.height) * view.h };
+	}
+
+	function snapTol(e: { altKey: boolean }): Tolerance | null {
+		const rect = layer.getBoundingClientRect();
+		return snapping.active(e) ? { x: (SNAP_PX / rect.width) * view.w, y: (SNAP_PX / rect.height) * view.h } : null;
+	}
+
+	/** A point snapped to the canvas and the items under the playhead */
+	function snappedPoint(e: { clientX: number; clientY: number; altKey: boolean }): Point {
+		const p = contentPoint(e);
+		const tol = snapTol(e);
+		if (!tol) return (guides = null), p;
+		const s = snapPoint(p, targetsFor(), tol);
+		guides = s.guides.x || s.guides.y ? s.guides : null;
+		return s.point;
+	}
+
+	/** What lands at the pointer: one item's box with its middle there (snapped, inside the canvas), or the item
+	 * between the first point and this one */
+	function ghostAt(e: { clientX: number; clientY: number; altKey: boolean }): Annotation | Rect | null {
+		const now = placing.current;
+		if (!now) return null;
+		if (now.span) {
+			const p = snappedPoint(e);
+			return placing.first ? now.span(placing.first, p) : null;
+		}
+		const tol = snapTol(e);
+		const snap = tol ? { targets: targetsFor(), tol } : undefined;
+		const p = contentPoint(e);
+		if (now.zoom) {
+			const placed = placeAt(p, { w: now.zoom, h: now.zoom }, FRAME, snap);
+			guides = placed.guides;
+			return placed.rect;
+		}
+		const item = now.make?.();
+		if (!item) return null;
+		const b = overlayBounds(item, W, H);
+		const placed = placeAt(p, { w: b.w, h: b.h }, FRAME, snap);
+		guides = placed.guides;
+		return { ...item, ...moveAnnotation(item, placed.rect.x - b.x, placed.rect.y - b.y) } as Annotation;
+	}
+
+	function showGhost(e: { clientX: number; clientY: number; altKey: boolean }) {
+		lastPointer = e;
+		ghost = ghostAt(e);
+	}
+
+	function hideGhost() {
+		lastPointer = null;
+		ghost = null;
+		guides = null;
+	}
+
+	function put(item: Annotation | Rect) {
+		const now = placing.current;
+		if (!now) return;
+		if (now.once) placing.end();
+		else placing.first = null;
+		now.place(item);
+		ghost = null;
+		guides = null;
+	}
+
+	/** A press while placing: one point places at once; two points – a drag, or a click for each */
+	function placePress(e: PointerEvent) {
+		if (e.button !== 0) return;
+		e.stopPropagation();
+		e.preventDefault();
+		layer.focus({ preventScroll: true });
+		const now = placing.current;
+		if (!now) return;
+		if (!now.span) {
+			const item = ghostAt(e);
+			if (item) put(item);
+			return;
+		}
+		if (placing.first) {
+			// The second click
+			const item = ghostAt(e);
+			if (item) put(item);
+			return;
+		}
+		placing.first = snappedPoint(e);
+		const x0 = e.clientX;
+		const y0 = e.clientY;
+		pointerDrag(e, showGhost, (up) => {
+			if (up.type === 'pointercancel') return (placing.first = null);
+			// Dragged open: done; a click keeps the first point and waits for the second
+			if (Math.hypot(up.clientX - x0, up.clientY - y0) < CLICK_PX) return;
+			const item = ghostAt(up);
+			if (item) put(item);
+			else placing.first = null;
+		});
+	}
+
+	// The preview follows the view (zoom while playing, the playhead) and the tool; gone when placing ends
+	$effect(() => {
+		void view;
+		void player.time;
+		const now = placing.current;
+		void placing.first;
+		untrack(() => {
+			if (!now) return hideGhost();
+			if (lastPointer) ghost = ghostAt(lastPointer);
+		});
+	});
+
+	// The preview is drawn like the item, see-through, in the view's scale
+	$effect(() => {
+		const canvas = ghostCanvas;
+		const shown = ghost;
+		if (!canvas) return;
+		const dpr = devicePixelRatio || 1;
+		const cw = Math.round(canvas.clientWidth * dpr);
+		const ch = Math.round(canvas.clientHeight * dpr);
+		if (canvas.width !== cw || canvas.height !== ch) {
+			canvas.width = cw;
+			canvas.height = ch;
+		}
+		const ctx = canvas.getContext('2d');
+		if (!ctx) return;
+		ctx.setTransform(1, 0, 0, 1, 0, 0);
+		ctx.clearRect(0, 0, cw, ch);
+		if (!shown || !('id' in shown)) return;
+		void fontState.version;
+		const kx = cw / (view.w * W);
+		const ky = ch / (view.h * H);
+		ctx.setTransform(kx, 0, 0, ky, -view.x * W * kx, -view.y * H * ky);
+		drawOverlay(ctx, shown, W, H, GHOST);
+	});
 
 	const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
@@ -547,7 +697,7 @@
 	function onKeyDown(e: KeyboardEvent) {
 		// Keys typed into the text on the preview are the text's
 		if (inTextField(e.target)) return;
-		if (e.key === 'Enter' && croppingClip) {
+		if (e.key === 'Enter' && cropping) {
 			e.preventDefault();
 			return editor.endCrop();
 		}
@@ -666,7 +816,7 @@
 					class="absolute cursor-move {frame}"
 					style={boxStyle(bounds(item), MIN_HIT)}
 					onpointerdown={(e) => moveItem(e, item)}
-					ondblclick={() => isTextLike(item) && editText(item.id)}
+					ondblclick={() => (isTextLike(item) ? editText(item.id) : item.kind === 'image' && editor.startCrop(item.id))}
 					role="presentation"
 				></div>
 			{:else}
@@ -723,9 +873,9 @@
 			</div>
 		{/if}
 
-		{#if croppingClip && active.some((c) => c.id === croppingClip.id)}
-			{@const c = croppingClip}
-			<!-- Crop mode: outline of the whole source, handles crop instead of scaling -->
+		{#if cropping && active.some((c) => c.id === cropping.id)}
+			{@const c = cropping}
+			<!-- Crop mode: outline of the whole picture, handles crop instead of scaling -->
 			<div class="outline-selection pointer-events-none absolute outline-2 outline-dashed" style={boxStyle(fullRect(c.rect, c.crop))}></div>
 			{#each CROP_HANDLES as { handle: h, at } (h)}
 				{@const [x, y] = at(c.rect)}
@@ -733,7 +883,7 @@
 					class="{h.length === 2 ? cropCorner : h === 'n' || h === 's' ? cropSideNS : cropSideEW} {cropCursors[h]}"
 					style="left: {px(x)}; top: {py(y)}"
 					title={m.inspector.crop}
-					onpointerdown={(e) => cropClip(e, c, h)}
+					onpointerdown={(e) => cropItem(e, c, h)}
 					role="presentation"
 				></div>
 			{/each}
@@ -742,7 +892,7 @@
 			{@render cornerHandles(c.rect, (e, corner) => resizeKeepingAspect(e, c, corner, 0.05))}
 		{/if}
 
-		{#if selectedOverlay && active.some((o) => o.id === selectedOverlay.id)}
+		{#if selectedOverlay && !cropping && active.some((o) => o.id === selectedOverlay.id)}
 			{@const o = selectedOverlay}
 			{#if o.kind === 'arrow' || o.kind === 'line'}
 				<div
@@ -783,6 +933,31 @@
 				{@render cornerHandles(o.rect, (e, c) => resizeOverlay(e, o, c))}
 			{/if}
 		{/if}
+	{/if}
+
+	{#if placing.current}
+		<!-- Placing: the preview at the pointer, over everything; presses place instead of selecting -->
+		<canvas bind:this={ghostCanvas} class="pointer-events-none absolute inset-0 size-full"></canvas>
+		{#if ghost && !('id' in ghost)}
+			<div class="border-zoom pointer-events-none absolute border-2 border-dashed opacity-60" style={boxStyle(ghost)}></div>
+		{/if}
+		{#if ghost && 'id' in ghost && placing.current.span}
+			<!-- What two points made, outlined: a blur or spotlight shows little on its own -->
+			<div class="outline-selection pointer-events-none absolute outline-1 outline-dashed" style={boxStyle(bounds(ghost))}></div>
+		{/if}
+		{#if placing.first}
+			<div class="bg-selection pointer-events-none absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full" style="left: {px(placing.first.x)}; top: {py(placing.first.y)}"></div>
+		{/if}
+		<div
+			class="absolute inset-0 cursor-crosshair"
+			data-placing
+			onpointerdown={placePress}
+			onpointermove={showGhost}
+			onpointerleave={() => {
+				if (!placing.first) hideGhost();
+			}}
+			role="presentation"
+		></div>
 	{/if}
 
 	<!-- Lines and equal gaps snapped to while dragging -->

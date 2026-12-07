@@ -46,7 +46,8 @@
 	import type { BarcodeAnnotation } from '#lib/project/types.js';
 	import { applyStyle, loadStyle } from '#lib/project/styles.js';
 	import { Editor } from '#lib/project/editor.svelte.js';
-	import type { Annotation, IconData, ToolKind } from '#lib/project/types.js';
+	import type { Annotation, IconData, Rect, ToolKind } from '#lib/project/types.js';
+	import { placing, spanOverlay, TWO_POINTS, type Placing } from '#lib/ui/placing.svelte.js';
 	import { zoomRectAt } from '#lib/project/geometry.js';
 	import { setImageProject } from '#lib/render/images.svelte.js';
 	import { moveAnnotation, overlayBounds } from '#lib/render/overlays.js';
@@ -310,25 +311,80 @@
 		untrack(() => player?.redraw());
 	});
 
-	/** Annotation from a tool tile; same settings as the last annotation of this type */
-	function addAnnotation(kind: ToolKind, at: DropPlace = {}) {
-		if (!editor || !player) return;
-		const start = at.start ?? player.time;
-		placeAnnotation(applyStyle(createOverlay(kind, start, start + defaultDuration(kind), nextStepNumber(editor.project.timeline)), loadStyle(kind)), at);
-		// A new text is typed into right away, on the preview
-		if (kind === 'text' || kind === 'callout') void tick().then(() => overlayEditor?.editText());
+	/** A new annotation of `kind` at `start`, with the settings of the last one of its type */
+	function newOverlay(kind: ToolKind, start: number): Annotation | null {
+		if (!editor) return null;
+		return applyStyle(createOverlay(kind, start, start + defaultDuration(kind), nextStepNumber(editor.project.timeline)), loadStyle(kind));
 	}
 
-	/** Own image from the media bin (`image`: its id) or an icon, 3 s long */
+	/** Puts a placed annotation into the project; a new text is typed into right away, on the preview */
+	function putOverlay(overlay: Annotation) {
+		placeAnnotation(overlay, {});
+		if (overlay.kind === 'text' || overlay.kind === 'callout') void tick().then(() => overlayEditor?.editText());
+	}
+
+	/** Starts placing (`placing.svelte.ts`) – or ends it when the same command is chosen again */
+	function startPlacing(next: Placing) {
+		if (placing.current?.command === next.command) return placing.end();
+		editor?.endCrop();
+		placing.start(next);
+	}
+
+	/** Annotation from a tool tile or command: dropped, it lands there; else it is placed by the pointer – what has a
+	 * size of its own by one click, what two points define (lines, boxes, callouts) by two */
+	function addAnnotation(kind: ToolKind, at: DropPlace = {}) {
+		if (!editor || !player) return;
+		if (at.point || at.start !== undefined) {
+			const overlay = newOverlay(kind, at.start ?? player.time);
+			if (overlay) placeAnnotation(overlay, at);
+			if (kind === 'text' || kind === 'callout') void tick().then(() => overlayEditor?.editText());
+			return;
+		}
+		const { width, height } = editor.project;
+		const make = () => (player ? newOverlay(kind, player.time) : null);
+		startPlacing({
+			command: `add-${kind}`,
+			once: false,
+			...(TWO_POINTS.has(kind)
+				? {
+						span: (a, b) => {
+							const overlay = make();
+							return overlay && spanOverlay(overlay, a, b, width, height);
+						}
+					}
+				: { make }),
+			place: (item) => {
+				if ('id' in item) putOverlay(item);
+			}
+		});
+	}
+
+	/** Own image from the media bin (`image`: its id) or an icon, 3 s long; without a place it is placed by the pointer
+	 * – an icon stays chosen, an image is placed once */
 	function addPicture(picture: { image: string } | { icon: IconData }, at: DropPlace = {}) {
 		if (!editor || !player) return;
-		const start = at.start ?? player.time;
-		const { width, height } = editor.project;
-		if ('icon' in picture) {
-			return placeAnnotation(applyStyle(createIcon(picture.icon, start, start + 3, width, height), loadStyle('icon')), at);
+		const make = (start: number): Annotation | null => {
+			if (!editor) return null;
+			const { width, height } = editor.project;
+			if ('icon' in picture) return applyStyle(createIcon(picture.icon, start, start + 3, width, height), loadStyle('icon'));
+			const image = editor.image(picture.image);
+			return image ? applyStyle(createImage(image, start, start + 3, width, height), loadStyle('image')) : null;
+		};
+		if (at.point || at.start !== undefined) {
+			const overlay = make(at.start ?? player.time);
+			if (overlay) placeAnnotation(overlay, at);
+			return;
 		}
-		const image = editor.image(picture.image);
-		if (image) placeAnnotation(applyStyle(createImage(image, start, start + 3, width, height), loadStyle('image')), at);
+		// An icon picked anew replaces the one being placed
+		if ('icon' in picture) placing.end();
+		startPlacing({
+			command: 'icon' in picture ? 'icon' : `image-${picture.image}`,
+			once: !('icon' in picture),
+			make: () => (player ? make(player.time) : null),
+			place: (item) => {
+				if ('id' in item) placeAnnotation(item, {});
+			}
+		});
 	}
 
 	/** “Barcode …”: a new code at the playhead in the middle of the picture; or the code being changed (one step) */
@@ -339,8 +395,15 @@
 		const { width, height } = editor.project;
 		const edit = barcoding?.edit;
 		if (edit) return editor.update((t) => updateItem(t, edit.id, withBarcode(edit, spec, drawing, width, height)));
-		const start = player.time;
-		placeAnnotation(applyStyle(createBarcode(spec, drawing, start, start + 3, width, height), loadStyle('barcode')), {});
+		placing.end();
+		startPlacing({
+			command: 'barcode',
+			once: true,
+			make: () => (player ? applyStyle(createBarcode(spec, drawing, player.time, player.time + 3, width, height), loadStyle('barcode')) : null),
+			place: (item) => {
+				if ('id' in item) placeAnnotation(item, {});
+			}
+		});
 	}
 
 	/** Adds a new annotation, centered on the drop point if there is one, and selects it */
@@ -373,12 +436,27 @@
 		return { start, end };
 	}
 
+	/** A zoom segment: dropped, it lands there; else its view is placed by the pointer, once */
 	function addZoomSegment(at: DropPlace = {}) {
+		if (at.point || at.start !== undefined) return putZoom(at);
+		if (!newZoomRange(4)) return;
+		startPlacing({
+			command: 'zoom',
+			once: true,
+			zoom: createZoom(0, 0).rect.w,
+			place: (item) => {
+				if (!('id' in item)) putZoom({}, item);
+			}
+		});
+	}
+
+	function putZoom(at: DropPlace, view?: Rect) {
 		const range = newZoomRange(4, at.start);
 		if (!editor || !player || !range) return;
 		const segment = createZoom(range.start, range.end);
 		// Centered on the drop point, within the frame
 		if (at.point) segment.rect = zoomRectAt(at.point.x, at.point.y, segment.rect.w);
+		if (view) segment.rect = view;
 		editor.update((t) => addZoom(t, segment));
 		if (editor.project.timeline.zoom.some((z) => z.id === segment.id)) editor.select('zoom', segment.id);
 		else toast(m.editor.zoomExists, 'warning');
@@ -630,6 +708,13 @@
 				{ id: 'placement', label: m.ribbon.groups.placement, items: [c.fit, c.fill, c.fitCanvas] },
 				{ id: 'audio', label: m.ribbon.groups.audio, items: [c.mute] }
 			]
+		},
+		{
+			id: 'image',
+			label: m.ribbon.tabs.image,
+			contextual: true,
+			visible: () => editor?.selectedItem?.type === 'annotation' && editor.selectedItem.kind === 'image',
+			groups: [{ id: 'crop', label: m.ribbon.groups.crop, items: [c.crop, c.removeCrop] }]
 		}
 	];
 
@@ -688,12 +773,16 @@
 			if (e.key !== 'Escape' || e.defaultPrevented || !editor || contextMenu.open || inTextField(e.target)) return;
 			// The help window (a dialog that isn't modal) takes its own Esc
 			if (document.querySelector(':popover-open, dialog[open]:modal')) return;
-			if (editor.croppingClip) editor.endCrop();
+			if (placing.back()) return;
+			if (editor.cropping) editor.endCrop();
 			else editor.selection = null;
 		};
 		addEventListener('keydown', onKey);
 		return () => removeEventListener('keydown', onKey);
 	});
+
+	// Placing belongs to this page: it ends when the page goes
+	$effect(() => () => placing.end());
 
 	/**
 	 * Context menu of the selection (preview and timeline): every action on items (`itemMenuEntries`); `extra` adds

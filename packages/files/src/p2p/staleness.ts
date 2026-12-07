@@ -24,10 +24,7 @@ export const upToDate = (s: Staleness) => !s.changes && !s.more && !s.ahead;
 /** It is missing changes this device has */
 export const behind = (s: Staleness) => s.changes > 0 || s.more;
 
-/** One day without a sync while devices exist: work here could lead to conflict copies */
-export const SELF_STALE_AFTER = 24 * 60 * 60 * 1000;
-
-/** No other device connected, and one of them is known to have more, or the last sync is a day ago */
-export function selfStale(lastSync: number, ahead: boolean, othersOnline: number, now: number): boolean {
-	return othersOnline === 0 && (ahead || (lastSync > 0 && now - lastSync > SELF_STALE_AFTER));
-}
+/** No other device connected, and one of them is known to have changes this one lacks: work here could lead to
+ *  conflict copies. Time alone says nothing (decided by the user, 2026-12-07: a device that is simply closed for days
+ *  warned every time) */
+export const selfStale = (ahead: boolean, othersOnline: number): boolean => othersOnline === 0 && ahead;

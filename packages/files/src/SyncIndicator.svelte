@@ -66,7 +66,7 @@
 	const behind = $derived(others.find((d) => d.missing && isBehind(d.missing)));
 	/** Every other device has the same state as this one, as far as known (also through other devices) */
 	const allUpToDate = $derived(others.every((d) => d.missing && upToDate(d.missing)));
-	const selfBehind = $derived(view.state === 'online' && selfStale(view.lastSync, view.behind, online.length, now));
+	const selfBehind = $derived(view.state === 'online' && selfStale(view.behind, online.length));
 	const devices = $derived(view.state === 'online' && others.length > 0);
 	const folderProblem = $derived(!!syncStatus.folder && (syncStatus.state === 'paused' || syncStatus.failed > 0 || syncStatus.pendingDeletes > 0));
 	/** New folders waiting for confirmation (from the folder on disk and the other devices) */

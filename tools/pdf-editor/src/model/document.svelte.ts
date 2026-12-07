@@ -36,7 +36,7 @@ import { startScripts, type FormScripts, type SandboxEvent, type ScriptChange } 
 import { sameValue } from './fields.js';
 import { isAnnotatable, pdfKit, rotatePdfItem, type Annotatable, type PdfItem } from '#lib/render/markup.js';
 import { attachedFiles, isNote } from '#lib/render/note.js';
-import { isStamp, registerStampImage, stampEvents } from '#lib/render/stamp.js';
+import { asSaved, croppedReady, isStamp, registerStampImage, stampEvents } from '#lib/render/stamp.js';
 import { isLink, linkView, type LinkItem } from '#lib/render/link.js';
 import { isMeasured } from '#lib/render/measure.js';
 import type { MeasureUnit } from '@in-browser/ink/items.js';
@@ -1726,7 +1726,8 @@ export class PdfDocument {
 			// The subject as set; new ones get their kind's name
 			const subject = this.subjects.get(item.id) ?? (this.origin.has(item.id) ? undefined : kindOf(item).label);
 			const placeOf = (id: string) => this.pages.findIndex((p) => p.id === id);
-			return withData({ ...annotationOf(item, toUser, author, date, placeOf), ...(!isLink(item) && { subject }) }, item, date, page.rotate, page.w, page.h);
+			const saved = asSaved(item);
+			return withData({ ...annotationOf(saved, toUser, author, date, placeOf), ...(!isLink(item) && { subject }) }, saved, date, page.rotate, page.w, page.h);
 		};
 		const itemsOfPage = this.pages.map((page) => this.scenes.get(page.id)?.items.filter(isAnnotatable) ?? []);
 		/** Items read from the file that are still there, with their page's index */
@@ -1885,6 +1886,8 @@ export class PdfDocument {
 				const file = isOwnPage(p) || (p.copy && !p.source && this.backgroundsShown) ? this.fileBackgrounds.get(p.number) : undefined;
 				if (p.background !== file) background.set(i, p.background ? rgbOf(p.background) : null);
 			});
+			// Cropped pixel pictures are written cut (`asSaved`)
+			await croppedReady(this.pages.flatMap((p) => this.scenes.get(p.id)?.items ?? []));
 			const bytes = await writer.update({
 				pages,
 				rotate: new Map(this.pages.map((p, i) => [i, p.rotate])),

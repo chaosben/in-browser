@@ -3,15 +3,16 @@
 // shortcuts”). The editing steps themselves (split, hold frame, delete, clipboard, order) live here too, so every
 // place that offers them does the same.
 
+import { placing } from './placing.svelte.js';
 import { shortcutLabel, type Command } from '@in-browser/brand/commands.js';
 import { brandMessages } from '@in-browser/brand/i18n/index.svelte.js';
 import type { MenuAction, MenuEntry } from '@in-browser/brand/ui/context-menu.svelte.js';
 import { m } from '#lib/i18n/index.js';
 import type { Player } from '#lib/preview/player.svelte.js';
 import { clipboard } from '#lib/project/clipboard.svelte.js';
-import { croppedSize, FULL } from '#lib/project/crop.js';
+import { croppedSize, FULL } from '@in-browser/graphics/crop.js';
 import { FREEZE_ICON, fitRect, OVERLAY_KINDS, ZOOM_ICON } from '#lib/project/defaults.js';
-import type { Editor } from '#lib/project/editor.svelte.js';
+import type { Croppable, Editor } from '#lib/project/editor.svelte.js';
 import type { BarcodeAnnotation, Clip, Timeline, ToolKind } from '#lib/project/types.js';
 import {
 	bringForward,
@@ -34,6 +35,9 @@ import { readClipboardImages } from '#lib/ui/paste.js';
 import { toast } from '@in-browser/brand/ui/toast.svelte.js';
 import { saveSelection } from '#lib/ui/library.svelte.js';
 import { snapping } from '#lib/ui/snapping.svelte.js';
+
+/** The shapes of the menu “Shapes” */
+const SHAPES = ['arrow', 'line', 'rect', 'ellipse'] as const;
 
 /** Changes the stacking order (track) of one item */
 export type Arrange = (timeline: Timeline, id: string) => Timeline;
@@ -98,6 +102,13 @@ function soleClip(editor: Editor): Clip | null {
 function pictureClip(editor: Editor): Clip | null {
 	const clip = soleClip(editor);
 	return clip && editor.source(clip.sourceId)?.hasVideo ? clip : null;
+}
+
+/** The single selected item whose picture can be cropped: a clip with a picture or an image (unlocked) */
+function croppable(editor: Editor): Croppable | null {
+	const item = editor.selectedItem;
+	if (!item || trackState(editor.project.timeline, item.track).locked || !editor.pictureSize(item)) return null;
+	return item as Croppable;
 }
 
 /** Fits the clip into the canvas or lets it fill it (centered); the visible part counts, so a crop does too */
@@ -173,6 +184,7 @@ export function editorCommands(page: EditorPage) {
 		icon: OVERLAY_KINDS[kind].icon,
 		tip: m.editor.insertTip,
 		enabled: ready,
+		active: () => placing.current?.command === `add-${kind}`,
 		run: () => page.actions.addAnnotation(kind)
 	});
 
@@ -364,28 +376,28 @@ export function editorCommands(page: EditorPage) {
 			run: () => page.editor?.unlink()
 		},
 
-		// Clip
+		// Clip and image
 		crop: {
 			id: 'crop',
 			label: m.inspector.crop,
 			tip: m.inspector.cropHint,
 			icon: 'icon-[material-symbols-light--crop]',
-			enabled: () => !!page.editor && !!pictureClip(page.editor),
-			active: () => !!page.editor?.croppingClip,
+			enabled: () => !!page.editor && !!croppable(page.editor),
+			active: () => !!page.editor?.cropping,
 			run: withEditor((editor) => {
-				const clip = pictureClip(editor);
-				if (editor.croppingClip) editor.endCrop();
-				else if (clip) editor.startCrop(clip.id);
+				const item = croppable(editor);
+				if (editor.cropping) editor.endCrop();
+				else if (item) editor.startCrop(item.id);
 			})
 		},
 		removeCrop: {
 			id: 'removeCrop',
 			label: m.inspector.removeCrop,
 			icon: 'icon-[material-symbols-light--crop-free]',
-			enabled: () => !!page.editor && !!pictureClip(page.editor)?.crop,
+			enabled: () => !!page.editor && !!croppable(page.editor)?.crop,
 			run: withEditor((editor) => {
-				const clip = pictureClip(editor);
-				if (clip?.crop) editor.setCrop(clip.id, FULL);
+				const item = croppable(editor);
+				if (item?.crop) editor.setCrop(item.id, FULL);
 			})
 		},
 		fit: {
@@ -472,10 +484,12 @@ export function editorCommands(page: EditorPage) {
 			label: m.editor.shapes,
 			icon: 'icon-[material-symbols-light--shapes-outline]',
 			enabled: ready,
+			active: () => SHAPES.some((kind) => placing.current?.command === `add-${kind}`),
 			menu: () =>
-				(['arrow', 'line', 'rect', 'ellipse'] as const).map((kind) => ({
+				SHAPES.map((kind) => ({
 					label: OVERLAY_KINDS[kind].label,
 					icon: OVERLAY_KINDS[kind].icon,
+					checked: placing.current?.command === `add-${kind}`,
 					run: () => page.actions.addAnnotation(kind)
 				}))
 		},
@@ -492,6 +506,7 @@ export function editorCommands(page: EditorPage) {
 			tip: m.editor.iconTip,
 			icon: OVERLAY_KINDS.icon.icon,
 			enabled: ready,
+			active: () => placing.current?.command === 'icon',
 			run: () => page.openPanel('icons')
 		},
 		barcode: {
@@ -500,6 +515,7 @@ export function editorCommands(page: EditorPage) {
 			tip: m.editor.barcodeTip,
 			icon: OVERLAY_KINDS.barcode.icon,
 			enabled: ready,
+			active: () => placing.current?.command === 'barcode',
 			run: () => page.barcode()
 		},
 		editBarcode: {
@@ -518,6 +534,7 @@ export function editorCommands(page: EditorPage) {
 			tip: m.editor.insertTip,
 			icon: ZOOM_ICON,
 			enabled: ready,
+			active: () => placing.current?.command === 'zoom',
 			run: () => page.actions.addZoom()
 		},
 		saveToLibrary: {

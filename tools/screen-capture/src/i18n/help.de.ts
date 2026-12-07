@@ -192,7 +192,7 @@ const help: typeof enHelp = {
 			},
 			insert: {
 				title: 'Einfügen',
-				text: 'Ein Klick auf einen Eintrag der Medienablage wählt ihn aus; Strg + Klick fügt einen hinzu oder entfernt ihn, Umschalt + Klick wählt einen Bereich, Strg + A alle (solange die Liste den Fokus hat). Ein Doppelklick, die Eingabetaste oder „Einfügen“ in seinem Menü (Rechtsklick oder ⋯) setzt die ausgewählten Einträge nacheinander an den Abspielkopf, vor alles, was dort liegt; Bilder landen mittig, höchstens halb so groß wie die Leinwand und nie vergrößert. Du kannst einen Eintrag auch auf die Timeline (an diese Stelle) oder die Vorschau ziehen.'
+				text: 'Ein Klick auf einen Eintrag der Medienablage wählt ihn aus; Strg + Klick fügt einen hinzu oder entfernt ihn, Umschalt + Klick wählt einen Bereich, Strg + A alle (solange die Liste den Fokus hat). Ein Doppelklick, die Eingabetaste oder „Einfügen“ in seinem Menü (Rechtsklick oder ⋯) fügt sie ein: Ein einzelnes Bild hängt in der Vorschau am Mauszeiger, höchstens halb so groß wie die Leinwand und nie vergrößert, und ein Klick setzt es dort an den Abspielkopf; mehrere Einträge kommen nacheinander an den Abspielkopf, vor alles, was dort liegt, Bilder mittig. Du kannst einen Eintrag auch auf die Timeline (an diese Stelle) oder die Vorschau ziehen.'
 			},
 			drop: {
 				title: 'Auf die Timeline ablegen',
@@ -440,7 +440,7 @@ const help: typeof enHelp = {
 			},
 			crop: {
 				title: 'Zuschneiden',
-				text: '„Zuschneiden“ in der Registerkarte „Clip“ (auch unter „Inhalt“ in der Registerkarte „Eigenschaften“, im Kontextmenü, oder Doppelklick auf den Clip in der Vorschau) zeigt den Umriss des ganzen Bildes gestrichelt; zieh die Kanten oder Ecken, um wegzuschneiden, was du nicht zeigen willst. Das Bild bleibt dabei stehen, nur sein Rahmen wird kleiner, und die Kanten rasten ein wie alles andere. Die Felder Links, Oben, Rechts und Unten legen den Schnitt in Pixeln der Aufnahme fest. Ein weiterer Klick auf „Zuschneiden“ (es bleibt beim Zuschneiden gedrückt), Esc oder Enter beendet das Zuschneiden; „Zuschnitt entfernen“ zeigt wieder das ganze Bild (ohne Zuschnitt ausgegraut). „Einpassen“ und „Füllen“ richten sich dann nach dem zugeschnittenen Teil.',
+				text: 'Clips mit Bild und Bilder lassen sich zuschneiden. „Zuschneiden“ in der Registerkarte „Clip“ oder „Bild“ (auch unter „Inhalt“ in der Registerkarte „Eigenschaften“, im Kontextmenü, oder Doppelklick auf den Clip oder das Bild in der Vorschau) zeigt den Umriss des ganzen Bildes gestrichelt; zieh die Kanten oder Ecken, um wegzuschneiden, was du nicht zeigen willst. Das Bild bleibt dabei stehen, nur sein Rahmen wird kleiner, und die Kanten rasten ein wie alles andere. Die Felder Links, Oben, Rechts und Unten legen den Schnitt in Pixeln der Aufnahme oder des Bildes fest; der Export zeigt nur den sichtbaren Teil, das Projekt behält das ganze Bild. Ein weiterer Klick auf „Zuschneiden“ (es bleibt beim Zuschneiden gedrückt), Esc oder Enter beendet das Zuschneiden; „Zuschnitt entfernen“ zeigt wieder das ganze Bild (ohne Zuschnitt ausgegraut). „Einpassen“ und „Füllen“ richten sich dann nach dem zugeschnittenen Teil.',
 				tip: 'Um ein Programm mit seinen Dialogen und Menüs zu zeigen, nimm den ganzen Bildschirm auf und schneide auf den Bereich des Programmfensters zu. Danach verkleinert „Größter Clip“ in der Größenliste unter „Leinwandgröße …“ die Leinwand darauf. Gehaltene Frames und geteilte Clips behalten den Zuschnitt.',
 				keys: [['Esc'], ['Enter']]
 			},
@@ -474,7 +474,8 @@ const help: typeof enHelp = {
 		items: {
 			add: {
 				title: 'Hinzufügen',
-				text: 'Ein Befehl in der Registerkarte „Einfügen“ oder ein Klick auf eine Kachel im Bereich „Markierungen“ oder „Text“ setzt sie an den Abspielkopf; Kacheln kannst du auch auf die Vorschau oder die Timeline ziehen. „Formen“ in der Registerkarte bietet Pfeil, Linie, Rahmen und Ellipse. Markierungen zoomen mit dem Bild mit.'
+				text: 'Wähle einen Befehl in der Registerkarte „Einfügen“ oder eine Kachel im Bereich „Markierungen“ oder „Text“ und füge sie dann in der Vorschau am Abspielkopf ein. Was eine eigene Größe hat – Schritt, Klick, Text, Icon, Bild, Barcode –, hängt durchscheinend am Mauszeiger, und ein Klick setzt es mit seiner Mitte dorthin. Pfeil, Linie, Rahmen, Ellipse, Textmarker, Spotlight, Weichzeichner und Sprechblase zeichnest du mit zwei Punkten: von einem Punkt zum anderen ziehen oder den ersten Punkt klicken und dann den zweiten (bei der Sprechblase erst die Spitze, dann die Mitte ihres Felds). Die neue Markierung ist ausgewählt, und der Befehl bleibt gewählt (gedrückt) für die nächste, bis du Esc drückst oder ihn noch einmal wählst; Esc nach einem ersten Punkt nimmt nur diesen zurück. Sie rastet ein wie beim Verschieben (Schalter „Einrasten“, Alt das Gegenteil). Kacheln kannst du auch auf die Vorschau oder die Timeline ziehen. „Formen“ in der Registerkarte bietet Pfeil, Linie, Rahmen und Ellipse. Markierungen zoomen mit dem Bild mit.',
+				tip: 'Mehrere Schritte hintereinander: Wähle einmal „Schritt“ und klick jede Stelle an – die Nummern zählen von selbst hoch. Um etwas zu einer anderen Zeit als am Abspielkopf einzufügen, zieh die Kachel auf die Timeline.'
 			},
 			shapes: {
 				title: 'Pfeil, Linie, Rahmen, Ellipse',
@@ -513,11 +514,11 @@ const help: typeof enHelp = {
 			},
 			step: {
 				title: 'Schritt',
-				text: 'Ein nummerierter Kreis für Anleitungen. Neue Schritte bekommen die nächste Nummer; du kannst sie ändern. Die Ziffer ist automatisch schwarz oder weiß, je nachdem, was auf der Farbe besser lesbar ist.'
+				text: 'Ein nummerierter Kreis für Anleitungen. Neue Schritte bekommen die nächste Nummer – die Vorschau am Mauszeiger zeigt sie schon –, und du kannst sie ändern. Die Ziffer ist automatisch schwarz oder weiß, je nachdem, was auf der Farbe besser lesbar ist.'
 			},
 			click: {
 				title: 'Klick',
-				text: 'Markiert einen Mausklick mit einer kurzen Animation. Setz ihn dorthin, wo geklickt wird, und seinen Anfang auf den Moment des Klicks; neue Klicks dauern 0,6 s, die Animation läuft einmal über die Dauer (länger = langsamer). Zieh am Eckpunkt, um die Größe zu ändern. Im Stillstand zeigt die Vorschau die Form der Animation.',
+				text: 'Markiert einen Mausklick mit einer kurzen Animation. Klick in der Vorschau dorthin, wo geklickt wird, und setz seinen Anfang auf den Moment des Klicks; neue Klicks dauern 0,6 s, die Animation läuft einmal über die Dauer (länger = langsamer). Zieh am Eckpunkt, um die Größe zu ändern. Im Stillstand zeigt die Vorschau die Form der Animation.',
 				options: {
 					ripple: { label: 'Welle (Standard)', text: 'Ein Ring breitet sich aus und verblasst – der klassische Klick.' },
 					rings: { label: 'Doppelring', text: 'Zwei Ringe nacheinander – gut als Doppelklick lesbar.' },
@@ -532,11 +533,11 @@ const help: typeof enHelp = {
 			},
 			icon: {
 				title: 'Icon',
-				text: 'Icons aus dem Bereich „Icons“ („Icon“ in der Registerkarte „Einfügen“ öffnet ihn); Farbe samt Deckkraft stellst du unter „Aussehen“ in der Registerkarte „Eigenschaften“ ein.'
+				text: 'Icons aus dem Bereich „Icons“ („Icon“ in der Registerkarte „Einfügen“ öffnet ihn): Klick auf eines, dann in der Vorschau dorthin, wo es hingehört – es bleibt für weitere gewählt, bis du Esc drückst. Farbe samt Deckkraft stellst du unter „Aussehen“ in der Registerkarte „Eigenschaften“ ein.'
 			},
 			barcode: {
 				title: 'Barcode und QR-Code',
-				text: '„Barcode …“ (Registerkarte „Einfügen“, neben „Icon“) macht aus dem, was du eingibst – einfacher Text, eine Webadresse, ein WLAN-Zugang, ein Kontakt und mehr –, einen QR-Code oder Strichcode und setzt ihn am Abspielkopf in die Bildmitte. Der Code wird als Vektoren gezeichnet, bleibt also in jeder Größe scharf, und behält sein Seitenverhältnis. Art, Farben und Optionen werden für den nächsten Code gemerkt, der Inhalt nie. „Barcode bearbeiten …“ („Inhalt“ in der Registerkarte „Eigenschaften“, Kontextmenü) öffnet denselben Dialog zum Ändern; Mitte und Breite bleiben.',
+				text: '„Barcode …“ (Registerkarte „Einfügen“, neben „Icon“) macht aus dem, was du eingibst – einfacher Text, eine Webadresse, ein WLAN-Zugang, ein Kontakt und mehr –, einen QR-Code oder Strichcode und hängt ihn an den Mauszeiger: Ein Klick in der Vorschau setzt ihn dort an den Abspielkopf. Der Code wird als Vektoren gezeichnet, bleibt also in jeder Größe scharf, und behält sein Seitenverhältnis. Art, Farben und Optionen werden für den nächsten Code gemerkt, der Inhalt nie. „Barcode bearbeiten …“ („Inhalt“ in der Registerkarte „Eigenschaften“, Kontextmenü) öffnet denselben Dialog zum Ändern; Mitte und Breite bleiben.',
 				tip: 'Lass ihn dunkel auf hell mit Ruhezone, mindestens ein Fünftel der Bildhöhe groß und ein paar Sekunden im Bild – lange genug, dass eine Handykamera ihn aus dem Video lesen kann.'
 			},
 			shadow: {
@@ -614,7 +615,7 @@ const help: typeof enHelp = {
 		items: {
 			segments: {
 				title: 'Zoom-Abschnitte',
-				text: '„Zoom-Abschnitt“ in der Registerkarte „Einfügen“ oder die Kachel im Bereich „Zoom“ setzt einen Zoom-Abschnitt an den Abspielkopf: Er vergrößert eine Weile lang einen Bereich des Bildes und liegt auf einer eigenen Spur über den anderen. Zwischen den Abschnitten siehst du das ganze Bild. Im Stillstand zeigt die Vorschau das ganze Bild mit dem Zoom-Ausschnitt als gestricheltem Rahmen; ein Klick auf Etikett oder Rand wählt ihn aus.'
+				text: '„Zoom-Abschnitt“ in der Registerkarte „Einfügen“ oder die Kachel im Bereich „Zoom“ zeigt den Zoom-Ausschnitt als gestrichelten Rahmen am Mauszeiger; ein Klick in der Vorschau setzt den Zoom-Abschnitt dort an den Abspielkopf. Er vergrößert eine Weile lang einen Bereich des Bildes und liegt auf einer eigenen Spur über den anderen. Zwischen den Abschnitten siehst du das ganze Bild. Im Stillstand zeigt die Vorschau das ganze Bild mit dem Zoom-Ausschnitt als gestricheltem Rahmen; ein Klick auf Etikett oder Rand wählt ihn aus.'
 			},
 			level: {
 				title: 'Zoomstufe',
@@ -633,7 +634,7 @@ const help: typeof enHelp = {
 		items: {
 			tab: {
 				title: 'Die Registerkarte „Eigenschaften“',
-				text: 'Solange ein Element oder ein Zoom-Abschnitt ausgewählt ist, zeigt das Menüband die Registerkarte „Eigenschaften“. Ihre fünf Knöpfe öffnen darunter jeweils die Einstellungen einer Art: „Inhalt“ (Schritt-Nummer, Klick-Stil, „Einpassen“ und „Füllen“ eines Bildes, Barcode, Zoomstufe, bei Clips die Quelle, „Einpassen“ und „Füllen“, Zuschnitt, Fensterposition und „Leinwand an Clip anpassen“), „Aussehen“ (Farbe, Linienstärke, Schatten, Form – Markierungen und Clips mit Bild), „Hintergrund“ (Texte und Sprechblasen), „Ton“ (Clips mit Ton) und „Zeit“ (Dauer und Blenden – jedes Element). Ein Knopf, der zur Auswahl nicht passt, ist ausgegraut. Schrift, Größe und Formate eines Textes stehen in der Registerkarte „Textfeld“; die Leinwand und die Hintergrundfarbe des Projekts unter „Leinwandgröße …“ in der Registerkarte „Ansicht“.',
+				text: 'Solange ein Element oder ein Zoom-Abschnitt ausgewählt ist, zeigt das Menüband die Registerkarte „Eigenschaften“. Ihre fünf Knöpfe öffnen darunter jeweils die Einstellungen einer Art: „Inhalt“ (Schritt-Nummer, Klick-Stil, „Einpassen“, „Füllen“ und Zuschnitt eines Bildes, Barcode, Zoomstufe, bei Clips die Quelle, „Einpassen“ und „Füllen“, Zuschnitt, Fensterposition und „Leinwand an Clip anpassen“), „Aussehen“ (Farbe, Linienstärke, Schatten, Form – Markierungen und Clips mit Bild), „Hintergrund“ (Texte und Sprechblasen), „Ton“ (Clips mit Ton) und „Zeit“ (Dauer und Blenden – jedes Element). Ein Knopf, der zur Auswahl nicht passt, ist ausgegraut. Schrift, Größe und Formate eines Textes stehen in der Registerkarte „Textfeld“; die Leinwand und die Hintergrundfarbe des Projekts unter „Leinwandgröße …“ in der Registerkarte „Ansicht“.',
 				tip: 'Ändere eine Sache und schau auf die Vorschau: Jede Änderung zeigt sich sofort und lässt sich Schritt für Schritt rückgängig machen. Knöpfe darin (z. B. „Zuschnitt entfernen“ ohne Zuschnitt) sind ausgegraut, wo sie nicht wirken können, nie versteckt.'
 			},
 			numbers: {
@@ -758,8 +759,8 @@ const help: typeof enHelp = {
 			delete: { title: 'Löschen', text: 'Mit Umschalt bleibt eine Lücke', keys: [['Entf'], ['Umschalt', 'Entf']] },
 			undo: { title: 'Rückgängig / Wiederholen', text: 'Letzte Änderung', keys: [['Strg', 'Z'], ['Strg', 'Umschalt', 'Z'], ['Strg', 'Y']] },
 			all: { title: 'Alles auswählen', text: 'Alle Elemente, solange Vorschau oder Timeline den Fokus haben; in Medienablage und Bibliothek: alle Einträge', keys: [['Strg', 'A']] },
-			deselect: { title: 'Auswahl aufheben', text: 'Nichts mehr ausgewählt', keys: [['Esc']] },
-			crop: { title: 'Zuschneiden beenden', text: 'Der Clip bleibt ausgewählt', keys: [['Esc'], ['Enter']] },
+			deselect: { title: 'Auswahl aufheben', text: 'Nichts mehr ausgewählt; beim Setzen erst den ersten Punkt, dann den gewählten Befehl', keys: [['Esc']] },
+			crop: { title: 'Zuschneiden beenden', text: 'Der Clip oder das Bild bleibt ausgewählt', keys: [['Esc'], ['Enter']] },
 			link: { title: 'Verknüpfen / lösen', text: 'Ausgewählte Elemente', keys: [['Strg', 'G'], ['Strg', 'Umschalt', 'G']] },
 			track: { title: 'Spur', text: 'Nach vorne / hinten; mit Umschalt ganz nach vorne / hinten', keys: [['Strg', '↑'], ['Strg', '↓']] },
 			clipboard: { title: 'Kopieren / Ausschneiden / Einfügen', text: 'Ausgewählte Elemente; eingefügt am Abspielkopf – auch ein Bild aus der Zwischenablage, auf der Startseite als neues Projekt', keys: [['Strg', 'C'], ['Strg', 'X'], ['Strg', 'V']] },

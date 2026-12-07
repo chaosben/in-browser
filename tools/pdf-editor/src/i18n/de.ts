@@ -583,6 +583,9 @@ const de: Messages = {
 		wordColor: 'Farbe',
 		wordSave: 'Speichern',
 		editText: 'Text bearbeiten',
+		crop: 'Zuschneiden',
+		cropTip: 'Zieh die Kanten des Bildes, um wegzuschneiden, was du nicht zeigen willst. Doppelklick auf ein Bild startet das Zuschneiden, Esc oder Enter beendet es.',
+		removeCrop: 'Zuschnitt entfernen',
 		subText: 'Zeile darunter (optional)'
 	},
 

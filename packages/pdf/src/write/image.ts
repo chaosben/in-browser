@@ -93,6 +93,26 @@ export async function imageBitmap(image: PdfImage): Promise<ImageBitmap> {
 	return createImageBitmap(data);
 }
 
+/** Only the part `crop` of a picture (fractions of it): the rest is gone from the result. A JPEG stays a JPEG
+ * (encoded anew), everything else keeps its pixels and opacity exactly */
+export async function cropImage(image: PdfImage, crop: { x: number; y: number; w: number; h: number }): Promise<PdfImage> {
+	const bitmap = await imageBitmap(image);
+	try {
+		const x = Math.round(crop.x * image.width);
+		const y = Math.round(crop.y * image.height);
+		const width = Math.max(1, Math.min(image.width - x, Math.round(crop.w * image.width)));
+		const height = Math.max(1, Math.min(image.height - y, Math.round(crop.h * image.height)));
+		const canvas = new OffscreenCanvas(width, height);
+		const ctx = canvas.getContext('2d');
+		if (!ctx) throw new Error('No canvas');
+		ctx.drawImage(bitmap, x, y, width, height, 0, 0, width, height);
+		const type = image.jpeg ? 'image/jpeg' : 'image/png';
+		return encodeImage(await canvas.convertToBlob({ type, quality: 0.92 }));
+	} finally {
+		bitmap.close();
+	}
+}
+
 /** Bytes as PDF source (one character per byte, as section objects are written) */
 export function binary(bytes: Uint8Array): string {
 	let out = '';

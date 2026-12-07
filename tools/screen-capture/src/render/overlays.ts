@@ -1,5 +1,6 @@
 import { hasShadow, isDrawable, type Annotation, type BlurAnnotation, type DrawableAnnotation, type CalloutAnnotation, type SpotlightAnnotation, type Point, type Rect, type TextAnnotation } from '#lib/project/types.js';
 import { fadeAlpha } from '#lib/timeline/ops.js';
+import { FULL } from '@in-browser/graphics/crop.js';
 import { parseColor } from '@in-browser/graphics/color.js';
 import { fontCss, fontsEpoch } from '@in-browser/graphics/fonts.js';
 import { drawRichLines } from '@in-browser/graphics/rich-canvas.js';
@@ -243,9 +244,10 @@ export function drawOverlay(ctx: Ctx2D, a: Annotation, W: number, H: number, alp
 			const [x, y, w, h] = px(a.rect);
 			// The shadow follows the picture's own transparency (e.g. a logo), so round corners are cut first
 			const scale = ctx.getTransform().a;
-			const image = a.radius > 0 ? rounded(picture, w * scale, h * scale, a.radius * H * scale) : picture;
+			const part = visiblePart(picture, a.crop);
 			if (a.shadow) shadow(ctx, H);
-			ctx.drawImage(image, x, y, w, h);
+			if (a.radius > 0) ctx.drawImage(rounded(picture, part, w * scale, h * scale, a.radius * H * scale), x, y, w, h);
+			else ctx.drawImage(picture, ...part, x, y, w, h);
 			break;
 		}
 		case 'barcode': {
@@ -294,14 +296,20 @@ export function drawOverlay(ctx: Ctx2D, a: Annotation, W: number, H: number, alp
 }
 
 /** Picture with round corners at the size it is drawn (pixels) */
-function rounded(picture: CanvasImageSource, w: number, h: number, r: number): CanvasImageSource {
+/** The pixels of a picture shown with `crop` (fractions of it), as the source rectangle of `drawImage` */
+function visiblePart(picture: CanvasImageSource, crop: Rect = FULL): [number, number, number, number] {
+	const { width, height } = picture as { width: number; height: number };
+	return [crop.x * width, crop.y * height, crop.w * width, crop.h * height];
+}
+
+function rounded(picture: CanvasImageSource, part: [number, number, number, number], w: number, h: number, r: number): CanvasImageSource {
 	const canvas = new OffscreenCanvas(Math.max(1, Math.round(w)), Math.max(1, Math.round(h)));
 	const c = canvas.getContext('2d');
 	if (!c) return picture;
 	c.beginPath();
 	c.roundRect(0, 0, canvas.width, canvas.height, r);
 	c.clip();
-	c.drawImage(picture, 0, 0, canvas.width, canvas.height);
+	c.drawImage(picture, ...part, 0, 0, canvas.width, canvas.height);
 	return canvas;
 }
 

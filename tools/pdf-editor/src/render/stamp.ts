@@ -4,10 +4,12 @@
 // `image` key): embedded once, drawn for the screen when first shown.
 
 import type { BarcodeSpec } from '@in-browser/graphics/barcode.js';
+import { FULL, fullRect } from '@in-browser/graphics/crop.js';
+import type { Rect } from '@in-browser/graphics/snap.js';
 import type { Box } from '@in-browser/ink/geometry.js';
 import type { Ctx } from '@in-browser/ink/render/kit.js';
 import { formBitmap, isForm, type PdfPicture } from '@in-browser/pdf/write/form.js';
-import { imageBitmap } from '@in-browser/pdf/write/image.js';
+import { cropImage, imageBitmap, type PdfImage } from '@in-browser/pdf/write/image.js';
 import { svgForm } from '@in-browser/pdf/write/svg.js';
 import { fontOf, textWidth } from './textbox.js';
 
@@ -28,6 +30,9 @@ export interface StampItem {
 	color: string;
 	/** A picture instead of the word: its key in `stampImages` */
 	image?: string;
+	/** The part of the picture shown (fractions of it, `crop.ts` of `@in-browser/graphics`); missing = all of it.
+	 * Saved, a pixel picture keeps only that part (`croppedPicture`) */
+	crop?: Rect;
 	/** The picture is an icon drawn in `color`: its drawing, so another color draws it anew (`recolorIcon`) */
 	icon?: StampIcon;
 	/** The picture is a barcode: what it is made of, so it can be changed (“Edit barcode”) */
@@ -64,7 +69,68 @@ export function recolorIcon(s: StampItem & { icon: StampIcon }, color: string): 
 
 export const isStamp = (item: { readonly id: string }): item is StampItem => (item as StampItem).type === 'stamp';
 
-export const stampBounds = (s: StampItem): Box => ({ x0: s.x, y0: s.y, x1: s.x + s.w, y1: s.y + s.h });
+/** A picture stamp that can be cropped: not an icon or a barcode (they are drawn anew from what they are made of) */
+export const croppable = (s: StampItem) => !!s.image && !s.icon && !s.barcode;
+
+/** The picture stamp being cropped (set by the editor): its whole picture shows faintly around the visible part and
+ * belongs to its bounds meanwhile */
+export const stampCrop: { id: string | null } = { id: null };
+
+/** The box of a picture stamp's whole picture, of which its box shows `crop` */
+export const wholeBox = (s: StampItem): Rect => fullRect({ x: s.x, y: s.y, w: s.w, h: s.h }, s.crop);
+
+export function stampBounds(s: StampItem): Box {
+	const r = s.id === stampCrop.id && s.crop ? wholeBox(s) : s;
+	return { x0: r.x, y0: r.y, x1: r.x + r.w, y1: r.y + r.h };
+}
+
+/** Pixel pictures cut to a crop, by picture key and crop: the key of the cut picture, or the cutting under way */
+const cropped = new Map<string, string | Promise<void>>();
+const cropKey = (image: string, c: Rect) => `${image}|${c.x}|${c.y}|${c.w}|${c.h}`;
+
+/** The key of a cropped pixel stamp's picture as it is saved – only the part shown (null: not cut yet, which
+ * starts it; `croppedReady` waits). Vector pictures keep their drawing and are clipped where they are drawn */
+export function croppedPicture(s: StampItem): string | null {
+	if (!s.image || !s.crop) return null;
+	const image = stampImages.get(s.image);
+	if (!image || isForm(image)) return null;
+	const key = cropKey(s.image, s.crop);
+	const known = cropped.get(key);
+	if (typeof known === 'string') return known;
+	if (!known) {
+		const crop = s.crop;
+		const work = cropImage(image as PdfImage, crop).then(
+			(cut) => {
+				const id = crypto.randomUUID();
+				registerStampImage(id, cut);
+				cropped.set(key, id);
+			},
+			(e) => {
+				cropped.delete(key);
+				console.error(e);
+			}
+		);
+		cropped.set(key, work);
+	}
+	return null;
+}
+
+/** An item as it is saved: a cropped pixel stamp as its cut picture without the crop – the part cut away is not in
+ * the file, and read back it is the picture it shows */
+export function asSaved<T extends { readonly id: string }>(item: T): T {
+	if (!isStamp(item)) return item;
+	const cut = croppedPicture(item);
+	return cut ? ({ ...item, image: cut, crop: undefined } as T) : item;
+}
+
+/** Waits until the cropped pixel pictures of `items` are cut (before saving) */
+export async function croppedReady(items: readonly { readonly id: string }[]) {
+	for (const item of items) {
+		if (!isStamp(item) || croppedPicture(item)) continue;
+		const work = item.image && item.crop ? cropped.get(cropKey(item.image, item.crop)) : undefined;
+		if (work instanceof Promise) await work;
+	}
+}
 
 export { STAMP_NAMES, STAMPS, type StampName } from './stamp-names.js';
 
@@ -184,7 +250,8 @@ function shownScale(ctx: Ctx, s: StampItem): number {
 	const image = s.image ? stampImages.get(s.image) : undefined;
 	if (!image || !isForm(image)) return 1;
 	const t = ctx.getTransform();
-	return Math.hypot(t.a, t.b) * Math.max(s.w / image.width, s.h / image.height);
+	const c = s.crop ?? FULL;
+	return Math.hypot(t.a, t.b) * Math.max(s.w / c.w / image.width, s.h / c.h / image.height);
 }
 
 /** Waits until the vector pictures of `items` are drawn for `scale` pixels per page point (printing draws once) */
@@ -195,7 +262,8 @@ export async function stampsSharp(items: readonly { readonly id: string }[], sca
 			if (!isStamp(item) || !item.image) continue;
 			const image = stampImages.get(item.image);
 			if (!image) continue;
-			const need = isForm(image) ? scale * Math.max(item.w / image.width, item.h / image.height) : 1;
+			const c = item.crop ?? FULL;
+			const need = isForm(image) ? scale * Math.max(item.w / c.w / image.width, item.h / c.h / image.height) : 1;
 			stampBitmap(item.image, need);
 			const entry = bitmaps.get(item.image);
 			if (entry?.pending) waiting.push(entry.done);
@@ -209,8 +277,18 @@ export async function stampsSharp(items: readonly { readonly id: string }[], sca
 export function drawStamp(ctx: Ctx, s: StampItem) {
 	if (s.image) {
 		const bitmap = stampBitmap(s.image, shownScale(ctx, s));
-		if (bitmap) ctx.drawImage(bitmap, s.x, s.y, s.w, s.h);
-		else {
+		if (bitmap) {
+			const c = s.crop ?? FULL;
+			if (s.crop && s.id === stampCrop.id) {
+				// While cropping: the whole picture, faint, around the part shown
+				const w = wholeBox(s);
+				ctx.save();
+				ctx.globalAlpha *= 0.3;
+				ctx.drawImage(bitmap, w.x, w.y, w.w, w.h);
+				ctx.restore();
+			}
+			ctx.drawImage(bitmap, c.x * bitmap.width, c.y * bitmap.height, c.w * bitmap.width, c.h * bitmap.height, s.x, s.y, s.w, s.h);
+		} else {
 			ctx.fillStyle = '#9ca3af40';
 			ctx.fillRect(s.x, s.y, s.w, s.h);
 		}

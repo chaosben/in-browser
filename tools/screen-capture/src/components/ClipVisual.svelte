@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { peaks, thumbnails, type Peaks, type Thumbnails } from '#lib/media/visuals.js';
-	import { FULL } from '#lib/project/crop.js';
+	import { FULL } from '@in-browser/graphics/crop.js';
 	import type { Clip, Source } from '#lib/project/types.js';
 	import { clipDuration } from '#lib/timeline/ops.js';
 

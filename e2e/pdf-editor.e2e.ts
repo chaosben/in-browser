@@ -49,6 +49,11 @@ test('opens a PDF from the files and moves through its pages', async ({ page }) 
 	await page.getByRole('tab', { name: 'Comment' }).click();
 	await page.getByRole('button', { name: 'Icon', exact: true }).click();
 	await page.locator(':popover-open button.btn-square[title]').first().click();
+	// It hangs at the pointer and a click on the page places it; the icon stays chosen until Esc
+	const iconPage = (await page.getByTestId('surface').boundingBox())!;
+	await page.mouse.move(iconPage.x + iconPage.width / 2, iconPage.y + 200);
+	await page.mouse.click(iconPage.x + iconPage.width / 2, iconPage.y + 200);
+	await page.keyboard.press('Escape');
 	await expect.poll(async () => (await getFile(page, 'New.pdf')).toString('latin1').includes('/Subtype /Stamp'), { timeout: 10_000 }).toBe(true);
 	// A word stamp is placed, and what it says is changed on the page
 	await page.getByRole('tab', { name: 'Comment' }).click();
@@ -423,6 +428,9 @@ test('pages get a background and another size – in the file, with the way back
 	await expect(code.getByRole('img', { name: 'QR code: https://example.org' })).toBeVisible();
 	await shot(page, 'barcode');
 	await code.getByRole('button', { name: 'Insert' }).click();
+	const onPage = (await page.getByTestId('surface').boundingBox())!;
+	await page.mouse.move(onPage.x + onPage.width / 2, onPage.y + 250);
+	await page.mouse.click(onPage.x + onPage.width / 2, onPage.y + 250);
 	// It stays a barcode: changed in the same dialog, in its place
 	await page.locator('[data-command="editBarcode"]:visible').first().click();
 	const edited = page.getByRole('dialog').filter({ hasText: 'Edit barcode' });

@@ -88,8 +88,8 @@
 	import { choosePdfPage, stampDialogs } from '#lib/model/stamp-dialogs.svelte.js';
 	import { chosenWord, wordText } from '#lib/model/stamp-words.js';
 	import { PAPERS, paperPdf, type Paper } from '@in-browser/pdf/write/paper-page.js';
-	import { barcodePicture, customStamps, iconPicture, loadStamps, loadWords, pictureSource, STAMP_TYPES, stampPicture, stampTool, stampWords, usablePicture, type StampPicture } from '#lib/model/stamps.svelte.js';
-	import { isStamp, pictureStamp, type StampItem } from '#lib/render/stamp.js';
+	import { barcodePicture, customStamps, iconPicture, loadStamps, loadWords, pictureSource, placing, STAMP_TYPES, stampPicture, stampTool, stampWords, usablePicture, type StampPicture } from '#lib/model/stamps.svelte.js';
+	import { croppable, isStamp, pictureStamp, stampCrop, wholeBox, type StampItem } from '#lib/render/stamp.js';
 	import IconPicker from '@in-browser/graphics/IconPicker.svelte';
 	import type { IconData } from '@in-browser/graphics/icons/types.js';
 	import TextEditor from '#lib/components/TextEditor.svelte';
@@ -500,6 +500,7 @@
 	});
 	function pickStamp(choice: Parameters<typeof setStamp>[0]) {
 		setStamp(choice);
+		placing.current = null;
 		choose('stamp');
 	}
 	async function stampFromImage() {
@@ -808,19 +809,20 @@
 		if (file && bytes) downloadBlob(new Blob([bytes as Uint8Array<ArrayBuffer>]), file.name);
 	}
 
-	// --- Pictures and icons as free items: placed in the middle of the view and selected, to be moved and sized ---
+	// --- Pictures, icons and barcodes as free items: placed like a stamp – they follow the pointer, a click puts one
+	// there (`ui.md` “Canvas and drawing”) ---
 
 	/** Longer side of a new icon (points) */
 	const ICON_SIZE = 48;
-	function placePicture(picture: StampPicture, side?: number, more?: Pick<StampItem, 'icon' | 'color'> | Pick<StampItem, 'barcode'>) {
-		const doc = ed.doc;
-		const at = ed.stage?.insertPoint();
-		if (!doc || !at || doc.editable !== 'yes') return;
-		const id = doc.items.addItem(at.page, { ...pictureStamp(picture, doc.pages[at.page], at.x, at.y, side), ...more });
-		if (!id) return;
-		choose('lasso');
-		ed.selection?.select(at.page, new Set([id]));
+	function placePicture(picture: StampPicture, command: string, once: boolean, side?: number, more?: Pick<StampItem, 'icon' | 'color'> | Pick<StampItem, 'barcode'>) {
+		if (ed.doc?.editable !== 'yes') return;
+		placing.current = { picture, side, more, once, command };
+		choose('stamp');
 	}
+	// Another tool, or a stamp chosen, ends placing a picture
+	$effect(() => {
+		if (tools.tool !== 'stamp') untrack(() => (placing.current = null));
+	});
 	async function insertPicture() {
 		const doc = ed.doc;
 		if (!doc) return;
@@ -828,7 +830,7 @@
 		if (!path) return;
 		try {
 			const which = await choosePdfPage(path);
-			if (which) placePicture(await stampPicture(path, which.page));
+			if (which) placePicture(await stampPicture(path, which.page), 'picture', true);
 		} catch (e) {
 			console.warn('[pdf-editor] picture', e);
 			toast(m.stamps.loadFailed, 'error', 8000);
@@ -854,7 +856,7 @@
 		const edit = barcoding?.edit;
 		try {
 			const picture = await barcodePicture(spec);
-			if (!edit) return placePicture(picture, picture.width > picture.height * 1.2 ? 150 : 90, { barcode: spec });
+			if (!edit) return placePicture(picture, 'barcode', true, picture.width > picture.height * 1.2 ? 150 : 90, { barcode: spec });
 			ed.doc?.items.change(edit.page, new Set([edit.id]), (item) => {
 				if (!isStamp(item) || item.id !== edit.id) return null;
 				const h = (item.w * picture.height) / picture.width;
@@ -872,7 +874,7 @@
 			// The color an icon was given last, else the pen's
 			const color = iconColor.value ?? tools.ink.color;
 			const picture = await iconPicture(icon, color);
-			placePicture(picture, ICON_SIZE, picture.icon && { icon: picture.icon, color });
+			placePicture(picture, 'icon', false, ICON_SIZE, picture.icon && { icon: picture.icon, color });
 		} catch (e) {
 			console.warn('[pdf-editor] icon', e);
 			toast(m.stamps.loadFailed, 'error', 8000);
@@ -985,6 +987,7 @@ share: shareCommand(() => ed.doc?.path),
 			tip: m.barcode.tip,
 			icon: 'icon-[material-symbols-light--qr-code-2]',
 			enabled: editable,
+			active: () => tools.tool === 'stamp' && placing.current?.command === 'barcode',
 			run: () => (barcoding = {})
 		},
 		editBarcode: {
@@ -1180,7 +1183,7 @@ share: shareCommand(() => ed.doc?.path),
 			run: downloadSelectedFile
 		},
 		callout: { ...drawingTool('callout', m.commands.callout, 'icon-[material-symbols-light--mode-comment-outline]', 'c'), tip: m.commands.calloutTip },
-		stamp: { ...drawingTool('stamp', m.commands.stamp, 'icon-[material-symbols-light--approval-outline]', 'k'), tip: m.commands.stampTip, menu: stampMenu },
+		stamp: { ...drawingTool('stamp', m.commands.stamp, 'icon-[material-symbols-light--approval-outline]', 'k'), active: () => tools.tool === 'stamp' && !placing.current, run: () => ((placing.current = null), choose('stamp')), tip: m.commands.stampTip, menu: stampMenu },
 		link: { ...drawingTool('link', m.commands.link, 'icon-[material-symbols-light--link]', 'y'), tip: m.commands.linkTip },
 		editLink: {
 			id: 'editLink',
@@ -1208,6 +1211,31 @@ share: shareCommand(() => ed.doc?.path),
 				if (item && isStamp(item) && !item.image) ed.stampEdit = item.id;
 			}
 		},
+		cropPicture: {
+			id: 'cropPicture',
+			label: m.stamps.crop,
+			tip: m.stamps.cropTip,
+			icon: 'icon-[material-symbols-light--crop]',
+			enabled: () => editable() && !!croppedStamp(),
+			active: () => !!ed.cropEdit,
+			run: () => {
+				const item = croppedStamp();
+				ed.cropEdit = ed.cropEdit ? null : (item?.id ?? null);
+			}
+		},
+		removeCrop: {
+			id: 'removeCrop',
+			label: m.stamps.removeCrop,
+			icon: 'icon-[material-symbols-light--crop-free]',
+			enabled: () => editable() && !!croppedStamp()?.crop,
+			run: () => {
+				const item = croppedStamp();
+				const sel = ed.selection;
+				if (!item?.crop || !sel || !ed.doc) return;
+				ed.doc.items.change(sel.pageIndex, new Set([item.id]), (i) => (isStamp(i) ? { ...i, ...wholeBox(i), crop: undefined } : null));
+				sel.refresh();
+			}
+		},
 		stampFromSelection: {
 			id: 'stampFromSelection',
 			label: m.stamps.fromSelection,
@@ -1231,6 +1259,7 @@ share: shareCommand(() => ed.doc?.path),
 			tip: m.commands.pictureTip,
 			icon: 'icon-[material-symbols-light--image-outline]',
 			enabled: editable,
+			active: () => tools.tool === 'stamp' && placing.current?.command === 'picture',
 			run: () => void insertPicture()
 		},
 		note: { ...drawingTool('note', m.commands.note, 'icon-[material-symbols-light--sticky-note-2-outline]', 'n'), tip: m.commands.noteTip },
@@ -1510,11 +1539,45 @@ share: shareCommand(() => ed.doc?.path),
 
 	// --- Contextual tabs: format by kind (of the selection, else of what the chosen tool draws) and arrange ---
 
+	/** The single selected picture stamp that can be cropped */
+	function croppedStamp() {
+		const items = ed.selection?.items ?? [];
+		const [item] = items;
+		return items.length === 1 && isStamp(item) && croppable(item) ? item : null;
+	}
+
+	// Crop mode: the kit shows the crop handles of that stamp (`stampCrop`) and its whole picture faintly; it ends
+	// when the selection is another
+	$effect(() => {
+		const id = ed.cropEdit;
+		const sel = ed.selection;
+		const items = sel?.items ?? [];
+		if (id && !(items.length === 1 && items[0].id === id)) {
+			ed.cropEdit = null;
+			return;
+		}
+		untrack(() => {
+			if (stampCrop.id === id) return;
+			const was = stampCrop.id;
+			stampCrop.id = id;
+			const page = sel ? ed.doc?.pages[sel.pageIndex] : undefined;
+			const item = items[0];
+			if (page && item && isStamp(item)) {
+				// Its bounds are the whole picture while cropping, the part shown after: the frame follows
+				ed.doc?.scene(page.id)?.reindex(item);
+				const w = wholeBox(item);
+				ed.stage?.regionChanged(page.id, { x0: w.x, y0: w.y, x1: w.x + w.w, y1: w.y + w.h });
+			} else if (was) ed.stage?.request();
+			sel?.refresh();
+		});
+	});
+
 	/** Writing into a text box or a note's comment (it is selected) */
 	function edit(id: string) {
 		const item = ed.selection?.items.find((i) => i.id === id);
 		if (item && isCommented(item)) ed.noteEdit = id;
 		else if (item && isStamp(item) && item.barcode) editBarcode();
+		else if (item && isStamp(item) && croppable(item)) ed.cropEdit = id;
 		else if (item && isStamp(item)) ed.stampEdit = item.image ? null : id;
 		else if (item && isLink(item)) ed.linkEdit = id;
 		else ed.textEdit = id;
@@ -1660,7 +1723,10 @@ share: shareCommand(() => ed.doc?.path),
 		formatTab('note', m.ribbon.tabs.note, [{ id: 'format', label: m.ribbon.groups.format, items: [sc.editComment, sc.noteIcon, color, commands.downloadAttached] }]),
 		formatTab('markup', m.ribbon.tabs.markup, [{ id: 'format', label: m.ribbon.groups.format, items: [sc.editComment, color] }]),
 		formatTab('link', m.ribbon.tabs.link, [{ id: 'format', label: m.ribbon.groups.format, items: [commands.editLink] }]),
-		formatTab('stamp', m.ribbon.tabs.stamp, [{ id: 'format', label: m.ribbon.groups.format, items: [commands.editStamp, commands.editBarcode, color] }]),
+		formatTab('stamp', m.ribbon.tabs.stamp, [
+			{ id: 'format', label: m.ribbon.groups.format, items: [commands.editStamp, commands.editBarcode, color] },
+			{ id: 'crop', label: m.stamps.crop, items: [commands.cropPicture, commands.removeCrop] }
+		]),
 		formatTab('drawing', m.ribbon.tabs.drawing, [
 			{ id: 'format', label: m.ribbon.groups.format, items: [color, sc.thickness, commands.smoothing, commands.pressure, { id: 'style', label: inkMessages().selection.style, custom: formatStyle }] }
 		]),
@@ -1699,12 +1765,18 @@ share: shareCommand(() => ed.doc?.path),
 	// Arrow keys move the selection (one undo step per key sequence)
 	$effect(() => installNudgeKeys(() => ed.selection));
 
-	// Esc ends a selection; without one it goes back from any tool to "Select" (not while typing or while a menu,
-	// popover or dialog takes the Esc)
+	// Esc (and Enter) end cropping; Esc then ends a selection; without one it goes back from any tool to "Select"
+	// (not while typing or while a menu, popover or dialog takes the Esc)
 	$effect(() => {
 		const key = (e: KeyboardEvent) => {
+			if (e.key === 'Enter' && ed.cropEdit && !inTextField(e.target) && !document.querySelector(':popover-open, dialog[open], .modal-open')) {
+				e.preventDefault();
+				ed.cropEdit = null;
+				return;
+			}
 			if (e.key !== 'Escape' || e.defaultPrevented || presenting || document.querySelector(':popover-open, dialog[open], .modal-open')) return;
-			if (ed.selection?.active) ed.selection.clear();
+			if (ed.cropEdit) ed.cropEdit = null;
+			else if (ed.selection?.active) ed.selection.clear();
 			else if (tools.tool !== 'lasso' && editable() && !inTextField(e.target)) choose('lasso');
 		};
 		addEventListener('keydown', key);

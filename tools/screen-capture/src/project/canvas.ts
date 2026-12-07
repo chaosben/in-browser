@@ -3,7 +3,7 @@
 // centered; new space around it stays empty, on a smaller canvas it reaches over the edge.
 
 import { scaleInsets } from '@in-browser/graphics/text-box.js';
-import { croppedSize } from './crop.js';
+import { croppedSize } from '@in-browser/graphics/crop.js';
 import { cameraRect, placeRect } from './defaults.js';
 import { zoomRectAt } from './geometry.js';
 import type { Annotation, Clip, Item, Point, Rect, Source, Timeline, ZoomSegment } from './types.js';

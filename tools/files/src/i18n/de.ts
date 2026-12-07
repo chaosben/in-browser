@@ -311,8 +311,6 @@ const de: Messages = {
 		ahead: 'Hat Änderungen, die diesem Gerät noch fehlen.',
 		selfAhead:
 			'Eines deiner anderen Geräte hat Änderungen, die diesem Gerät noch fehlen. Öffne in-browser dort (oder auf einem Gerät, das damit synchronisiert hat), bevor du hier weiterarbeitest – sonst können Konfliktkopien entstehen.',
-		selfBehind: (ago) =>
-			`Dieses Gerät wurde zuletzt ${ago} synchronisiert. Öffne in-browser auf einem deiner anderen Geräte, bevor du hier weiterarbeitest – sonst können Konfliktkopien entstehen.`,
 		excludedCount: (n) => (n === 1 ? '1 Ordner wird auf diesem Gerät nicht synchronisiert' : `${n} Ordner werden auf diesem Gerät nicht synchronisiert`),
 		pendingDeletes: (n) => `${n} Dateien wurden auf einem anderen Gerät gelöscht. Hier auch löschen?`,
 		applyDeletes: 'Hier auch löschen',

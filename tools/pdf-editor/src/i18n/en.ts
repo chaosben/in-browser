@@ -584,6 +584,9 @@ const en = {
 		wordColor: 'Color',
 		wordSave: 'Save',
 		editText: 'Edit text',
+		crop: 'Crop',
+		cropTip: 'Drag the edges of the picture to cut away what you don’t want to show. Double-click a picture to crop it, Esc or Enter ends.',
+		removeCrop: 'Remove crop',
 		subText: 'Line below (optional)'
 	},
 

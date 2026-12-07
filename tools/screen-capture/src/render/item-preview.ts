@@ -2,7 +2,7 @@
 // background. Clips show their thumbnail in their shape (a neutral area until it has loaded); clips without a
 // picture (audio) have no place in the picture – for items of only audio the caller shows an audio icon instead.
 import type { ItemMedia } from '#lib/media/visuals.js';
-import { FULL } from '#lib/project/crop.js';
+import { FULL } from '@in-browser/graphics/crop.js';
 import type { Clip, Item, Rect } from '#lib/project/types.js';
 import { STILL_PHASE } from './click.js';
 import { drawOverlay, overlayBounds } from './overlays.js';

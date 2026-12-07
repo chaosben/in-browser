@@ -1,13 +1,14 @@
-// Cropping a clip: `clip.crop` is the visible part of its source as fractions (0…1) of the source's used area,
-// `clip.rect` the frame of that visible part on the canvas. Cropping keeps the content in place: the frame of
-// the whole source (`fullRect`) stays, only the visible part changes.
+// Cropping a picture (Screen Capture's clips and images, the PDF Editor's picture stamps): `crop` is the visible part
+// of the picture as fractions (0…1) of it, `rect` the frame of that visible part on the surface. Cropping keeps the
+// content in place: the frame of the whole picture (`fullRect`) stays, only the visible part changes.
 
-import type { Rect, Source } from './types.js';
+import type { Rect } from './snap.js';
+import type { TextHandle } from './text-box.js';
 
 export const FULL: Rect = { x: 0, y: 0, w: 1, h: 1 };
 
-/** Edge or corner dragged while cropping */
-export type CropHandle = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw';
+/** Edge or corner dragged while cropping – the handles of a box */
+export type CropHandle = TextHandle;
 
 /** Crop in source pixels from each edge (number fields) */
 export interface CropInsets {
@@ -17,12 +18,16 @@ export interface CropInsets {
 	bottom: number;
 }
 
-type Size = Pick<Source, 'width' | 'height'>;
+/** Pixel size of the picture */
+export interface Size {
+	width: number;
+	height: number;
+}
 
-/** Smallest crop: 16 source pixels per side */
+/** Smallest crop: 16 pixels of the picture per side */
 const MIN_PX = 16;
 
-/** Frame of the whole source on the canvas for a clip showing `crop` of it in `rect` */
+/** Frame of the whole picture on the surface for one showing `crop` of it in `rect` */
 export function fullRect(rect: Rect, crop: Rect = FULL): Rect {
 	const w = rect.w / crop.w;
 	const h = rect.h / crop.h;
@@ -39,7 +44,7 @@ export function croppedSize(source: Size, crop: Rect = FULL): Size {
 	return { width: source.width * crop.w, height: source.height * crop.h };
 }
 
-/** `undefined` for the whole source, so uncropped clips carry no field */
+/** `undefined` for the whole picture, so uncropped items carry no field */
 export function cleanCrop(crop: Rect): Rect | undefined {
 	const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
 	return near(crop.x, 0) && near(crop.y, 0) && near(crop.w, 1) && near(crop.h, 1) ? undefined : crop;
@@ -47,7 +52,7 @@ export function cleanCrop(crop: Rect): Rect | undefined {
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
 
-/** Moves the edges of `handle` by `dx`/`dy` (canvas fractions) within the source; `full`: frame of the whole source */
+/** Moves the edges of `handle` by `dx`/`dy` (surface units) within the picture; `full`: frame of the whole picture */
 export function dragCrop(crop: Rect, handle: CropHandle, dx: number, dy: number, full: Rect, source: Size): Rect {
 	const minW = Math.min(1, MIN_PX / source.width);
 	const minH = Math.min(1, MIN_PX / source.height);

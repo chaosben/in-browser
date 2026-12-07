@@ -14,7 +14,7 @@ import { PdfError } from '@in-browser/pdf/pdfjs.js';
 import { IncrementalPdf } from '@in-browser/pdf/write/incremental.js';
 import { withPassword } from './password.svelte.js';
 import type { IconData } from '@in-browser/graphics/icons/types.js';
-import { iconSvg, registerStampImage, type StampIcon } from '#lib/render/stamp.js';
+import { iconSvg, registerStampImage, type StampIcon, type StampItem } from '#lib/render/stamp.js';
 import { defaultWords, parseWords, serializeWords, type StampWord } from './stamp-words.js';
 import { choose, setStamp, stampChoice, tools } from './tools.svelte.js';
 
@@ -152,6 +152,22 @@ export const pictureSource = (path: string, page: number): string => `${path}|${
 
 /** The picture of the chosen stamp, once it is read (null: a word is chosen, or it is still being read) */
 export const stampTool = $state<{ picture: StampPicture | null }>({ picture: null });
+
+/** A picture placed like a stamp instead of the chosen one (“Picture …”, “Icon”, “Barcode …”): it follows the pointer
+ * with the tool “Stamp” and a click places it; `once`: one, then “Select” (a picture or code chosen in a dialog);
+ * `command`: the command shown pressed meanwhile */
+export interface Placing {
+	picture: StampPicture;
+	/** Longer side in points (else as `pictureStamp` sizes it) */
+	side?: number;
+	more?: Partial<Pick<StampItem, 'icon' | 'color' | 'barcode'>>;
+	once: boolean;
+	command: string;
+}
+class PlacingState {
+	current = $state.raw<Placing | null>(null);
+}
+export const placing = new PlacingState();
 
 /** A picture file ready to be placed: a PDF's first page and an SVG as vectors (an SVG with something vectors
  * can't hold here – text, gradients – as pixels), everything else as pixels */

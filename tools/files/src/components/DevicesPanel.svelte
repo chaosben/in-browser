@@ -35,7 +35,7 @@
 	});
 
 	const ago = (time: number) => formatAgo(time, now, intlLocale);
-	const selfBehind = $derived(view.state === 'online' && selfStale(view.lastSync, view.behind, others.filter((d) => d.online).length, now));
+	const selfBehind = $derived(view.state === 'online' && selfStale(view.behind, others.filter((d) => d.online).length));
 	/** Every other device has the same state as this one, as far as known (also through other devices) */
 	const allUpToDate = $derived(others.length > 0 && others.every((d) => d.missing && upToDate(d.missing)));
 
@@ -135,7 +135,7 @@
 		{#if selfBehind}
 			<p role="alert" class="text-warning flex gap-1.5 text-xs">
 				<span class="icon-[material-symbols-light--sync-problem] size-4 shrink-0" aria-hidden="true"></span>
-				{view.behind ? m.devices.selfAhead : m.devices.selfBehind(ago(view.lastSync))}
+				{m.devices.selfAhead}
 			</p>
 		{/if}
 		<ul class="flex flex-col gap-2">
@@ -160,7 +160,7 @@
 								{self.name}
 							</button>
 						{/if}
-						<span class="text-xs opacity-60">{m.devices.thisDevice}</span>
+						<span class="text-xs opacity-60">{view.lastSync ? `${m.devices.thisDevice} · ${m.devices.lastSync(ago(view.lastSync))}` : m.devices.thisDevice}</span>
 					</div>
 				</li>
 			{/if}

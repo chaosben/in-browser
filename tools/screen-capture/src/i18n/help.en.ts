@@ -196,7 +196,7 @@ const help = {
 			},
 			insert: {
 				title: 'Insert',
-				text: 'A click on an entry of the media bin selects it; Ctrl + click adds or removes one, Shift + click selects a range, Ctrl + A all of them (while the list has the focus). A double click, Enter or “Insert” in its menu (right click or ⋯) puts the selected entries at the playhead, one after another, in front of everything there; images land in the center at most half the canvas size, never enlarged. You can also drag an entry onto the timeline (at that time) or the preview.'
+				text: 'A click on an entry of the media bin selects it; Ctrl + click adds or removes one, Shift + click selects a range, Ctrl + A all of them (while the list has the focus). A double click, Enter or “Insert” in its menu (right click or ⋯) inserts them: a single image hangs at the mouse pointer in the preview, at most half the canvas size and never enlarged, and a click places it there at the playhead; several entries go to the playhead one after another, in front of everything there, images in the center. You can also drag an entry onto the timeline (at that time) or the preview.'
 			},
 			drop: {
 				title: 'Drop onto the timeline',
@@ -444,7 +444,7 @@ const help = {
 			},
 			crop: {
 				title: 'Crop',
-				text: '“Crop” in the “Clip” tab (also under “Content” in the tab “Properties”, in the context menu, or double-click the clip in the preview) shows the outline of the whole picture dashed; drag the edges or corners to cut away what you don’t want to show. The picture stays in place, only its frame gets smaller, and the edges snap like everything else. The fields Left, Top, Right and Bottom set the cut in pixels of the recording. Clicking “Crop” again (it stays pressed while cropping), Esc or Enter ends cropping; “Remove crop” shows the whole picture again (grayed out without a crop). “Fit” and “Fill” then use the cropped part.',
+				text: 'Clips with a picture and images can be cropped. “Crop” in the tab “Clip” or “Image” (also under “Content” in the tab “Properties”, in the context menu, or double-click the clip or image in the preview) shows the outline of the whole picture dashed; drag the edges or corners to cut away what you don’t want to show. The picture stays in place, only its frame gets smaller, and the edges snap like everything else. The fields Left, Top, Right and Bottom set the cut in pixels of the recording or image; the export shows only the visible part, the project keeps the whole picture. Clicking “Crop” again (it stays pressed while cropping), Esc or Enter ends cropping; “Remove crop” shows the whole picture again (grayed out without a crop). “Fit” and “Fill” then use the cropped part.',
 				tip: 'To show a program with its dialogs and menus, record the whole screen and crop to the area of the program window. Then “Largest clip” in the size list under “Canvas size …” reduces the canvas to it. Hold frames and split clips keep the crop.',
 				keys: [['Esc'], ['Enter']]
 			},
@@ -478,7 +478,8 @@ const help = {
 		items: {
 			add: {
 				title: 'Add',
-				text: 'Click a command in the “Insert” tab or a tile in the “Annotations” or “Text” panel to add it at the playhead, or drag a tile onto the preview or the timeline. “Shapes” in the tab offers arrow, line, frame and ellipse. Annotations zoom along with the picture.'
+				text: 'Choose a command in the “Insert” tab or a tile in the “Annotations” or “Text” panel, then add it in the preview at the playhead. What has a size of its own – step, click, text, icon, image, barcode – hangs see-through at the mouse pointer and a click places it with its middle there. Arrow, line, frame, ellipse, highlighter, spotlight, blur and speech bubble are drawn with two points: drag from one point to the other, or click the first point and then the second (for the speech bubble: its tip, then the middle of its box). The new annotation is selected, and the command stays chosen (shown pressed) for the next one until you press Esc or choose it again; Esc after a first point only takes that point back. It snaps like moving does (the “Snap” switch, Alt the opposite). You can also drag a tile onto the preview or the timeline. “Shapes” in the tab offers arrow, line, frame and ellipse. Annotations zoom along with the picture.',
+				tip: 'Several steps in a row: choose “Step” once and click each place – the numbers count up by themselves. A tile dragged onto the timeline is the way to put something at another time than the playhead.'
 			},
 			shapes: {
 				title: 'Arrow, line, frame, ellipse',
@@ -517,11 +518,11 @@ const help = {
 			},
 			step: {
 				title: 'Step',
-				text: 'A numbered circle for instructions. New steps get the next number; you can change it. The number is automatically black or white, whichever reads better on the color.'
+				text: 'A numbered circle for instructions. New steps get the next number – the preview at the mouse pointer already shows it – and you can change it. The number is automatically black or white, whichever reads better on the color.'
 			},
 			click: {
 				title: 'Click',
-				text: 'Marks a mouse click with a short animation. Place it where the click happens and set its start to the moment of the click; new clicks last 0.6 s, and the animation plays once over the duration (longer = slower). Drag the corner handle to change the size. When stopped, the preview shows the animation’s shape.',
+				text: 'Marks a mouse click with a short animation. Click in the preview where the click happens and set its start to the moment of the click; new clicks last 0.6 s, and the animation plays once over the duration (longer = slower). Drag the corner handle to change the size. When stopped, the preview shows the animation’s shape.',
 				options: {
 					ripple: { label: 'Ripple (default)', text: 'A ring spreads out and fades – the classic click.' },
 					rings: { label: 'Double ring', text: 'Two rings one after the other – reads well as a double click.' },
@@ -536,11 +537,11 @@ const help = {
 			},
 			icon: {
 				title: 'Icon',
-				text: 'Icons from the “Icons” panel (“Icon” in the “Insert” tab opens it); the color including opacity is set under “Appearance” in the tab “Properties”.'
+				text: 'Icons from the “Icons” panel (“Icon” in the “Insert” tab opens it): click one, then click in the preview where it goes – it stays chosen for more of the same until Esc. The color including opacity is set under “Appearance” in the tab “Properties”.'
 			},
 			barcode: {
 				title: 'Barcode and QR code',
-				text: '“Barcode …” (tab “Insert”, next to “Icon”) makes a QR code or a barcode of what you type – plain text, a web address, Wi-Fi access, a contact and more – and places it in the middle of the picture at the playhead. The code is drawn as vectors, so it stays sharp at every size, and keeps its aspect ratio. Kind, colors and options are remembered for the next code, the content never. “Edit barcode …” (“Content” in the tab “Properties”, context menu) opens the same dialog to change it; its middle and width stay.',
+				text: '“Barcode …” (tab “Insert”, next to “Icon”) makes a QR code or a barcode of what you type – plain text, a web address, Wi-Fi access, a contact and more – and hangs it at the mouse pointer: a click in the preview places it at the playhead. The code is drawn as vectors, so it stays sharp at every size, and keeps its aspect ratio. Kind, colors and options are remembered for the next code, the content never. “Edit barcode …” (“Content” in the tab “Properties”, context menu) opens the same dialog to change it; its middle and width stay.',
 				tip: 'Keep it dark on light with the quiet zone on, at least a fifth of the picture high, and on screen for a few seconds – long enough for a phone camera to read it from the video.'
 			},
 			shadow: {
@@ -618,7 +619,7 @@ const help = {
 		items: {
 			segments: {
 				title: 'Zoom segments',
-				text: '“Zoom segment” in the “Insert” tab or the tile in the “Zoom” panel adds a zoom segment at the playhead: it enlarges an area of the picture for a while and lies on its own track above the others. Between segments the full picture is shown. While paused, the preview shows the full picture with the zoom area as a dashed frame; click its label or edge to select it.'
+				text: '“Zoom segment” in the “Insert” tab or the tile in the “Zoom” panel shows the zoom area as a dashed frame at the mouse pointer; a click in the preview adds the zoom segment there at the playhead. It enlarges an area of the picture for a while and lies on its own track above the others. Between segments the full picture is shown. While paused, the preview shows the full picture with the zoom area as a dashed frame; click its label or edge to select it.'
 			},
 			level: {
 				title: 'Zoom level',
@@ -637,7 +638,7 @@ const help = {
 		items: {
 			tab: {
 				title: 'The tab “Properties”',
-				text: 'While an element or a zoom segment is selected, the ribbon shows the tab “Properties”. Its five buttons each open the settings of one kind below them: “Content” (step number, click style, “Fit” and “Fill” of a picture, barcode, zoom level, and for clips the source, “Fit” and “Fill”, crop, window position and “Fit canvas to clip”), “Appearance” (color, line width, shadow, shape – annotations and clips with a picture), “Background” (texts and speech bubbles), “Audio” (clips with sound) and “Time” (duration and fades – every element). A button that doesn’t apply to the selection is grayed out. Font, size and formats of a text are in the tab “Text box”; the canvas and the project’s background color under “Canvas size …” in the tab “View”.',
+				text: 'While an element or a zoom segment is selected, the ribbon shows the tab “Properties”. Its five buttons each open the settings of one kind below them: “Content” (step number, click style, “Fit”, “Fill” and crop of an image, barcode, zoom level, and for clips the source, “Fit” and “Fill”, crop, window position and “Fit canvas to clip”), “Appearance” (color, line width, shadow, shape – annotations and clips with a picture), “Background” (texts and speech bubbles), “Audio” (clips with sound) and “Time” (duration and fades – every element). A button that doesn’t apply to the selection is grayed out. Font, size and formats of a text are in the tab “Text box”; the canvas and the project’s background color under “Canvas size …” in the tab “View”.',
 				tip: 'Change one thing and watch the preview: every change shows at once and can be undone step by step. Buttons inside (e.g. “Remove crop” without a crop) are grayed out where they can’t act, never hidden.'
 			},
 			numbers: {
@@ -762,8 +763,8 @@ const help = {
 			delete: { title: 'Delete', text: 'With Shift a gap remains', keys: [['Del'], ['Shift', 'Del']] },
 			undo: { title: 'Undo / redo', text: 'Last change', keys: [['Ctrl', 'Z'], ['Ctrl', 'Shift', 'Z'], ['Ctrl', 'Y']] },
 			all: { title: 'Select all', text: 'All elements, while the preview or the timeline has the focus; in the media bin and the library: all entries', keys: [['Ctrl', 'A']] },
-			deselect: { title: 'Deselect', text: 'Clear the selection', keys: [['Esc']] },
-			crop: { title: 'End cropping', text: 'The clip stays selected', keys: [['Esc'], ['Enter']] },
+			deselect: { title: 'Deselect', text: 'Clear the selection; while placing first the first point, then the chosen command', keys: [['Esc']] },
+			crop: { title: 'End cropping', text: 'The clip or image stays selected', keys: [['Esc'], ['Enter']] },
 			link: { title: 'Link / unlink', text: 'Selected elements', keys: [['Ctrl', 'G'], ['Ctrl', 'Shift', 'G']] },
 			track: { title: 'Track', text: 'Forward / backward; with Shift to the front / back', keys: [['Ctrl', '↑'], ['Ctrl', '↓']] },
 			clipboard: { title: 'Copy / cut / paste', text: 'Selected elements; pasted at the playhead – a picture in the clipboard too, on the start page as a new project', keys: [['Ctrl', 'C'], ['Ctrl', 'X'], ['Ctrl', 'V']] },

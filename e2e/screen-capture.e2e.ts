@@ -22,9 +22,32 @@ test('creates an empty project, lists it on the start page, deletes it into the 
 	await expect(page).toHaveURL(/\/screen-capture\/editor\?path=/);
 	await expect(page.getByTestId('ribbon')).toBeVisible();
 
-	// A new text is typed into on the preview right away; leaving keeps it, “Edit text” types into it again, Esc leaves
+	// Adding is placing: a step hangs at the pointer and lands with its middle where the preview is clicked; the
+	// command stays chosen, so the next click places step 2; Esc ends it
+	await page.getByRole('tab', { name: 'Insert' }).click();
+	await page.locator('[data-command="add-step"]').first().click();
+	const placingLayer = page.locator('[data-placing]');
+	const area = (await placingLayer.boundingBox())!;
+	const at = { x: area.x + area.width * 0.3, y: area.y + area.height * 0.4 };
+	await page.mouse.move(at.x, at.y);
+	await shot(page, 'screen-capture-placing');
+	await page.mouse.click(at.x, at.y);
+	const placed = (await page.locator('[data-preview-area] .border-selection').boundingBox())!;
+	expect(Math.abs(placed.x + placed.width / 2 - at.x)).toBeLessThan(8);
+	expect(Math.abs(placed.y + placed.height / 2 - at.y)).toBeLessThan(8);
+	await page.mouse.click(area.x + area.width * 0.7, area.y + area.height * 0.6);
+	await page.getByRole('tab', { name: 'Properties' }).click();
+	await page.getByRole('button', { name: 'Content', exact: true }).first().click();
+	await expect(page.locator(':popover-open').getByLabel('Number', { exact: true })).toHaveValue('2');
+	await page.keyboard.press('Escape');
+	await page.keyboard.press('Escape');
+	await expect(placingLayer).toHaveCount(0);
+
+	// A new text is placed and typed into on the preview right away; leaving keeps it, “Edit text” types into it again,
+	// Esc leaves
 	await page.getByRole('tab', { name: 'Insert' }).click();
 	await page.locator('[data-command="add-text"]').first().click();
+	await page.mouse.click(area.x + area.width / 2, area.y + area.height / 2);
 	const field = page.getByRole('textbox', { name: 'Text of the text box' });
 	await expect(field).toBeFocused();
 	await page.keyboard.press('ControlOrMeta+A');

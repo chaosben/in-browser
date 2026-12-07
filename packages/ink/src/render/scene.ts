@@ -45,6 +45,14 @@ export class PageScene<I extends SceneItem> implements DrawContext {
 		return this.index.box(s.id) ?? this.kit.bounds(s);
 	}
 
+	/** The kit's bounds of an item changed without the item changing (a tool's mode, e.g. a picture being cropped
+	 * shows all of it): the index takes them anew */
+	reindex(s: I) {
+		if (!this.index.box(s.id)) return;
+		this.index.remove(s);
+		this.index.add(s, this.kit.bounds(s));
+	}
+
 	/** The outline of an item, built once while it is on the page */
 	path<T extends SceneItem>(s: T, build: (item: T) => Path2D): Path2D {
 		let path = this.paths.get(s.id);

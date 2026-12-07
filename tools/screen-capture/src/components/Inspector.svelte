@@ -12,10 +12,10 @@
 	import { getInspector } from '@in-browser/brand/inspector.svelte.js';
 	import NumberField from '@in-browser/graphics/NumberField.svelte';
 	import type { Size } from '#lib/project/canvas.js';
-	import { cropInsets, insetsCrop, type CropInsets } from '#lib/project/crop.js';
+	import { croppedSize, cropInsets, insetsCrop, type CropInsets, type Size as CropSize } from '@in-browser/graphics/crop.js';
 	import { fitRect, FREEZE_ICON, OVERLAY_KINDS, ZOOM_ICON } from '#lib/project/defaults.js';
 	import { zoomRectAt } from '#lib/project/geometry.js';
-	import type { Editor } from '#lib/project/editor.svelte.js';
+	import type { Croppable, Editor } from '#lib/project/editor.svelte.js';
 	import {
 		hasShadow,
 		isDrawable,
@@ -315,6 +315,46 @@
 	</InspectorField>
 {/snippet}
 
+{#snippet cropField(item: Croppable, source: CropSize)}
+	{@const cropping = editor.cropping?.id === item.id}
+	{@const insets = cropInsets(source, item.crop)}
+	<InspectorField label={m.inspector.crop} keywords={[m.inspector.removeCrop, ...CROP_SIDES.map((s) => s.label)]}>
+		<div class="flex flex-col gap-1">
+			<span class="text-xs opacity-70">{m.inspector.crop}</span>
+			<div class="flex gap-1">
+				<button
+					class="btn btn-sm flex-1 {cropping ? 'btn-active' : ''}"
+					onclick={() => commands.crop.run()}
+					disabled={!commands.crop.enabled()}
+					aria-pressed={cropping}
+				>
+					<span class="icon-[material-symbols-light--crop] size-5" aria-hidden="true"></span>
+					{m.inspector.crop}
+				</button>
+				<button class="btn btn-sm flex-1" disabled={!commands.removeCrop.enabled()} onclick={() => commands.removeCrop.run()}>
+					<span class="icon-[material-symbols-light--crop-free] size-5" aria-hidden="true"></span>
+					{m.inspector.removeCrop}
+				</button>
+			</div>
+			<div class="grid grid-cols-2 gap-x-3 gap-y-1">
+				{#each CROP_SIDES as { side, label } (side)}
+					<NumberField
+						{label}
+						layout="inline"
+						value={insets[side]}
+						unit="px"
+						min={0}
+						max={(side === 'left' || side === 'right' ? source.width : source.height) - 16}
+						oninput={(px) => editor.setCrop(item.id, insetsCrop(source, { ...insets, [side]: px }), `crop-${item.id}-${side}`)}
+						oncommit={end}
+					/>
+				{/each}
+			</div>
+			<p class="text-xs opacity-60">{m.inspector.cropHint}</p>
+		</div>
+	</InspectorField>
+{/snippet}
+
 {#snippet placement(label: string, onplace: (cover: boolean) => void, hint?: string)}
 	<InspectorField {label} keywords={[m.inspector.fit, m.inspector.fill]}>
 		<div class="flex flex-col gap-1">
@@ -456,9 +496,10 @@
 					{@const image = editor.image(o.imageId)}
 					{#if image}
 						{@render placement(m.inspector.placement, (cover) => {
-							setOverlay({ rect: fitRect(image, editor.project.width, editor.project.height, cover) }, 'rect');
+							setOverlay({ rect: fitRect(croppedSize(image, o.crop), editor.project.width, editor.project.height, cover) }, 'rect');
 							end();
 						})}
+						{@render cropField(o, image)}
 					{/if}
 				{/if}
 			</InspectorSection>{/if}
@@ -755,43 +796,7 @@
 						</p>
 					</div>
 				</InspectorField>
-				{@const cropping = editor.croppingClip?.id === c.id}
-				{@const insets = cropInsets(source, c.crop)}
-				<InspectorField label={m.inspector.crop} keywords={[m.inspector.removeCrop, ...CROP_SIDES.map((s) => s.label)]}>
-					<div class="flex flex-col gap-1">
-						<span class="text-xs opacity-70">{m.inspector.crop}</span>
-						<div class="flex gap-1">
-							<button
-								class="btn btn-sm flex-1 {cropping ? 'btn-active' : ''}"
-								onclick={() => commands.crop.run()}
-								disabled={!commands.crop.enabled()}
-								aria-pressed={cropping}
-							>
-								<span class="icon-[material-symbols-light--crop] size-5" aria-hidden="true"></span>
-								{m.inspector.crop}
-							</button>
-							<button class="btn btn-sm flex-1" disabled={!commands.removeCrop.enabled()} onclick={() => commands.removeCrop.run()}>
-								<span class="icon-[material-symbols-light--crop-free] size-5" aria-hidden="true"></span>
-								{m.inspector.removeCrop}
-							</button>
-						</div>
-						<div class="grid grid-cols-2 gap-x-3 gap-y-1">
-							{#each CROP_SIDES as { side, label } (side)}
-								<NumberField
-									{label}
-									layout="inline"
-									value={insets[side]}
-									unit="px"
-									min={0}
-									max={(side === 'left' || side === 'right' ? source.width : source.height) - 16}
-									oninput={(px) => editor.setCrop(c.id, insetsCrop(source, { ...insets, [side]: px }), `crop-${c.id}-${side}`)}
-									oncommit={end}
-								/>
-							{/each}
-						</div>
-						<p class="text-xs opacity-60">{m.inspector.cropHint}</p>
-					</div>
-				</InspectorField>
+				{@render cropField(c, source)}
 				<!-- Recorded window was resized: where it sits while it is smaller (only then, and without a crop) -->
 				{@const anchorable = !!source.sizes && !c.crop}
 				<InspectorField label={m.inspector.windowPosition}>
