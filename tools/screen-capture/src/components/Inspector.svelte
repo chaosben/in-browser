@@ -389,22 +389,6 @@
 				</div>
 			</InspectorField>
 		</InspectorSection>{/if}
-		{#if !only || only === 'canvas'}<InspectorSection id="project-background" title={m.inspector.sections.background}>
-			<InspectorField label={m.inspector.background}>
-				<div class="flex flex-col gap-1">
-					<span class="text-xs opacity-70">{m.inspector.background}</span>
-					<ColorField
-						value={editor.project.background}
-						opaque
-						projectColors={editor.colors}
-						onchange={(v, final) => {
-							if (v) editor.setBackground(v, 'background');
-							if (final) end();
-						}}
-					/>
-				</div>
-			</InspectorField>
-		</InspectorSection>{/if}
 		{#if !search.active && !only}
 			<div class="flex flex-col gap-2 text-xs opacity-70">
 				<p>{m.inspector.nothing}</p>

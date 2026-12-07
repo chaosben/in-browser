@@ -190,7 +190,7 @@ const de: Messages = {
 	},
 
 	ribbon: {
-		tabs: { home: 'Start', insert: 'Einfügen', view: 'Ansicht', arrange: 'Anordnen', clip: 'Clip', textbox: 'Textfeld', properties: 'Eigenschaften' },
+		tabs: { home: 'Start', insert: 'Einfügen', canvas: 'Leinwand', view: 'Ansicht', arrange: 'Anordnen', clip: 'Clip', textbox: 'Textfeld', properties: 'Eigenschaften' },
 		groups: {
 			picture: 'Bild',
 			project: 'Projekt',
@@ -290,6 +290,7 @@ const de: Messages = {
 		barcode: 'Barcode …',
 		barcodeTip: 'Macht aus dem, was du eingibst, einen QR-Code oder Strichcode und fügt ihn am Abspielkopf ein',
 		editBarcode: 'Barcode bearbeiten …',
+		background: 'Hintergrund',
 		canvasSize: 'Leinwandgröße …',
 		undo: 'Rückgängig',
 		redo: 'Wiederholen',

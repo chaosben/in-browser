@@ -39,6 +39,8 @@ export interface Scene {
  */
 export function renderFrame(ctx: Ctx2D, width: number, height: number, scene: Scene) {
 	ctx.setTransform(1, 0, 0, 1, 0, 0);
+	// The background may be see-through: clear first (on a canvas without alpha – videos, GIF, JPEG – that is black)
+	ctx.clearRect(0, 0, width, height);
 	ctx.fillStyle = scene.background;
 	ctx.fillRect(0, 0, width, height);
 

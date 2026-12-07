@@ -6,7 +6,7 @@ const help: typeof enHelp = {
 		items: {
 			layout: {
 				title: 'Aufbau',
-				text: 'Oben das Menüband mit allen Befehlen in Registerkarten: „Datei“ (Gruppe „Projekt“: „Speichern unter …“, „Freigeben …“ – das Projekt für einen Gast, siehe die Hilfeseite zum Freigeben –, „In Dateien zeigen“, „Exportieren“), „Start“ (Wiedergabe, Schneiden, Zwischenablage, Auswahl), „Einfügen“ (Aufnahme, Medien, Markierungen, Text, Icon und Barcode, Zoom, Bibliothek), „Ansicht“ (Timeline-Zoom, Bereiche, Leinwandgröße); mit einer Auswahl erscheinen dahinter „Eigenschaften“ (die Einstellungen des ausgewählten Elements), „Textfeld“ (ein Text oder eine Sprechblase), „Anordnen“ und „Clip“, und das Menüband wechselt von selbst zu einer davon – zu der, die du zuletzt benutzt hast – und zurück, wenn die Auswahl endet. Der Editor öffnet mit „Start“; Rückgängig und Wiederholen stehen links der Registerkarten. Die obere Leiste darüber zeigt nur den Namen des Projekts. Links die Bereiche mit allem, was du hinzufügst (Medien, Bibliothek, Icons, Markierungen, Text, Zoom) – die Symbole der schmalen Leiste öffnen und schließen sie. In der Mitte die Vorschau, darunter die Timeline. Größe, Zeit des Abspielkopfs und ein laufender Import stehen in der Fußzeile.'
+				text: 'Oben das Menüband mit allen Befehlen in Registerkarten: „Datei“ (Gruppe „Projekt“: „Speichern unter …“, „Freigeben …“ – das Projekt für einen Gast, siehe die Hilfeseite zum Freigeben –, „In Dateien zeigen“, „Exportieren“; Gruppe „Bild“: „Bild kopieren“, „Bild speichern“), „Start“ (Wiedergabe, Schneiden, Zwischenablage, Auswahl), „Einfügen“ (Aufnahme, Medien, Markierungen, Text, Icon und Barcode, Zoom, Bibliothek), „Leinwand“ (Leinwandgröße, Hintergrund), „Ansicht“ (Timeline, Timeline-Zoom, Bereiche); mit einer Auswahl erscheinen dahinter „Eigenschaften“ (die Einstellungen des ausgewählten Elements), „Textfeld“ (ein Text oder eine Sprechblase), „Anordnen“ und „Clip“, und das Menüband wechselt von selbst zu einer davon – zu der, die du zuletzt benutzt hast – und zurück, wenn die Auswahl endet. Der Editor öffnet mit „Start“; Rückgängig und Wiederholen stehen links der Registerkarten. Die obere Leiste darüber zeigt nur den Namen des Projekts. Links die Bereiche mit allem, was du hinzufügst (Medien, Bibliothek, Icons, Markierungen, Text, Zoom) – die Symbole der schmalen Leiste öffnen und schließen sie. In der Mitte die Vorschau, darunter die Timeline. Größe, Zeit des Abspielkopfs und ein laufender Import stehen in der Fußzeile.'
 			},
 			ribbon: {
 				title: 'Menüband',
@@ -263,7 +263,7 @@ const help: typeof enHelp = {
 			},
 			change: {
 				title: 'Ändern',
-				text: '„Leinwandgröße …“ in der Registerkarte „Ansicht“ öffnet die Einstellungen der Leinwand mit offenem Größenfeld; mit „Ändern“ dort setzt du eine neue Größe. Alles behält seine Größe in Pixeln und bleibt mittig; auf einer kleineren Leinwand kann Inhalt über den Rand ragen. Lässt sich rückgängig machen.'
+				text: '„Leinwandgröße …“ in der Registerkarte „Leinwand“ öffnet die Einstellungen der Leinwand mit offenem Größenfeld; mit „Ändern“ dort setzt du eine neue Größe. Alles behält seine Größe in Pixeln und bleibt mittig; auf einer kleineren Leinwand kann Inhalt über den Rand ragen. Lässt sich rückgängig machen.'
 			},
 			cropCanvas: {
 				title: 'Leinwandgröße des größten Clips',
@@ -285,8 +285,13 @@ const help: typeof enHelp = {
 				tip: 'Vergrößere, wenn das neue Material dein Hauptinhalt ist, etwa eine Aufnahme auf einem größeren Bildschirm. Behalte die Größe, wenn das Video in ein festes Format passen muss oder das Material nur Beiwerk ist. Über „Leinwandgröße …“ in der Registerkarte „Ansicht“ kannst du die Leinwand später noch vergrößern („Leinwand vergrößern“) (ausgegraut, solange jeder Clip schon 1:1 erscheint).'
 			},
 			background: {
-				title: 'Hintergrundfarbe',
-				text: 'Zu sehen, wo nichts die Leinwand bedeckt: in Lücken, um Bild-im-Bild-Clips herum und während Blenden. Du stellst sie unter „Leinwandgröße …“ in der Registerkarte „Ansicht“ ein; eine Änderung lässt sich wie jede andere rückgängig machen.'
+				title: 'Hintergrund',
+				text: 'Zu sehen, wo nichts die Leinwand bedeckt: in Lücken, um Bild-im-Bild-Clips herum und während Blenden. „Hintergrund“ in der Registerkarte „Leinwand“ öffnet die Farben; der Streifen unter dem Symbol zeigt die aktuelle. „Keine“ macht die Leinwand durchsichtig, der Knopf „Deckkraft“ halb durchsichtig; die Vorschau zeigt dann ein Schachbrett dahinter. Eine Änderung lässt sich wie jede andere rückgängig machen; Ziehen im Farbfeld ist ein Schritt.',
+				options: {
+					color: { label: 'Eine Farbe (Standard: Schwarz)', text: 'Jedes Format zeigt sie gleich.' },
+					none: { label: 'Keine oder durchsichtig', text: 'Bleibt in Bildern als PNG oder WebP erhalten („Exportieren“ → „Bild“, „Bild kopieren“, „Bild speichern“). Videos, GIF, JPEG und JW-Library-Playlists können das nicht: Dort sind durchsichtige Stellen schwarz.' }
+				},
+				tip: 'Für einen Screenshot mit Pfeilen oder Sprechblasen daneben, der auf jeder Seite passen soll, wähle „Keine“ und kopiere oder speichere ihn als PNG. Für Videos behalte eine Farbe – durchsichtige Stellen wären dort ohnehin schwarz.'
 			}
 		}
 	},
@@ -655,7 +660,7 @@ const help: typeof enHelp = {
 			},
 			picture: {
 				title: 'Bild kopieren, Bild speichern',
-				text: 'In der Registerkarte „Datei“, Gruppe „Bild“, ohne den Exportdialog: „Bild kopieren“ legt das Bild am Abspielkopf als PNG in die Zwischenablage, „Bild speichern“ speichert es als PNG neben dem Projekt, benannt wie das Projekt (ein vergebener Name bekommt eine Nummer; nichts wird ersetzt) – eine Meldung bietet „In Dateien zeigen“ an. Beide nehmen die Leinwandgröße und zeichnen jedes Element voll, wie die angehaltene Vorschau es zeigt, auch am Anfang einer Einblendung.',
+				text: 'In der Registerkarte „Datei“, Gruppe „Bild“, ohne den Exportdialog: „Bild kopieren“ legt das Bild am Abspielkopf als PNG in die Zwischenablage, „Bild speichern“ speichert es als PNG neben dem Projekt, benannt wie das Projekt (ein vergebener Name bekommt eine Nummer; nichts wird ersetzt) – eine Meldung bietet „In Dateien zeigen“ an. Beide nehmen die Leinwandgröße und zeichnen jedes Element voll, wie die angehaltene Vorschau es zeigt, auch am Anfang einer Einblendung; ein durchsichtiger Hintergrund bleibt durchsichtig.',
 				tip: 'Um das Bild in einen Chat, ein Dokument oder eine E-Mail einzufügen, kopiere es. Um es aufzubewahren oder später zu senden, speichere es. Für JPEG, WebP oder eine andere Größe nimm „Exportieren“ → „Bild“.',
 				keys: [['Strg', 'Alt', 'C'], ['Strg', 'Alt', 'S']]
 			},
@@ -666,7 +671,7 @@ const help: typeof enHelp = {
 					mp4: { label: 'MP4 (Standard)', text: 'Video mit Ton, das fast überall läuft: Browser, Smartphones, Videoplattformen, Präsentationsprogramme.' },
 					webm: { label: 'WebM', text: 'Offenes Videoformat mit Ton (VP9 oder AV1, Opus). Bei gleicher Qualität oft etwas kleiner; läuft in jedem Browser, aber nicht in jedem anderen Programm.' },
 					gif: { label: 'GIF', text: 'Bewegtes Bild ohne Ton, das überall sofort und endlos abspielt – auch dort, wo Videos nicht von selbst starten. Nur 256 Farben pro Bild und große Dateien bei längeren Ausschnitten.' },
-					picture: { label: 'Bild', text: 'Das Bild am Abspielkopf als PNG, JPEG oder WebP, so wie das Video es dort zeigt (Blenden eingeschlossen). PNG ist genau und am größten, JPEG klein und überall lesbar, WebP noch kleiner, öffnet aber nicht jedes Programm (aus, wo der Browser es nicht schreiben kann).' },
+					picture: { label: 'Bild', text: 'Das Bild am Abspielkopf als PNG, JPEG oder WebP, so wie das Video es dort zeigt (Blenden eingeschlossen). PNG ist genau und am größten, JPEG klein und überall lesbar, WebP noch kleiner, öffnet aber nicht jedes Programm (aus, wo der Browser es nicht schreiben kann). Ein durchsichtiger Hintergrund bleibt in PNG und WebP durchsichtig; JPEG zeigt ihn schwarz.' },
 					playlist: { label: 'JW Library', text: 'Das Video als MP4 in einer JW-Library-Playlist (.jwlplaylist) mit einem Element, benannt nach dem Projekt, als Vorschaubild das erste Bild. In JW Library: „Playlists“, dann eine Playlist hinzufügen und die Datei importieren.' }
 				},
 				tip: 'Nimm MP4 für alles mit Ton oder länger als eine halbe Minute. GIF passt für kurze, stumme Demos in READMEs, Tickets, Wikis und Chats. WebM, wenn das Video fürs Web gedacht ist und möglichst klein sein soll. „Bild“ für einen Screenshot eines Moments, „JW Library“, um das Video in einem Vortrag zu zeigen.'

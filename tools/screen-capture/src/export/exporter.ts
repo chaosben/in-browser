@@ -245,7 +245,8 @@ export async function renderPicture(project: Project, t: number): Promise<Blob> 
 	const media = openMedia(project);
 	try {
 		const canvas = new OffscreenCanvas(project.width, project.height);
-		const ctx = canvas.getContext('2d', { alpha: false });
+		// PNG keeps a see-through background
+		const ctx = canvas.getContext('2d');
 		if (!ctx) throw new Error(m.export.noCanvas);
 		await renderStill(project, media, ctx, Math.max(0, Math.min(t, duration(project.timeline))), false);
 		return await canvas.convertToBlob({ type: 'image/png' });
@@ -258,7 +259,8 @@ export async function renderPicture(project: Project, t: number): Promise<Blob> 
 async function exportPicture(project: Project, settings: ExportSettings, media: Media, t: number): Promise<File> {
 	const { width, height } = outputSize(settings, project.width, project.height);
 	const canvas = new OffscreenCanvas(width, height);
-	const ctx = canvas.getContext('2d', { alpha: false });
+	// PNG and WebP keep a see-through background, JPEG shows it black
+	const ctx = canvas.getContext('2d', { alpha: settings.picture !== 'jpeg' });
 	if (!ctx) throw new Error(m.export.noCanvas);
 	await renderStill(project, media, ctx, t);
 	const format = IMAGE_FORMATS[settings.picture];

@@ -12,6 +12,7 @@
 	import RibbonPopover from '@in-browser/brand/RibbonPopover.svelte';
 	import type { GroupSize, RibbonTab } from '@in-browser/brand/ribbon.js';
 	import ColorField from '@in-browser/graphics/ColorField.svelte';
+	import { parseColor } from '@in-browser/graphics/color.js';
 	import { graphicsMessages } from '@in-browser/graphics/i18n/index.svelte.js';
 	import FontSizeButton from '@in-browser/graphics/FontSizeButton.svelte';
 	import { richEditing } from '@in-browser/graphics/rich-editing.svelte.js';
@@ -112,8 +113,13 @@
 	/** Duration of the next still frame (“Hold frame” ▾) */
 	let freezeSeconds = $state(3);
 	let overlayEditor = $state<ReturnType<typeof OverlayEditor>>();
-	/** “Canvas size …”: the project's canvas and background in a dialog */
+	/** “Canvas size …”: the project's canvas size in a dialog */
 	let canvasDialog = $state(false);
+	/** The project's background when “None” is chosen: fully see-through */
+	const NO_BACKGROUND = '#00000000';
+	/** The background lets something through (the preview shows a checkerboard behind it) */
+	const seeThrough = $derived(!!editor && parseColor(editor.project.background).alpha < 1);
+	const noBackground = $derived(!!editor && parseColor(editor.project.background).alpha === 0);
 
 	/** The sections of properties the selection has (the tab “Properties”; the others stay, disabled) */
 	function propertySections(): PropertySection[] {
@@ -561,12 +567,16 @@
 			]
 		},
 		{
+			id: 'canvas',
+			label: m.ribbon.tabs.canvas,
+			groups: [{ id: 'canvas', label: m.ribbon.groups.canvas, items: [c.canvasSize, { id: 'background', label: m.editor.background, custom: backgroundColor }] }]
+		},
+		{
 			id: 'view',
 			label: m.ribbon.tabs.view,
 			groups: [
 				{ id: 'timeline', label: m.ribbon.groups.timeline, items: [c.timeline, c.timelineIn, c.timelineOut, c.timelineFit] },
 				{ id: 'panels', label: m.ribbon.groups.panels, items: [...PANELS.map((spec) => panelCommand(spec, openPanel))] },
-				{ id: 'canvas', label: m.ribbon.groups.canvas, items: [c.canvasSize] }
 			]
 		},
 		// The selection's own tabs: commands that can't act stay, disabled
@@ -820,6 +830,25 @@
 	<FontSizeButton commands={tc} {size} />
 {/snippet}
 
+{#snippet backgroundColor(size: GroupSize)}
+	<!-- The project's background: any color, see-through or none (PNG and WebP keep it) -->
+	<RibbonPopover id="background" label={m.editor.background} icon="icon-[material-symbols-light--colors]" {size} swatch={noBackground ? null : editor?.project.background} disabled={!editor}>
+		{#snippet children()}
+			{#if editor}
+				<ColorField
+					value={noBackground ? null : editor.project.background}
+					allowNone
+					projectColors={editor.colors}
+					onchange={(v, final) => {
+						editor?.setBackground(v ?? NO_BACKGROUND, 'background');
+						if (final) editor?.endGesture();
+					}}
+				/>
+			{/if}
+		{/snippet}
+	</RibbonPopover>
+{/snippet}
+
 {#snippet textColor(size: GroupSize)}
 	<!-- The color of what is selected in the text typed into, else of the selected boxes -->
 	{@const value = richEditing.current?.marks.color ?? tc.marks().color}
@@ -905,11 +934,13 @@
 						class="relative shadow-lg {overPreview ? 'ring-selection ring-4' : ''}"
 						data-preview
 						style="width: min(100cqw, calc(100cqh * {previewSize.width / previewSize.height})); aspect-ratio: {previewSize.width} / {previewSize.height}"
+						style:background={seeThrough ? 'repeating-conic-gradient(#bbb 0 25%, #fff 0 50%) 0 0 / 16px 16px' : '#000'}
 					>
+						<!-- A see-through background shows the checkerboard of the frame (a gradient on the canvas itself isn't drawn) -->
 						<canvas
 							width={previewSize.width}
 							height={previewSize.height}
-							class="block h-full w-full bg-black"
+							class="block h-full w-full"
 							{@attach (canvas) => player?.attach(canvas)}
 						></canvas>
 						<OverlayEditor bind:this={overlayEditor} {editor} {player} {itemMenu} />

@@ -191,7 +191,7 @@ const en = {
 	},
 
 	ribbon: {
-		tabs: { home: 'Home', insert: 'Insert', view: 'View', arrange: 'Arrange', clip: 'Clip', textbox: 'Text box', properties: 'Properties' },
+		tabs: { home: 'Home', insert: 'Insert', canvas: 'Canvas', view: 'View', arrange: 'Arrange', clip: 'Clip', textbox: 'Text box', properties: 'Properties' },
 		groups: {
 			picture: 'Picture',
 			project: 'Project',
@@ -291,6 +291,7 @@ const en = {
 		barcode: 'Barcode …',
 		barcodeTip: 'Makes a QR code or a barcode of what you type and inserts it at the playhead',
 		editBarcode: 'Edit barcode …',
+		background: 'Background',
 		canvasSize: 'Canvas size …',
 		undo: 'Undo',
 		redo: 'Redo',

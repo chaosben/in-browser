@@ -374,7 +374,7 @@ export interface Project {
 	/** Working resolution (canvas), default: resolution of the first source. */
 	width: number;
 	height: number;
-	/** Background color (`#rrggbb`, opaque), visible wherever there is no clip */
+	/** Background color (`#rrggbb`, or `#rrggbbaa` see-through – `#00000000` none), visible wherever there is no clip */
 	background: string;
 	sources: Source[];
 	/** Own images (media bin); placed as `image` annotations */

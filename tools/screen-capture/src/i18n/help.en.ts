@@ -10,7 +10,7 @@ const help = {
 		items: {
 			layout: {
 				title: 'Layout',
-				text: 'At the top the ribbon with all commands in tabs: “File” (group “Project”: “Save as …”, “Share …” – the project for a guest, see the help page on sharing –, “Show in Files”, “Export”), “Home” (playback, cutting, clipboard, selection), “Insert” (recording, media, annotations, text, icon and barcode, zoom, library), “View” (timeline zoom, panels, canvas size); with a selection the tabs “Properties” (the settings of the selected element), “Text box” (a text or speech bubble), “Arrange” and “Clip” appear after them, and the ribbon switches to one by itself – to the one you used last – and back when the selection ends. The editor opens on “Home”; undo and redo sit left of the tabs. The top bar above only shows the project’s name. Left: the panels with everything you add (media, library, icons, annotations, text, zoom) – the icons on the narrow bar open and close them. Middle: the preview, below it the timeline. Size, playhead time and a running import are shown in the footer.'
+				text: 'At the top the ribbon with all commands in tabs: “File” (group “Project”: “Save as …”, “Share …” – the project for a guest, see the help page on sharing –, “Show in Files”, “Export”; group “Picture”: “Copy picture”, “Save picture”), “Home” (playback, cutting, clipboard, selection), “Insert” (recording, media, annotations, text, icon and barcode, zoom, library), “Canvas” (canvas size, background), “View” (timeline, timeline zoom, panels); with a selection the tabs “Properties” (the settings of the selected element), “Text box” (a text or speech bubble), “Arrange” and “Clip” appear after them, and the ribbon switches to one by itself – to the one you used last – and back when the selection ends. The editor opens on “Home”; undo and redo sit left of the tabs. The top bar above only shows the project’s name. Left: the panels with everything you add (media, library, icons, annotations, text, zoom) – the icons on the narrow bar open and close them. Middle: the preview, below it the timeline. Size, playhead time and a running import are shown in the footer.'
 			},
 			ribbon: {
 				title: 'Ribbon',
@@ -267,7 +267,7 @@ const help = {
 			},
 			change: {
 				title: 'Change',
-				text: '“Canvas size …” in the “View” tab opens the canvas settings with the size field open; “Change” there sets a new size. Everything keeps its size in pixels and stays centered; on a smaller canvas, content can reach over the edge. Can be undone.'
+				text: '“Canvas size …” in the “Canvas” tab opens the canvas settings with the size field open; “Change” there sets a new size. Everything keeps its size in pixels and stays centered; on a smaller canvas, content can reach over the edge. Can be undone.'
 			},
 			cropCanvas: {
 				title: 'Canvas size of the largest clip',
@@ -289,8 +289,13 @@ const help = {
 				tip: 'Enlarge if the new material is your main content, e.g. a recording on a larger screen. Keep the size if the video has to fit a fixed format or the material is only a side element. “Canvas size …” in the “View” tab offers “Enlarge canvas” again later (grayed out while every clip is already shown 1:1).'
 			},
 			background: {
-				title: 'Background color',
-				text: 'Visible wherever nothing covers the canvas: in gaps, around picture-in-picture clips and during fades. Set it under “Canvas size …” in the “View” tab; a change can be undone like any other.'
+				title: 'Background',
+				text: 'Visible wherever nothing covers the canvas: in gaps, around picture-in-picture clips and during fades. “Background” in the “Canvas” tab opens the colors; the strip below its icon shows the current one. “None” makes the canvas see-through, the “Opacity” button half see-through; the preview then shows a checkerboard behind it. A change can be undone like any other; dragging in the color field is one step.',
+				options: {
+					color: { label: 'A color (default: black)', text: 'Every format shows it the same.' },
+					none: { label: 'None or see-through', text: 'Kept by pictures as PNG or WebP (“Export” → “Picture”, “Copy picture”, “Save picture”). Videos, GIF, JPEG and JW Library playlists can’t hold it: there see-through parts are black.' }
+				},
+				tip: 'For a screenshot with arrows or callouts beside it that should sit on any page, choose “None” and copy or save it as PNG. For videos keep a color – see-through parts would be black anyway.'
 			}
 		}
 	},
@@ -659,7 +664,7 @@ const help = {
 			},
 			picture: {
 				title: 'Copy picture, save picture',
-				text: 'In the tab “File”, group “Picture”, without the export dialog: “Copy picture” puts the picture at the playhead into the clipboard as PNG, “Save picture” saves it as PNG next to the project, named after it (a name already taken gets a number; nothing is replaced) – a message offers “Show in Files”. Both take the canvas size and draw every element fully, as the paused preview shows it, also at the start of a fade-in.',
+				text: 'In the tab “File”, group “Picture”, without the export dialog: “Copy picture” puts the picture at the playhead into the clipboard as PNG, “Save picture” saves it as PNG next to the project, named after it (a name already taken gets a number; nothing is replaced) – a message offers “Show in Files”. Both take the canvas size and draw every element fully, as the paused preview shows it, also at the start of a fade-in; a see-through background stays see-through.',
 				tip: 'To paste the picture into a chat, a document or an e-mail, copy it. To keep it or send it later, save it. For JPEG, WebP or another size, take “Export” → “Picture”.',
 				keys: [['Ctrl', 'Alt', 'C'], ['Ctrl', 'Alt', 'S']]
 			},
@@ -670,7 +675,7 @@ const help = {
 					mp4: { label: 'MP4 (default)', text: 'Video with sound that plays almost everywhere: browsers, phones, video platforms, presentation programs.' },
 					webm: { label: 'WebM', text: 'Open video format with sound (VP9 or AV1, Opus). Often a bit smaller at the same quality; plays in every browser, but not in every other program.' },
 					gif: { label: 'GIF', text: 'Animated picture without sound that plays everywhere right away and endlessly – also where videos don’t play automatically. Only 256 colors per frame and large files for longer clips.' },
-					picture: { label: 'Picture', text: 'The picture at the playhead as PNG, JPEG or WebP, as the video shows it there (fades included). PNG is exact and the largest, JPEG small and readable everywhere, WebP smaller still but not opened by every program (off where the browser can’t write it).' },
+					picture: { label: 'Picture', text: 'The picture at the playhead as PNG, JPEG or WebP, as the video shows it there (fades included). PNG is exact and the largest, JPEG small and readable everywhere, WebP smaller still but not opened by every program (off where the browser can’t write it). A see-through background stays see-through in PNG and WebP; JPEG shows it black.' },
 					playlist: { label: 'JW Library', text: 'The video as MP4 in a JW Library playlist (.jwlplaylist) with one item, named after the project, its thumbnail the first picture. In JW Library: “Playlists”, then add a playlist and import the file.' }
 				},
 				tip: 'Take MP4 for everything with sound or longer than half a minute. GIF suits short, silent demos for READMEs, tickets, wikis and chats. WebM if the video is meant for the web and should be as small as possible. “Picture” for a screenshot of one moment, “JW Library” to show the video in a talk.'

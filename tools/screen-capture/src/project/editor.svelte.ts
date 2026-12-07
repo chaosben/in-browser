@@ -133,7 +133,8 @@ export class Editor {
 			if ('color' in item) values.push(item.color);
 			if ('background' in item) values.push(item.background);
 		}
-		values.push(this.project.background);
+		// No background (fully see-through) is no color
+		if (parseColor(this.project.background).alpha > 0) values.push(this.project.background);
 		return [...new Set(values.filter((v) => v !== null).map((v) => parseColor(v).hex))];
 	}
 
