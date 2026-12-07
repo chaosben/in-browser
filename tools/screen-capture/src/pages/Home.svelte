@@ -29,6 +29,7 @@
 		chooseNewProject,
 		chooseProject,
 		lastFolder,
+		newProjectIn,
 		PROJECT_EXT,
 		projectName,
 		requestPersistence
@@ -36,6 +37,8 @@
 	import { formatDateTime, m } from '#lib/i18n/index.js';
 	import { errorMessage, formatTime } from '#lib/util/format.js';
 	import DropOverlay from '@in-browser/brand/DropOverlay.svelte';
+	import { openSettings, suiteSettings } from '@in-browser/files/suite-settings.svelte.js';
+	import { pastedImages, pasteIsOurs } from '#lib/ui/paste.js';
 
 	const missing = [
 		!('VideoEncoder' in window) && 'WebCodecs',
@@ -139,6 +142,44 @@
 			if (fileInput) fileInput.value = '';
 		}
 	}
+
+	/**
+	 * A screenshot pasted from the clipboard: a project of its own in the folder for screenshots (suite settings),
+	 * without asking, the canvas as large as the picture and without a timeline – then the editor opens
+	 */
+	async function pasteScreenshot(file: File) {
+		if (importing) return;
+		requestPersistence();
+		let path: string | null = null;
+		let created = false;
+		try {
+			path = await newProjectIn(suiteSettings.values.folders.screenshots, stem(file.name));
+			importing = { name: file.name, progress: 0 };
+			const image = await importImage(path, file);
+			await createProject(path, projectName(path), [], undefined, [image], { timelineHidden: true });
+			created = true;
+			await goto(editorUrl(path));
+		} catch (e) {
+			failed('paste screenshot', e);
+			if (path && !created) await deleteProject(path).catch((err) => console.warn('[screen-capture] remove unused project', err));
+		} finally {
+			importing = null;
+		}
+	}
+
+	// Ctrl+V with a picture in the clipboard (a screenshot of the operating system)
+	$effect(() => {
+		if (missing.length || desktopOnly) return;
+		const onPaste = (e: ClipboardEvent) => {
+			if (!pasteIsOurs(e)) return;
+			const [file] = pastedImages(e.clipboardData);
+			if (!file) return;
+			e.preventDefault();
+			void pasteScreenshot(file);
+		};
+		window.addEventListener('paste', onPaste);
+		return () => window.removeEventListener('paste', onPaste);
+	});
 
 	/** New project from media in the shared file system (copied into it, like an import from the computer) */
 	async function importFromFiles() {
@@ -252,6 +293,10 @@
 			<input bind:this={fileInput} type="file" accept={`${MEDIA_ACCEPT},${IMAGE_ACCEPT}`} multiple hidden onchange={(e) => importFiles(e.currentTarget.files)} />
 		{/snippet}
 		{#snippet extra()}
+			<p class="text-sm opacity-70">
+				{m.home.pasteHint(shortcutLabel({ key: 'v', ctrl: true }, brandMessages().keys), suiteSettings.values.folders.screenshots)}
+				<button class="link" onclick={() => openSettings('folders')}>{m.home.changeFolder}</button>
+			</p>
 			<!-- A fixed place for the progress of an import, so nothing below moves when it starts or ends -->
 			<div class="flex h-6 items-center gap-3" role="status">
 				{#if importing}

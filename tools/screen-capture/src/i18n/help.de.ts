@@ -178,6 +178,18 @@ const help: typeof enHelp = {
 				title: 'Neues Projekt aus Dateien',
 				text: 'Auf der Startseite legen „Vom Rechner importieren“, „Aus Dateien importieren“ oder Dateien, die du auf die Seite ziehst, ein neues Projekt an – nachdem du Ordner und Namen gewählt hast. Videos und Ton werden Clips in der Timeline; Bilder folgen nacheinander nach den Videos, je 3 s, in die Leinwand eingepasst (z. B. für eine Diashow), und liegen zusätzlich in der Medienablage. Das erste Video bestimmt die Leinwandgröße; ohne Video das erste Bild.'
 			},
+			screenshot: {
+				title: 'Screenshot bearbeiten',
+				text: 'Nimm den Screenshot mit deinem Betriebssystem auf, sodass er in der Zwischenablage landet, und drück auf der Startseite Strg + V: Daraus wird sofort ein neues Projekt, ohne Nachfrage – „Screenshot“ mit Datum und Uhrzeit, die Leinwand so groß wie das Bild, ohne Timeline („Ansicht“ → „Timeline“ blendet sie ein). Es kommt in den Ordner aus den Einstellungen („Ordner“ → „Ordner für Screenshots“, Standard „Screenshots“); die Zeile unter den Knöpfen nennt ihn, „Ordner ändern“ öffnet die Einstellung. In einem offenen Projekt legt Strg + V das Bild in die Medienablage und an den Abspielkopf. Zeichne Pfeile, Rahmen, Text, Schritte oder Weichzeichner darauf und gib es mit „Bild kopieren“ oder „Bild speichern“ weiter (Registerkarte „Datei“).',
+				options: {
+					windows: { label: 'Windows', text: 'Windows + Umschalt + S, dann einen Bereich, ein Fenster oder den ganzen Bildschirm wählen – das Bild liegt in der Zwischenablage.' },
+					mac: { label: 'macOS', text: 'Cmd + Ctrl + Umschalt + 4 für einen Bereich (die Leertaste wählt dann ein Fenster), Cmd + Ctrl + Umschalt + 3 für den ganzen Bildschirm – mit Ctrl kommt das Bild in die Zwischenablage statt auf den Schreibtisch.' },
+					linux: { label: 'Linux', text: 'Die Druck-Taste öffnet das Bildschirmfoto-Werkzeug von GNOME oder KDE; GNOME legt das Bild von selbst in die Zwischenablage, in KDE wählst du „In die Zwischenablage kopieren“.' }
+				},
+				tip: 'Für eine schnelle Notiz auf einem Bild: einfügen, markieren, „Bild kopieren“, im Chat oder in der E-Mail einfügen. Halte den Ordner der Screenshots getrennt von deinen Projekten, damit sie sich nicht mischen; was du nicht mehr brauchst, löschst du auf der Startseite.',
+				keys: [['Strg', 'V']],
+				link: { href: '/help/settings#folders', label: 'Ordner für Screenshots' }
+			},
 			insert: {
 				title: 'Einfügen',
 				text: 'Ein Klick auf einen Eintrag der Medienablage wählt ihn aus; Strg + Klick fügt einen hinzu oder entfernt ihn, Umschalt + Klick wählt einen Bereich, Strg + A alle (solange die Liste den Fokus hat). Ein Doppelklick, die Eingabetaste oder „Einfügen“ in seinem Menü (Rechtsklick oder ⋯) setzt die ausgewählten Einträge nacheinander an den Abspielkopf, vor alles, was dort liegt; Bilder landen mittig, höchstens halb so groß wie die Leinwand und nie vergrößert. Du kannst einen Eintrag auch auf die Timeline (an diese Stelle) oder die Vorschau ziehen.'
@@ -343,6 +355,7 @@ const help: typeof enHelp = {
 				options: {
 					cut: { label: 'Ausschneiden', text: 'Kopiert und löscht dann wie Entf – spätere Elemente rücken nach. Elemente auf gesperrten Spuren bleiben.' },
 					duplicate: { label: 'Duplizieren', text: '„Duplizieren“ (Registerkarte „Start“, Gruppe „Zwischenablage“, und das Kontextmenü) kopiert die ausgewählten Elemente direkt hinter das letzte von ihnen, an dieselbe Stelle im Bild und vor das, was dort liegt – ohne die Zwischenablage. Die Kopie ist ausgewählt; ein Rückgängig-Schritt.' },
+					picture: { label: 'Ein Bild', text: 'Liegt in der Zwischenablage ein Bild, das du nach deinen Elementen kopiert hast (ein Screenshot, ein Bild aus einem anderen Programm), legt Einfügen stattdessen dieses Bild in die Medienablage und an den Abspielkopf. Kopierst du hier Elemente, ersetzen sie ein vorher kopiertes Bild.' },
 					other: { label: 'Anderes Projekt', text: 'Die Zwischenablage teilen sich alle Tabs und Projekte in diesem Browser. Fügst du in ein anderes Projekt ein, werden die nötigen Videos, Tondateien und Bilder in dessen Medienablage kopiert, sodass es danach eigenständig funktioniert. Gibt es ein Medium nicht mehr (Projekt oder Datei gelöscht), werden seine Elemente mit Hinweis ausgelassen.' }
 				},
 				tip: 'Um eine Markierung später zu wiederholen (z. B. denselben Pfeil für jeden Schritt), kopiere sie, setz den Abspielkopf weiter und füge ein. Für dasselbe Element zur selben Zeit in einem anderen Projekt setz dort zuerst den Abspielkopf an die Stelle.',
@@ -365,6 +378,11 @@ const help: typeof enHelp = {
 			view: {
 				title: 'Timeline-Zoom und Höhe',
 				text: 'Mit Strg + Mausrad, dem Regler über den Spuren oder „Vergrößern“/„Verkleinern“ in der Registerkarte „Ansicht“ zoomst du die Timeline (bis 32×); „Alles zeigen“ passt alles ein. Zieh die Leiste über der Timeline, um ihr mehr oder weniger Höhe zu geben; ein Doppelklick stellt sie zurück.'
+			},
+			hide: {
+				title: 'Timeline ausblenden',
+				text: '„Timeline“ in der Registerkarte „Ansicht“ blendet sie aus oder ein; die Vorschau nimmt dann die ganze Höhe ein. Das Projekt merkt es sich, auf jedem Gerät. Ein eingefügter Screenshot beginnt ohne Timeline: Dann dauert alles, was du hinzufügst, so lange wie das Bild, sodass es immer zu sehen ist. Wiedergabe und die Befehle des Menübands und des Kontextmenüs funktionieren wie sonst.',
+				tip: 'Blende sie aus, solange du ein einzelnes Bild markierst; blende sie ein, sobald etwas nacheinander erscheinen soll oder aus dem Projekt ein Video wird.'
 			}
 		}
 	},
@@ -635,6 +653,12 @@ const help: typeof enHelp = {
 				title: 'Export starten',
 				text: '„Exportieren“ steht in der Registerkarte „Datei“ (Gruppe „Projekt“). Es öffnet die Einstellungen für den Export; die Datei wird erst berechnet, wenn du den Export dort startest. Solange das Projekt leer ist, ist es ausgegraut.'
 			},
+			picture: {
+				title: 'Bild kopieren, Bild speichern',
+				text: 'In der Registerkarte „Datei“, Gruppe „Bild“, ohne den Exportdialog: „Bild kopieren“ legt das Bild am Abspielkopf als PNG in die Zwischenablage, „Bild speichern“ speichert es als PNG neben dem Projekt, benannt wie das Projekt (ein vergebener Name bekommt eine Nummer; nichts wird ersetzt) – eine Meldung bietet „In Dateien zeigen“ an. Beide nehmen die Leinwandgröße und zeichnen jedes Element voll, wie die angehaltene Vorschau es zeigt, auch am Anfang einer Einblendung.',
+				tip: 'Um das Bild in einen Chat, ein Dokument oder eine E-Mail einzufügen, kopiere es. Um es aufzubewahren oder später zu senden, speichere es. Für JPEG, WebP oder eine andere Größe nimm „Exportieren“ → „Bild“.',
+				keys: [['Strg', 'Alt', 'C'], ['Strg', 'Alt', 'S']]
+			},
 			format: {
 				title: 'Format',
 				text: 'Ganz oben in den Export-Einstellungen. Die Einstellungen darunter wechseln mit dem Format.',
@@ -733,7 +757,8 @@ const help: typeof enHelp = {
 			crop: { title: 'Zuschneiden beenden', text: 'Der Clip bleibt ausgewählt', keys: [['Esc'], ['Enter']] },
 			link: { title: 'Verknüpfen / lösen', text: 'Ausgewählte Elemente', keys: [['Strg', 'G'], ['Strg', 'Umschalt', 'G']] },
 			track: { title: 'Spur', text: 'Nach vorne / hinten; mit Umschalt ganz nach vorne / hinten', keys: [['Strg', '↑'], ['Strg', '↓']] },
-			clipboard: { title: 'Kopieren / Ausschneiden / Einfügen', text: 'Ausgewählte Elemente; eingefügt am Abspielkopf', keys: [['Strg', 'C'], ['Strg', 'X'], ['Strg', 'V']] },
+			clipboard: { title: 'Kopieren / Ausschneiden / Einfügen', text: 'Ausgewählte Elemente; eingefügt am Abspielkopf – auch ein Bild aus der Zwischenablage, auf der Startseite als neues Projekt', keys: [['Strg', 'C'], ['Strg', 'X'], ['Strg', 'V']] },
+			picture: { title: 'Bild kopieren / speichern', text: 'Das Bild am Abspielkopf als PNG', keys: [['Strg', 'Alt', 'C'], ['Strg', 'Alt', 'S']] },
 			format: { title: 'Fett / kursiv / unterstrichen', text: 'Ausgewählter Text oder ausgewählte Sprechblase; beim Tippen darin: die markierten Wörter', keys: [['Strg', 'B'], ['Strg', 'I'], ['Strg', 'U']] },
 			nudge: { title: 'Pixelweise verschieben', text: 'In der Vorschau: 1 px, mit Umschalt 10 px', keys: [['←'], ['↑'], ['→'], ['↓']] },
 			cycle: { title: 'Nächstes Element', text: 'In der Vorschau: von vorne nach hinten unter dem Abspielkopf; mit Umschalt rückwärts', keys: [['Tab'], ['Umschalt', 'Tab']] },

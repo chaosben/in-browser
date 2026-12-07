@@ -243,8 +243,10 @@ const de: FilesMessages = {
 		back: 'Alle Einstellungen',
 		categoriesLabel: 'Kategorien',
 		synced: 'Gilt auf allen deinen Geräten.',
+		chooseFolder: 'Wählen …',
+		chooseFolderTitle: 'Ordner wählen',
 		saveFailed: (error) => `Die Einstellung konnte nicht gespeichert werden: ${error}`,
-		categories: { profile: 'Profil', trash: 'Papierkorb', sync: 'Synchronisieren' },
+		categories: { profile: 'Profil', trash: 'Papierkorb', folders: 'Ordner', sync: 'Synchronisieren' },
 		profile: {
 			name: { label: 'Dein Name' }
 		},
@@ -253,6 +255,9 @@ const de: FilesMessages = {
 				label: 'Gelöschtes endgültig entfernen nach',
 				option: (days) => (days === null ? 'Nie' : `${days} Tagen`)
 			}
+		},
+		folders: {
+			screenshots: { label: 'Ordner für Screenshots' }
 		},
 		sync: {
 			askAbove: {

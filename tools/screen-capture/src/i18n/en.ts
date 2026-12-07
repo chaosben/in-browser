@@ -13,6 +13,7 @@ const en = {
 		denied: 'Access was denied.',
 		aborted: 'Canceled.',
 		importing: (name: string) => `Importing ${name} …`,
+		screenshotName: (time: string) => `Screenshot ${time}`,
 		recordingName: (time: string) => `Recording ${time}`,
 		projectName: (time: string) => `Project ${time}`
 	},
@@ -35,8 +36,10 @@ const en = {
 		emptyProject: 'Empty project',
 		openProject: 'Open …',
 		newProjectTitle: 'Where should the new project go?',
+		pasteHint: (keys: string, folder: string) => `${keys} pastes a screenshot from the clipboard as a new project in “${folder}”.`,
+		changeFolder: 'Change folder',
 		projects: 'Projects',
-		empty: 'No projects yet. Start a recording, import media, create an empty project or drop videos, audio or images here.',
+		empty: 'No projects yet. Start a recording, import media, create an empty project, paste a screenshot or drop videos, audio or images here.',
 		dropToCreate: 'Drop to create a new project from the files'
 	},
 
@@ -190,6 +193,7 @@ const en = {
 	ribbon: {
 		tabs: { home: 'Home', insert: 'Insert', view: 'View', arrange: 'Arrange', clip: 'Clip', textbox: 'Text box', properties: 'Properties' },
 		groups: {
+			picture: 'Picture',
 			project: 'Project',
 			properties: 'Properties',
 			playback: 'Playback',
@@ -242,6 +246,14 @@ const en = {
 		targetOpenElsewhere: (name: string) => `“${name}” is open in another tab or window and can't be replaced. Close it there first.`,
 		reloaded: 'The project was changed elsewhere (e.g. by the sync) and has been reloaded.',
 		changedElsewhere: 'The project was also changed elsewhere. Your next change overwrites that version.',
+		copyPicture: 'Copy picture',
+		copyPictureTip: 'Puts the picture at the playhead into the clipboard as PNG, every element fully visible',
+		pictureCopied: 'Picture copied',
+		cantCopyPicture: 'This browser can’t put a picture into the clipboard.',
+		savePicture: 'Save picture',
+		savePictureTip: 'Saves the picture at the playhead as PNG next to the project',
+		copiedElements: (n: number) => (n === 1 ? 'One element of Screen Capture' : `${n} elements of Screen Capture`),
+		nothingToPaste: 'The clipboard holds no picture and no elements.',
 		export: 'Export',
 		recordingAdded: 'Recording added',
 		snapping: 'Snap',
@@ -300,6 +312,8 @@ const en = {
 
 	timeline: {
 		zoom: 'Zoom',
+		show: 'Timeline',
+		showTip: 'Show or hide the timeline – a pasted screenshot starts without it',
 		zoomLabel: 'Timeline zoom',
 		zoomIn: 'Zoom in',
 		zoomOut: 'Zoom out',

@@ -30,6 +30,8 @@ import {
 } from '#lib/timeline/ops.js';
 import type { ToolActions } from '#lib/tools/types.js';
 import { pasteClipboard } from '#lib/ui/library-actions.js';
+import { readClipboardImages } from '#lib/ui/paste.js';
+import { toast } from '@in-browser/brand/ui/toast.svelte.js';
 import { saveSelection } from '#lib/ui/library.svelte.js';
 import { snapping } from '#lib/ui/snapping.svelte.js';
 
@@ -58,6 +60,8 @@ export interface EditorPage {
 	changeCanvas(): void;
 	/** Opens the barcode dialog: for a new code, or to change `edit` */
 	barcode(edit?: BarcodeAnnotation): void;
+	/** Pictures from the system clipboard: into the media bin and at the playhead */
+	pasteImages(files: File[]): void;
 }
 
 /** Selected items on unlocked tracks */
@@ -118,6 +122,8 @@ export function asEntry(c: Command, label = c.label): MenuAction {
 
 export function editorCommands(page: EditorPage) {
 	const ready = () => !!page.editor && !!page.player;
+	/** The project shows its timeline (a screenshot's is hidden) */
+	const timelineShown = () => !!page.editor && !page.editor.project.timelineHidden;
 	/** Runs with editor and player (both there while a project is open) */
 	const withEditor = (run: (editor: Editor, player: Player) => void) => () => {
 		const { editor, player } = page;
@@ -289,9 +295,16 @@ export function editorCommands(page: EditorPage) {
 			id: 'paste',
 			label: m.menu.paste,
 			icon: 'icon-[material-symbols-light--content-paste]',
+			// Ctrl+V comes as a `paste` event instead (`pages/Editor.svelte`): reading the clipboard may ask first
 			shortcut: { key: 'v', ctrl: true },
-			enabled: () => ready() && !clipboard.empty,
-			run: withEditor((editor, player) => pasteClipboard(editor, player))
+			enabled: ready,
+			run: withEditor(async (editor, player) => {
+				// A picture in the system clipboard is newer than our items: copying them replaces it (`clipboard.copy`)
+				const images = await readClipboardImages();
+				if (images.length) page.pasteImages(images);
+				else if (!clipboard.empty) pasteClipboard(editor, player);
+				else toast(m.editor.nothingToPaste, 'info');
+			})
 		},
 		duplicate: {
 			id: 'duplicate',
@@ -516,25 +529,34 @@ export function editorCommands(page: EditorPage) {
 		},
 
 		// View
+		timeline: {
+			id: 'timeline',
+			label: m.timeline.show,
+			tip: m.timeline.showTip,
+			icon: 'icon-[material-symbols-light--view-timeline-outline]',
+			enabled: ready,
+			active: timelineShown,
+			run: withEditor((editor) => editor.setTimelineHidden(!editor.project.timelineHidden))
+		},
 		timelineIn: {
 			id: 'timelineIn',
 			label: m.timeline.zoomIn,
 			icon: 'icon-[material-symbols-light--zoom-in]',
-			enabled: () => page.timelineZoom < TIMELINE_ZOOM.max,
+			enabled: () => timelineShown() && page.timelineZoom < TIMELINE_ZOOM.max,
 			run: () => zoomTimeline(TIMELINE_ZOOM.step)
 		},
 		timelineOut: {
 			id: 'timelineOut',
 			label: m.timeline.zoomOut,
 			icon: 'icon-[material-symbols-light--zoom-out]',
-			enabled: () => page.timelineZoom > TIMELINE_ZOOM.min,
+			enabled: () => timelineShown() && page.timelineZoom > TIMELINE_ZOOM.min,
 			run: () => zoomTimeline(1 / TIMELINE_ZOOM.step)
 		},
 		timelineFit: {
 			id: 'timelineFit',
 			label: m.timeline.fitAll,
 			icon: 'icon-[material-symbols-light--fit-width]',
-			enabled: () => page.timelineZoom !== TIMELINE_ZOOM.min,
+			enabled: () => timelineShown() && page.timelineZoom !== TIMELINE_ZOOM.min,
 			run: () => (page.timelineZoom = TIMELINE_ZOOM.min)
 		},
 		canvasSize: {

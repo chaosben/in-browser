@@ -382,6 +382,8 @@ export interface Project {
 	timeline: Timeline;
 	/** Saved elements to reuse in this project (not part of the undo history) */
 	library: LibraryEntry[];
+	/** The editor shows no timeline (a screenshot: one picture); missing = shown */
+	timelineHidden?: boolean;
 }
 
 /**

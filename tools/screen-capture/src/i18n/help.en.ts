@@ -182,6 +182,18 @@ const help = {
 				title: 'New project from files',
 				text: 'On the start page, “Import from computer”, “Import from Files” or dropping files creates a new project – after asking for its folder and name. Videos and audio become clips in the timeline; images follow the videos one after another, 3 s each, fitted into the canvas (e.g. for a slideshow), and are also in the media bin. The first video sets the canvas size; without a video, the first image does.'
 			},
+			screenshot: {
+				title: 'Edit a screenshot',
+				text: 'Take the screenshot with your operating system so that it lands in the clipboard, then press Ctrl + V on the start page: a new project is made of it right away, without asking – named “Screenshot” with date and time, the canvas as large as the picture, without a timeline (“View” → “Timeline” shows it). It goes into the folder named in the settings (“Folders” → “Folder for screenshots”, default “Screenshots”); the line below the buttons names it, “Change folder” opens the setting. In an open project Ctrl + V puts the picture into the media bin and at the playhead. Draw on it with arrows, frames, text, steps or blur, then hand it on with “Copy picture” or “Save picture” (tab “File”).',
+				options: {
+					windows: { label: 'Windows', text: 'Windows + Shift + S, then pick an area, a window or the whole screen – the picture is in the clipboard.' },
+					mac: { label: 'macOS', text: 'Cmd + Ctrl + Shift + 4 for an area (Space then picks a window), Cmd + Ctrl + Shift + 3 for the whole screen – with Ctrl the picture goes into the clipboard instead of onto the desktop.' },
+					linux: { label: 'Linux', text: 'The Print key opens the screenshot tool of GNOME or KDE; GNOME puts the picture into the clipboard by itself, in KDE choose “Copy to Clipboard”.' }
+				},
+				tip: 'For a quick note on a picture: paste, mark, “Copy picture”, paste it into the chat or e-mail. Keep the folder of screenshots apart from your projects, so they don’t mix; delete what you no longer need on the start page.',
+				keys: [['Ctrl', 'V']],
+				link: { href: '/help/settings#folders', label: 'Folder for screenshots' }
+			},
 			insert: {
 				title: 'Insert',
 				text: 'A click on an entry of the media bin selects it; Ctrl + click adds or removes one, Shift + click selects a range, Ctrl + A all of them (while the list has the focus). A double click, Enter or “Insert” in its menu (right click or ⋯) puts the selected entries at the playhead, one after another, in front of everything there; images land in the center at most half the canvas size, never enlarged. You can also drag an entry onto the timeline (at that time) or the preview.'
@@ -347,6 +359,7 @@ const help = {
 				options: {
 					cut: { label: 'Cut', text: 'Copies and then deletes like Del – later elements move up. Elements on locked tracks stay.' },
 					duplicate: { label: 'Duplicate', text: '“Duplicate” (tab “Home”, group “Clipboard”, and the context menu) copies the selected elements right after the last of them, in the same place in the picture and in front of what lies there – without the clipboard. The copy is selected; one undo step.' },
+					picture: { label: 'A picture', text: 'If the clipboard holds a picture you copied after your elements (a screenshot, a picture from another program), paste puts that picture into the media bin and at the playhead instead. Copying elements here replaces a picture copied before.' },
 					other: { label: 'Other project', text: 'The clipboard is shared by all tabs and projects in this browser. Pasting into another project copies the videos, audio files and images it needs into that project’s media bin, so it works on its own afterwards. If a medium no longer exists (project or file deleted), its elements are left out with a message.' }
 				},
 				tip: 'To repeat an annotation later (e.g. the same arrow style for each step), copy it, move the playhead and paste. For the same element at the same time in another project, place the playhead there first.',
@@ -369,6 +382,11 @@ const help = {
 			view: {
 				title: 'Timeline zoom and height',
 				text: 'Ctrl + mouse wheel, the slider above the tracks or “Zoom in”/“Zoom out” in the “View” tab zoom the timeline (up to 32×); “Show all” fits everything. Drag the bar above the timeline to give it more or less height; double-click restores it.'
+			},
+			hide: {
+				title: 'Hide the timeline',
+				text: '“Timeline” in the “View” tab hides or shows it; the preview then takes the whole height. The project remembers it, on every device. A pasted screenshot starts without a timeline: then everything you add lasts as long as the picture, so it is always in sight. Playback and the commands of the ribbon and the context menu work as before.',
+				tip: 'Hide it while you mark up a single picture; show it as soon as something should appear one after another or the project becomes a video.'
 			}
 		}
 	},
@@ -639,6 +657,12 @@ const help = {
 				title: 'Starting the export',
 				text: '“Export” is in the tab “File” (group “Project”). It opens the export settings; the file is only rendered when you start it there. While the project is empty, it is grayed out.'
 			},
+			picture: {
+				title: 'Copy picture, save picture',
+				text: 'In the tab “File”, group “Picture”, without the export dialog: “Copy picture” puts the picture at the playhead into the clipboard as PNG, “Save picture” saves it as PNG next to the project, named after it (a name already taken gets a number; nothing is replaced) – a message offers “Show in Files”. Both take the canvas size and draw every element fully, as the paused preview shows it, also at the start of a fade-in.',
+				tip: 'To paste the picture into a chat, a document or an e-mail, copy it. To keep it or send it later, save it. For JPEG, WebP or another size, take “Export” → “Picture”.',
+				keys: [['Ctrl', 'Alt', 'C'], ['Ctrl', 'Alt', 'S']]
+			},
 			format: {
 				title: 'Format',
 				text: 'At the top of the export settings. The settings below change with the format.',
@@ -737,7 +761,8 @@ const help = {
 			crop: { title: 'End cropping', text: 'The clip stays selected', keys: [['Esc'], ['Enter']] },
 			link: { title: 'Link / unlink', text: 'Selected elements', keys: [['Ctrl', 'G'], ['Ctrl', 'Shift', 'G']] },
 			track: { title: 'Track', text: 'Forward / backward; with Shift to the front / back', keys: [['Ctrl', '↑'], ['Ctrl', '↓']] },
-			clipboard: { title: 'Copy / cut / paste', text: 'Selected elements; pasted at the playhead', keys: [['Ctrl', 'C'], ['Ctrl', 'X'], ['Ctrl', 'V']] },
+			clipboard: { title: 'Copy / cut / paste', text: 'Selected elements; pasted at the playhead – a picture in the clipboard too, on the start page as a new project', keys: [['Ctrl', 'C'], ['Ctrl', 'X'], ['Ctrl', 'V']] },
+			picture: { title: 'Copy / save picture', text: 'The picture at the playhead as PNG', keys: [['Ctrl', 'Alt', 'C'], ['Ctrl', 'Alt', 'S']] },
 			format: { title: 'Bold / italic / underline', text: 'Selected text or speech bubble; while typing in it: the selected words', keys: [['Ctrl', 'B'], ['Ctrl', 'I'], ['Ctrl', 'U']] },
 			nudge: { title: 'Nudge', text: 'In the preview: 1 px, with Shift 10 px', keys: [['←'], ['↑'], ['→'], ['↓']] },
 			cycle: { title: 'Next element', text: 'In the preview: front to back under the playhead; with Shift backwards', keys: [['Tab'], ['Shift', 'Tab']] },

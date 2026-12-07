@@ -4,6 +4,8 @@
 // A new setting is one entry here plus its label and help text in `filesMessages().settings` – the dialog, the
 // store's types and the parsing follow. Pure (no browser APIs): the p2p-node reads it too.
 
+import { normalize } from './path.js';
+
 export const SUITE_SETTINGS = '/.apps/suite/settings.json';
 
 /** Sizes as shown (`formatSize` counts in steps of 1000) */
@@ -26,7 +28,12 @@ interface ToggleSetting {
 	kind: 'toggle';
 	default: boolean;
 }
-export type Setting = TextSetting | ChoiceSetting | ToggleSetting;
+/** A folder of the shared file system (absolute path), picked with the suite's folder dialog */
+interface FolderSetting {
+	kind: 'folder';
+	default: string;
+}
+export type Setting = TextSetting | ChoiceSetting | ToggleSetting | FolderSetting;
 
 interface CategorySpec {
 	/** Icon in the list (full class name) */
@@ -49,6 +56,13 @@ export const SCHEMA = {
 			days: { kind: 'choice', default: 30, options: [7, 30, 90, null] }
 		}
 	},
+	folders: {
+		icon: 'icon-[material-symbols-light--folder-outline]',
+		settings: {
+			/** Where new screenshots are kept (created when first used) */
+			screenshots: { kind: 'folder', default: '/Screenshots' }
+		}
+	},
 	sync: {
 		icon: 'icon-[material-symbols-light--sync]',
 		settings: {
@@ -62,7 +76,7 @@ type Schema = typeof SCHEMA;
 export type CategoryId = keyof Schema;
 export const CATEGORY_IDS = Object.keys(SCHEMA) as CategoryId[];
 
-type ValueOf<S> = S extends { kind: 'text' }
+type ValueOf<S> = S extends { kind: 'text' | 'folder' }
 	? string
 	: S extends { kind: 'toggle' }
 		? boolean
@@ -85,6 +99,8 @@ export function valid(setting: Setting, value: unknown): unknown {
 			return typeof value === 'boolean' ? value : undefined;
 		case 'choice':
 			return setting.options.includes(value) ? value : undefined;
+		case 'folder':
+			return typeof value === 'string' && value.startsWith('/') ? normalize(value) : undefined;
 	}
 }
 

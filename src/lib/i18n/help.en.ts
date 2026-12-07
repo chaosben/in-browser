@@ -596,7 +596,7 @@ const help = {
 
 		settings: {
 			title: 'Settings',
-			summary: 'Your name, how long the trash keeps things – for all your devices',
+			summary: 'Your name, how long the trash keeps things, where screenshots go – for all your devices',
 			topics: {
 				open: {
 					title: 'Opening the settings',
@@ -635,6 +635,17 @@ const help = {
 								never: { label: 'Never', text: 'Nothing is removed by itself – you empty the trash yourself (Files → “Trash”).' }
 							},
 							tip: 'Keep 30 days. Take 7 days if storage gets tight (large recordings), 90 days or “Never” if you work with documents you only check now and then.'
+						}
+					}
+				},
+				folders: {
+					title: 'Folders',
+					items: {
+						screenshots: {
+							title: 'Folder for screenshots',
+							text: 'Where a tool keeps a new screenshot without asking – today Screen Capture, when you paste a picture on its start page. “Choose …” opens the folder dialog; the folder is created when it is first used. Default: “Screenshots” at the top of My files.',
+							tip: 'Keep the default if you rarely look back at screenshots. Choose a folder that syncs to your computer if you want to find them there too.',
+							link: { href: '/help/screen-capture', label: 'Screen Capture' }
 						}
 					}
 				},

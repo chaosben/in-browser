@@ -76,7 +76,8 @@ export async function createProject(
 	name: string,
 	content: Source[] | Recording,
 	size?: Size,
-	images: ImageAsset[] = []
+	images: ImageAsset[] = [],
+	options: { timelineHidden?: boolean } = {}
 ): Promise<Project> {
 	const now = Date.now();
 	const sources = Array.isArray(content) ? content : recordingSources(content);
@@ -98,7 +99,8 @@ export async function createProject(
 		sources,
 		images,
 		timeline,
-		library: []
+		library: [],
+		...(options.timelineHidden ? { timelineHidden: true } : {})
 	};
 	await saveProject(project);
 	return project;

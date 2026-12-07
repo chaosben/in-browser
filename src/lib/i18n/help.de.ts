@@ -592,7 +592,7 @@ const help: typeof enHelp = {
 
 		settings: {
 			title: 'Einstellungen',
-			summary: 'Dein Name, wie lange der Papierkorb aufbewahrt – für all deine Geräte',
+			summary: 'Dein Name, wie lange der Papierkorb aufbewahrt, wohin Screenshots kommen – für all deine Geräte',
 			topics: {
 				open: {
 					title: 'Einstellungen öffnen',
@@ -631,6 +631,17 @@ const help: typeof enHelp = {
 								never: { label: 'Nie', text: 'Nichts wird von selbst entfernt – du leerst den Papierkorb selbst (Dateien → „Papierkorb“).' }
 							},
 							tip: 'Bleib bei 30 Tagen. Nimm 7 Tage, wenn der Speicher knapp wird (große Aufnahmen), 90 Tage oder „Nie“, wenn du mit Dokumenten arbeitest, die du nur ab und zu ansiehst.'
+						}
+					}
+				},
+				folders: {
+					title: 'Ordner',
+					items: {
+						screenshots: {
+							title: 'Ordner für Screenshots',
+							text: 'Wo ein Werkzeug einen neuen Screenshot ohne Nachfrage ablegt – heute Bildschirmaufnahme, wenn du auf der Startseite ein Bild einfügst. „Wählen …“ öffnet die Ordnerauswahl; der Ordner wird angelegt, sobald er gebraucht wird. Standard: „Screenshots“ ganz oben in „Meine Dateien“.',
+							tip: 'Behalte den Standard, wenn du Screenshots selten wieder ansiehst. Wähle einen Ordner, der mit deinem Rechner synchronisiert wird, wenn du sie auch dort finden willst.',
+							link: { href: '/help/screen-capture', label: 'Bildschirmaufnahme' }
 						}
 					}
 				},

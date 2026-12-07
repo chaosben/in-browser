@@ -3,9 +3,12 @@ import { shot } from './pdf.js';
 
 // Screen Capture in one flow, without a recording (no screen capture in a test): an empty project is created where
 // the save dialog says, opens in the editor, and is then a card on the suite's start page with the complete menu –
-// deleted into the trash and brought back with “Undo”. Timeline, rendering and export are covered by the tool's specs.
+// deleted into the trash and brought back with “Undo”. Then a screenshot pasted on the start page becomes a project
+// in the folder for screenshots, without a timeline, and “Copy picture” puts it back into the clipboard. Timeline,
+// rendering and export are covered by the tool's specs.
 
-test('creates an empty project, lists it on the start page, deletes it into the trash and undoes that', async ({ page }) => {
+test('creates an empty project, lists it on the start page, deletes it into the trash and undoes that; pastes a screenshot', async ({ page, context }) => {
+	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 	await page.setViewportSize({ width: 1400, height: 900 });
 	await page.goto('/screen-capture');
 	await expect(page.getByText('No projects yet.')).toBeVisible();
@@ -50,4 +53,28 @@ test('creates an empty project, lists it on the start page, deletes it into the 
 
 	await page.getByRole('status').filter({ hasText: 'is in the trash' }).getByRole('button', { name: 'Undo' }).click();
 	await expect(card).toBeVisible();
+
+	// A screenshot of the operating system, pasted with Ctrl+V: a project in “/Screenshots” at once, as large as the
+	// picture and without a timeline
+	await expect(page.getByText('pastes a screenshot from the clipboard as a new project in “/Screenshots”')).toBeVisible();
+	await page.evaluate(async () => {
+		const canvas = new OffscreenCanvas(320, 200);
+		const ctx = canvas.getContext('2d')!;
+		ctx.fillStyle = '#3070c0';
+		ctx.fillRect(0, 0, 320, 200);
+		const png = await canvas.convertToBlob({ type: 'image/png' });
+		const data = new DataTransfer();
+		data.items.add(new File([png], 'image.png', { type: 'image/png' }));
+		document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+	});
+	await expect(page).toHaveURL(/\/screen-capture\/editor\?path=%2FScreenshots%2FScreenshot/);
+	await expect(page.getByText('320 × 200 px')).toBeVisible();
+	await expect(page.locator('[data-timeline]')).toHaveCount(0);
+
+	// The picture goes back out as PNG
+	await page.getByRole('tab', { name: 'File' }).click();
+	await page.locator('[data-command="copyPicture"]').first().click();
+	await expect(page.getByRole('status').filter({ hasText: 'Picture copied' })).toBeVisible();
+	const types = await page.evaluate(async () => (await navigator.clipboard.read()).flatMap((item) => item.types));
+	expect(types).toContain('image/png');
 });

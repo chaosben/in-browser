@@ -64,17 +64,21 @@
 	} from '#lib/storage/store.js';
 	import { chooseFile } from '@in-browser/files/dialog.svelte.js';
 	import { filesUrl, PACKAGE_MANIFEST } from '@in-browser/files/formats.js';
-	import { copy, exists, FilesError, remove as removePath, watch } from '@in-browser/files/fs.js';
+	import { copy, exists, FilesError, list, remove as removePath, watch, write } from '@in-browser/files/fs.js';
 	import { filesErrorText} from '@in-browser/files/i18n/index.svelte.js';
 	import { accessAction } from '@in-browser/files/sources/connections.svelte.js';
-	import { basename, join, normalize, parent } from '@in-browser/files/path.js';
+	import { basename, join, normalize, parent, uniqueName } from '@in-browser/files/path.js';
 	import {
 		clampTimelineHeight,
 		DEFAULT_TIMELINE_HEIGHT,
 		loadTimelineHeight,
 		storeTimelineHeight
 	} from '#lib/ui/timeline-height.js';
-	import { addItem, addZoom, nextStepNumber, updateItem } from '#lib/timeline/ops.js';
+	import { addItem, addZoom, duration, nextStepNumber, updateItem } from '#lib/timeline/ops.js';
+	import { renderPicture } from '#lib/export/exporter.js';
+	import { canCopyPicture, copyPicture, pastedImages, pasteIsOurs } from '#lib/ui/paste.js';
+	import { clipboard } from '#lib/project/clipboard.svelte.js';
+	import { pasteClipboard } from '#lib/ui/library-actions.js';
 	import { contextMenu, openContextMenu, type MenuEntry } from '@in-browser/brand/ui/context-menu.svelte.js';
 	import { insertLibrary, saveToLibrary, sourcesAdded, transferLibrary } from '#lib/ui/library-actions.js';
 	import { editorCommands, itemMenuEntries, type EditorPage } from '#lib/ui/commands.js';
@@ -336,6 +340,9 @@
 	/** Adds a new annotation, centered on the drop point if there is one, and selects it */
 	function placeAnnotation(overlay: Annotation, at: DropPlace) {
 		if (!editor || !player) return;
+		// Without a timeline (a screenshot) a new item lasts as long as the picture, so it is always seen
+		const total = duration(editor.project.timeline);
+		if (editor.project.timelineHidden && total > 0) overlay = { ...overlay, start: 0, end: total };
 		const start = overlay.start;
 		if (at.point) {
 			// Center on the drop point
@@ -439,6 +446,7 @@
 		},
 		openPanel: (id) => (panelState.open = id),
 		barcode: (edit) => (barcoding = { edit }),
+		pasteImages: (files) => void importFiles(files, { start: player?.time ?? 0 }),
 		changeCanvas: () => {
 			if (editor) canvasDialog = true;
 		}
@@ -451,6 +459,37 @@
 	);
 
 	const openPanel = { get: () => panelState.open, set: (id: string | null) => (panelState.open = id) };
+
+	/** An error of handing out the picture: a toast and the console */
+	function pictureFailed(what: string, e: unknown) {
+		console.error(`[screen-capture] ${what}`, e);
+		toast(e instanceof FilesError ? filesErrorText(e) : errorMessage(e), 'error', 8000);
+	}
+
+	/** “Copy picture”: the picture at the playhead into the clipboard (the promise keeps the click's permission) */
+	function copyPictureNow() {
+		if (!editor || !player) return;
+		player.pause();
+		copyPicture(renderPicture(editor.project, player.time))
+			.then(() => toast(m.editor.pictureCopied, 'success'))
+			.catch((e: unknown) => pictureFailed('copy picture', e));
+	}
+
+	/** “Save picture”: the picture at the playhead as PNG next to the project, named after it (never replacing a file) */
+	async function savePictureNow() {
+		if (!editor || !player) return;
+		const project = editor.project;
+		player.pause();
+		try {
+			const png = await renderPicture(project, player.time);
+			const folder = parent(project.id);
+			const path = join(folder, uniqueName(`${project.name}.png`, (await list(folder)).map((entry) => entry.name)));
+			await write(path, png);
+			toast(m.export.savedToFiles(path), 'success', 8000, { label: m.export.showInFiles, run: () => navigate(filesUrl(path)) });
+		} catch (e) {
+			pictureFailed('save picture', e);
+		}
+	}
 
 	// The project itself (tab “File”); it is named after its file – renamed in Files
 	const fileCommands = {
@@ -469,6 +508,24 @@
 			icon: 'icon-[material-symbols-light--ios-share]',
 			enabled: () => !!player && player.duration > 0,
 			run: openExport
+		},
+		copyPicture: {
+			id: 'copyPicture',
+			label: m.editor.copyPicture,
+			tip: canCopyPicture() ? m.editor.copyPictureTip : m.editor.cantCopyPicture,
+			icon: 'icon-[material-symbols-light--content-copy-outline]',
+			shortcut: { key: 'c', ctrl: true, alt: true },
+			enabled: () => canCopyPicture() && !!player && player.duration > 0,
+			run: copyPictureNow
+		},
+		savePicture: {
+			id: 'savePicture',
+			label: m.editor.savePicture,
+			tip: m.editor.savePictureTip,
+			icon: 'icon-[material-symbols-light--imagesmode-outline]',
+			shortcut: { key: 's', ctrl: true, alt: true },
+			enabled: () => !!player && player.duration > 0,
+			run: () => void savePictureNow()
 		}
 	} satisfies Record<string, Command>;
 
@@ -476,7 +533,10 @@
 		{
 			id: 'file',
 			label: brandMessages().ribbon.file,
-			groups: [{ id: 'project', label: m.ribbon.groups.project, items: [fileCommands.saveAs, fileCommands.share, fileCommands.showInFiles, fileCommands.export] }]
+			groups: [
+				{ id: 'project', label: m.ribbon.groups.project, items: [fileCommands.saveAs, fileCommands.share, fileCommands.showInFiles, fileCommands.export] },
+				{ id: 'picture', label: m.ribbon.groups.picture, items: [fileCommands.copyPicture, fileCommands.savePicture] }
+			]
 		},
 		{
 			id: 'home',
@@ -504,7 +564,7 @@
 			id: 'view',
 			label: m.ribbon.tabs.view,
 			groups: [
-				{ id: 'timeline', label: m.ribbon.groups.timeline, items: [c.timelineIn, c.timelineOut, c.timelineFit] },
+				{ id: 'timeline', label: m.ribbon.groups.timeline, items: [c.timeline, c.timelineIn, c.timelineOut, c.timelineFit] },
 				{ id: 'panels', label: m.ribbon.groups.panels, items: [...PANELS.map((spec) => panelCommand(spec, openPanel))] },
 				{ id: 'canvas', label: m.ribbon.groups.canvas, items: [c.canvasSize] }
 			]
@@ -573,10 +633,31 @@
 		installCommandKeys(() => {
 			if (!editor || !player) return [];
 			const text = textSelected();
-			const all = [...Object.values(c), ...keyOnly, tc.bold, tc.italic, tc.underline];
-			return all.filter((cmd) => !(cmd === c.selectAll && !inEditArea()) && !(text && (cmd === c.copy || cmd === c.cut)));
+			const all = [...Object.values(c), ...keyOnly, tc.bold, tc.italic, tc.underline, fileCommands.copyPicture, fileCommands.savePicture];
+			// Ctrl+V is the `paste` event below: it brings the clipboard's content without asking
+			return all.filter((cmd) => cmd !== c.paste && !(cmd === c.selectAll && !inEditArea()) && !(text && (cmd === c.copy || cmd === c.cut)));
 		})
 	);
+
+	// Ctrl+V: a picture in the clipboard (a screenshot) goes into the media bin and at the playhead, else our items.
+	// Copying items writes a line into the system clipboard, so a picture found here is always the newer content.
+	$effect(() => {
+		const onPaste = (e: ClipboardEvent) => {
+			const ed = editor;
+			const pl = player;
+			if (!ed || !pl || !pasteIsOurs(e)) return;
+			const images = pastedImages(e.clipboardData);
+			if (images.length) {
+				e.preventDefault();
+				void importFiles(images, { start: pl.time });
+			} else if (!clipboard.empty) {
+				e.preventDefault();
+				pasteClipboard(ed, pl);
+			}
+		};
+		window.addEventListener('paste', onPaste);
+		return () => window.removeEventListener('paste', onPaste);
+	});
 
 	// ←/→ step through frames (Shift: a second) and repeat while held; not while typing or with a dialog open
 	$effect(() => {
@@ -838,6 +919,7 @@
 
 		</div>
 
+		{#if !editor.project.timelineHidden}
 		<!-- Splitter: drag (or arrow keys) to share the height between preview and timeline, double-click resets it -->
 		<button
 			type="button"
@@ -857,6 +939,7 @@
 		<section class="p-3">
 			<Timeline bind:this={timeline} bind:zoom={timelineZoom} {editor} {player} {itemMenu} height={shownTimelineHeight} />
 		</section>
+		{/if}
 
 		<LibrarySaveDialog onsave={(name, scope, items) => editor && saveToLibrary(editor, name, scope, items)} />
 		<DragGhost {editor} />

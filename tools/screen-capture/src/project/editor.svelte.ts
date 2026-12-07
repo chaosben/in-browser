@@ -400,6 +400,13 @@ export class Editor {
 		return entry;
 	}
 
+	/** Shows or hides the timeline (kept with the project, not an undo step) */
+	setTimelineHidden(hidden: boolean) {
+		if (!!this.project.timelineHidden === hidden) return;
+		this.project = { ...this.project, timelineHidden: hidden || undefined };
+		this.#scheduleSave();
+	}
+
 	renameLibraryEntry(id: string, name: string) {
 		this.project = { ...this.project, library: this.project.library.map((e) => (e.id === id ? { ...e, name } : e)) };
 		this.#scheduleSave();

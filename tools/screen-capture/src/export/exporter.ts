@@ -212,8 +212,11 @@ async function renderFrames(
 	}
 }
 
-/** Draws the timeline at `t` into `ctx` – what the video shows at that moment */
-async function renderStill(project: Project, media: Media, ctx: OffscreenCanvasRenderingContext2D, t: number) {
+/**
+ * Draws the timeline at `t` into `ctx` – what the video shows at that moment; `fades: false` draws every element
+ * fully, as the stopped preview does
+ */
+async function renderStill(project: Project, media: Media, ctx: OffscreenCanvasRenderingContext2D, t: number, fades = true) {
 	const { width, height } = ctx.canvas;
 	const timeline = project.timeline;
 	const frames = new Map<string, Frame>();
@@ -228,7 +231,27 @@ async function renderStill(project: Project, media: Media, ctx: OffscreenCanvasR
 		const visible = src && visibleAt(src, sourceTime(clip, t));
 		frames.set(clip.id, visible ? { ...frame, visible, anchor: clip.anchor } : frame);
 	}
-	renderFrame(ctx, width, height, { t, timeline, background: project.background, frames });
+	renderFrame(ctx, width, height, { t, timeline, background: project.background, frames, ...(fades ? {} : { fades: false }) });
+}
+
+/**
+ * The picture at `t` as PNG in the project's size, every element fully visible (no fades, as the stopped preview
+ * shows it) – for “Copy picture” and “Save picture”
+ */
+export async function renderPicture(project: Project, t: number): Promise<Blob> {
+	await loadFont(...fontsOf(project.timeline.items));
+	setImageProject(project.id, project.images);
+	await loadPictures(project.timeline.items);
+	const media = openMedia(project);
+	try {
+		const canvas = new OffscreenCanvas(project.width, project.height);
+		const ctx = canvas.getContext('2d', { alpha: false });
+		if (!ctx) throw new Error(m.export.noCanvas);
+		await renderStill(project, media, ctx, Math.max(0, Math.min(t, duration(project.timeline))), false);
+		return await canvas.convertToBlob({ type: 'image/png' });
+	} finally {
+		media.dispose();
+	}
 }
 
 /** The picture at `t` as PNG, JPEG or WebP, in the chosen resolution */

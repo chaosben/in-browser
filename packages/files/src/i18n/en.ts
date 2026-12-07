@@ -271,8 +271,10 @@ const en = {
 		back: 'All settings',
 		categoriesLabel: 'Categories',
 		synced: 'Applies on all your devices.',
+		chooseFolder: 'Choose …',
+		chooseFolderTitle: 'Choose a folder',
 		saveFailed: (error: string) => `The setting couldn’t be saved: ${error}`,
-		categories: { profile: 'Profile', trash: 'Trash', sync: 'Sync' },
+		categories: { profile: 'Profile', trash: 'Trash', folders: 'Folders', sync: 'Sync' },
 		profile: {
 			name: { label: 'Your name' }
 		},
@@ -281,6 +283,9 @@ const en = {
 				label: 'Remove deleted items for good after',
 				option: (days: number | null) => (days === null ? 'Never' : `${days} days`)
 			}
+		},
+		folders: {
+			screenshots: { label: 'Folder for screenshots' }
 		},
 		sync: {
 			askAbove: {

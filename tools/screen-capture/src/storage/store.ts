@@ -3,7 +3,7 @@ import { PACKAGE_MANIFEST } from '@in-browser/files/formats.js';
 import { chooseFiles } from '@in-browser/files/dialog.svelte.js';
 import { documentName, packageDocuments } from '@in-browser/files/documents.js';
 import { FilesError, list, mkdir, open, read, readText, remove, stat, write, writable, type RandomAccess } from '@in-browser/files/fs.js';
-import { join, normalize } from '@in-browser/files/path.js';
+import { join, normalize, safeName, uniqueName } from '@in-browser/files/path.js';
 import { m } from '#lib/i18n/index.js';
 import { IMAGE_EXTENSIONS } from '#lib/media/images.js';
 import { MEDIA_EXTENSIONS } from '#lib/media/media.js';
@@ -63,6 +63,18 @@ export async function chooseNewProject(title: string): Promise<string | null> {
 	if (!path) return null;
 	await mkdir(join(path, 'media'));
 	rememberProject(path);
+	return path;
+}
+
+/**
+ * Creates the empty package of a new project in `folder` without asking (the folder is made when missing; a taken
+ * name is numbered) and returns its path. The folder isn't remembered as the last one: dialogs start where they did.
+ */
+export async function newProjectIn(folder: string, title: string): Promise<string> {
+	await mkdir(folder);
+	const taken = (await list(folder)).map((entry) => entry.name);
+	const path = join(folder, uniqueName(`${safeName(title, m.common.untitled)}${PROJECT_EXT}`, taken));
+	await mkdir(join(path, 'media'));
 	return path;
 }
 

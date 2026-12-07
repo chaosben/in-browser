@@ -1,6 +1,7 @@
 // Clipboard for timeline items, shared by all tabs (localStorage) and so across projects. It holds the items and
 // the metadata of the sources/images they use; the media files stay in the source project's package (`projectId`
 // is its path in the shared file system) and are copied into the target project when pasting there.
+import { m } from '#lib/i18n/index.js';
 import { imageOf, sourceOf } from './library.js';
 import type { ImageAsset, Item, Project, Source } from './types.js';
 import { loadJson, storeJson } from '@in-browser/brand/storage.js';
@@ -52,6 +53,8 @@ class Clipboard {
 		});
 		this.#data = data;
 		storeJson(STORAGE_KEY, data); // if that fails, pasting still works in this tab
+		// The system clipboard gets a line too: a screenshot copied before is then older and no longer pasted instead
+		navigator.clipboard?.writeText(m.editor.copiedElements(items.length)).catch((e: unknown) => console.warn('[screen-capture] system clipboard', e));
 	}
 }
 

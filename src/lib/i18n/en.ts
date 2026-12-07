@@ -56,7 +56,7 @@ const en = {
 		screenCapture: {
 			name: brand.tools['screen-capture'],
 			summary: 'Record your screen, edit it and export it as video or GIF',
-			keywords: 'record, recorder, screen recorder, screencast, video, webcam, microphone, gif, mp4, webm, tutorial'
+			keywords: 'record, recorder, screen recorder, screencast, video, webcam, microphone, gif, mp4, webm, tutorial, screenshot, annotate, mark up'
 		},
 		files: {
 			name: brand.tools['files'],

@@ -12,6 +12,7 @@ const de: Messages = {
 		denied: 'Zugriff wurde verweigert.',
 		aborted: 'Abgebrochen.',
 		importing: (name) => `Importiere ${name} …`,
+		screenshotName: (time) => `Screenshot ${time}`,
 		recordingName: (time) => `Aufnahme ${time}`,
 		projectName: (time) => `Projekt ${time}`
 	},
@@ -34,8 +35,10 @@ const de: Messages = {
 		emptyProject: 'Leeres Projekt',
 		openProject: 'Öffnen …',
 		newProjectTitle: 'Wohin soll das neue Projekt?',
+		pasteHint: (keys, folder) => `${keys} fügt einen Screenshot aus der Zwischenablage als neues Projekt in „${folder}“ ein.`,
+		changeFolder: 'Ordner ändern',
 		projects: 'Projekte',
-		empty: 'Noch keine Projekte. Starte eine Aufnahme, importiere Medien, lege ein leeres Projekt an oder zieh Videos, Ton oder Bilder hierher.',
+		empty: 'Noch keine Projekte. Starte eine Aufnahme, importiere Medien, lege ein leeres Projekt an, füge einen Screenshot ein oder zieh Videos, Ton oder Bilder hierher.',
 		dropToCreate: 'Loslassen, um ein neues Projekt aus den Dateien zu erstellen'
 	},
 
@@ -189,6 +192,7 @@ const de: Messages = {
 	ribbon: {
 		tabs: { home: 'Start', insert: 'Einfügen', view: 'Ansicht', arrange: 'Anordnen', clip: 'Clip', textbox: 'Textfeld', properties: 'Eigenschaften' },
 		groups: {
+			picture: 'Bild',
 			project: 'Projekt',
 			properties: 'Eigenschaften',
 			playback: 'Wiedergabe',
@@ -241,6 +245,14 @@ const de: Messages = {
 		targetOpenElsewhere: (name) => `„${name}“ ist in einem anderen Tab oder Fenster geöffnet und kann nicht ersetzt werden. Schließ es dort zuerst.`,
 		reloaded: 'Das Projekt wurde woanders geändert (z. B. durch das Synchronisieren) und neu geladen.',
 		changedElsewhere: 'Das Projekt wurde auch woanders geändert. Deine nächste Änderung überschreibt diese Fassung.',
+		copyPicture: 'Bild kopieren',
+		copyPictureTip: 'Legt das Bild am Abspielkopf als PNG in die Zwischenablage, jedes Element voll sichtbar',
+		pictureCopied: 'Bild kopiert',
+		cantCopyPicture: 'Dieser Browser kann kein Bild in die Zwischenablage legen.',
+		savePicture: 'Bild speichern',
+		savePictureTip: 'Speichert das Bild am Abspielkopf als PNG neben dem Projekt',
+		copiedElements: (n) => (n === 1 ? 'Ein Element aus Bildschirmaufnahme' : `${n} Elemente aus Bildschirmaufnahme`),
+		nothingToPaste: 'In der Zwischenablage liegt weder ein Bild noch ein Element.',
 		export: 'Exportieren',
 		recordingAdded: 'Aufnahme hinzugefügt',
 		snapping: 'Einrasten',
@@ -299,6 +311,8 @@ const de: Messages = {
 
 	timeline: {
 		zoom: 'Zoom',
+		show: 'Timeline',
+		showTip: 'Timeline ein- oder ausblenden – ein eingefügter Screenshot beginnt ohne sie',
 		zoomLabel: 'Timeline-Zoom',
 		zoomIn: 'Vergrößern',
 		zoomOut: 'Verkleinern',

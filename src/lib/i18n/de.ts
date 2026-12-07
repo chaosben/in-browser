@@ -50,7 +50,7 @@ const de: Messages = {
 		screenCapture: {
 			name: brand.tools['screen-capture'],
 			summary: 'Bildschirm aufnehmen, bearbeiten und als Video oder GIF exportieren',
-			keywords: 'screen capture, aufnehmen, aufzeichnen, bildschirmaufnahme, bildschirmvideo, video, webcam, mikrofon, schneiden, anleitung'
+			keywords: 'screen capture, aufnehmen, aufzeichnen, bildschirmaufnahme, bildschirmvideo, video, webcam, mikrofon, schneiden, anleitung, screenshot, bildschirmfoto, markieren'
 		},
 		files: {
 			name: brand.tools['files'],
