@@ -12,13 +12,14 @@ const de: BrandMessages = {
 		'screen-capture': 'Bildschirmaufnahme',
 		'pdf-editor': 'PDF-Editor',
 		fonts: 'Schriften',
-		'jwl-files': 'JWL-Dateien'
+		'jwl-files': 'JWL-Dateien',
+		start: 'Startseite'
 	},
 
 	brand: {
-		home: `Zur Übersicht von ${BRAND.suite}`,
+		home: `Alle Tools von ${BRAND.suite}`,
 		allTools: `Alle Tools von ${BRAND.suite}`,
-		toolHome: (tool) => `Zur Startseite von ${tool}`
+		toolHome: (tool) => `Zur Übersicht von ${tool}`
 	},
 
 	save: {

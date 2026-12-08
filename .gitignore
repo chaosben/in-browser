@@ -32,3 +32,6 @@ playwright-report
 
 # Vitest browser mode
 .vitest
+
+# Development p2p-nodes (npm run p2p-node:dev)
+.p2p-dev

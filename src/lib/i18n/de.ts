@@ -72,6 +72,11 @@ const de: Messages = {
 			summary: 'Eigene Schriften für jedes Tool hinzufügen oder freie installieren',
 			keywords: 'fonts, schrift, schriften, schriftart, ttf, otf, installieren, google fonts, fontsource, typografie'
 		},
+		start: {
+			name: brand.tools['start'],
+			summary: 'Deine Startseite mit Links, Suchen, Nachrichten-Feeds, Wetter und letzten Dokumenten',
+			keywords: 'start page, startseite, homepage, dashboard, neuer tab, widgets, links, lesezeichen, rss, atom, feeds, nachrichten, notizen, suche, wetter'
+		},
 		'jwl-files': {
 			name: brand.tools['jwl-files'],
 			summary: 'Sicherungen und Playlists von JW Library zusammenführen, aufräumen und bearbeiten',
@@ -82,7 +87,7 @@ const de: Messages = {
 	error: {
 		notFound: 'Diese Seite gibt es nicht.',
 		other: 'Etwas ist schiefgelaufen.',
-		back: 'Zur Übersicht'
+		back: 'Zu allen Tools'
 	},
 
 	help

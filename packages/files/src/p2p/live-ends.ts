@@ -133,3 +133,44 @@ export class Rebindable implements LiveEnd {
 		for (const h of [...this.states]) h();
 	}
 }
+
+// --- Asking on a channel ---
+// A question and its answer on a live channel, matched by an id: `askEnd` sends `{ ask, m }` and waits for
+// `{ re, value }` or `{ re, error }`; `answerEnd` answers what its handler returns. Late answers are dropped. Knows
+// nothing of what is asked (the p2p-node's jobs, `@in-browser/jobs`).
+
+/** Asks the other end on `channel`; rejects after `timeout` ms or with the other end's error */
+export function askEnd(end: LiveEnd, channel: string, message: Json, timeout = 15_000): Promise<Json> {
+	const id = crypto.randomUUID();
+	return new Promise((resolve, reject) => {
+		const done = () => {
+			off();
+			clearTimeout(timer);
+		};
+		const off = end.onMessage(channel, (reply) => {
+			const r = reply as { re?: unknown; value?: Json; error?: unknown } | null;
+			if (!r || r.re !== id) return;
+			done();
+			if (r.error !== undefined) reject(new Error(String(r.error)));
+			else resolve(r.value ?? null);
+		});
+		const timer = setTimeout(() => {
+			done();
+			reject(new Error('timeout'));
+		}, timeout);
+		end.send(channel, { ask: id, m: message });
+	});
+}
+
+/** Answers questions on `channel` with what `handler` returns (or its error); returns how to stop */
+export function answerEnd(end: LiveEnd, channel: string, handler: (message: Json) => Promise<Json>): () => void {
+	return end.onMessage(channel, (question) => {
+		const q = question as { ask?: unknown; m?: Json } | null;
+		if (!q || typeof q.ask !== 'string' || q.ask.length > 64) return;
+		const id = q.ask;
+		handler(q.m ?? null).then(
+			(value) => end.send(channel, { re: id, value }),
+			(e: unknown) => end.send(channel, { re: id, error: e instanceof Error ? e.message : String(e) })
+		);
+	});
+}

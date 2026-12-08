@@ -10,6 +10,7 @@ that serves the overview site and every tool on a single origin, so the tools ca
 | `tools/text-editor` | `@in-browser/text-editor`: text, Markdown and code editor (one file per page); CSV as an editable table, JSON/YAML/TOML/XML as an editable tree, previews | https://in-browser.org/text-editor |
 | `tools/pdf-editor` | `@in-browser/pdf-editor`: view, search, print and annotate PDFs, organize pages, edit bookmarks, fill in forms (with their calculations, run sandboxed), open, protect and unprotect PDFs with passwords, edit properties, sanitize, export pages as pictures or a JW Library playlist, present them (comments shown and hidden in steps, speaker notes, presenter view, remote control from a phone) – the file changed in place | https://in-browser.org/pdf-editor |
 | `tools/fonts` | `@in-browser/fonts`: the user's own fonts for every tool – added from the files or installed from the catalog of Fontsource (only when searched) | https://in-browser.org/fonts |
+| `tools/start` | `@in-browser/start`: Start Page – widgets for links, favourite tools, searches, news feeds, weather, recently opened documents, a folder, a note and the suite's state, the same on every device | https://in-browser.org/start |
 | `tools/jwl-files` | `@in-browser/jwl-files`: JWL Files – JW Library backups (`.jwlibrary`) and playlists (`.jwlplaylist`) looked into, tidied up, edited and merged | https://in-browser.org/jwl |
 | `tools/screen-capture` | `@in-browser/screen-capture`: record, edit and export screen videos; mark up pasted screenshots | https://in-browser.org/screen-capture |
 | `packages/brand` | `@in-browser/brand`: header, footer, theme, language logic, PWA, toasts, dialogs, context menu | – |
@@ -18,6 +19,7 @@ that serves the overview site and every tool on a single origin, so the tools ca
 | `packages/pdf` | `@in-browser/pdf`: PDF.js and pdf-lib loaded on demand, PDF pages rendered in blocks for tiles, changes written as incremental updates, the standard security handler (passwords, AES-256 protection), fonts embedded as subsets, form scripts in a QuickJS sandbox | – |
 | `packages/graphics` | `@in-browser/graphics`: colors, icons, shapes, fields, formatted text with its fonts and commands, the user's own fonts (`/.apps/fonts/`), barcodes of the drawing tools | – |
 | `packages/jwl` | `@in-browser/jwl`: reads and writes JW Library backups and playlists (the database with sql.js in a worker, streamed as a ZIP), merges backups, writes playlists of pictures and videos | – |
+| `packages/jobs` | `@in-browser/jobs`: jobs – what a browser can't do and the user's p2p-node can (fetching news feeds whose servers keep web pages out, the weather from Open-Meteo), kept as synced files under `/.apps/jobs/` and asked for on the live channel `jobs`; its own forgiving feed reader | – |
 | `packages/p2p-node` | `@in-browser/p2p-node`: always-on device for the device sync, runs in Node ([README](packages/p2p-node/README.md), [user guide](https://in-browser.org/help/p2p-node)) | https://in-browser.org/p2p-node/install.sh |
 
 Each tool is its own npm workspace package with its logic, components and texts; the app only has a few route
@@ -35,7 +37,9 @@ deletes is kept per device as an earlier version (`packages/files/src/sync/versi
 sync open live from a device that has them (live requests on the same connections, `packages/files/src/p2p/live.ts`).
 A guest share gives one folder or file to a browser outside the group (by link, QR code or four words): the guest
 gets a copy kept in sync by the same sessions (`packages/files/src/p2p/session.ts`, `share-tree.ts`) and deleted
-when the share ends. How this looks to users:
+when the share ends. The p2p-node also does **jobs** for the user's devices (`packages/jobs`): a job is a synced file
+holding a request and its result, done by whoever can – the p2p-node, or a browser where it may (a feed whose server
+lets web pages read it) – never by a backend of ours. How this looks to users:
 https://in-browser.org/help/sync and https://in-browser.org/help/connected.
 
 Stack: SvelteKit with Svelte 5 (runes), Tailwind CSS 4 + daisyUI 5, TypeScript, Vitest, Playwright. The UI is
@@ -52,6 +56,7 @@ npm run build       # static build into build/ (scripts/csp.ts then allows the p
                     # build/_headers), plus the p2p-node into build/p2p-node/
 npm run test:e2e    # build, then end-to-end tests against the local Worker
 npm run icons       # rewrite favicons and app icons from packages/brand/src/tool-icons.ts
+npm run p2p-node:dev  # a p2p-node for the browser on localhost (packages/p2p-node/README.md#development)
 ```
 
 Browser tests and end-to-end tests need Chromium for Playwright once:

@@ -7,6 +7,8 @@ import filesDe from '@in-browser/files-app/i18n/help.de.js';
 import filesEn from '@in-browser/files-app/i18n/help.en.js';
 import fontsDe from '@in-browser/fonts/i18n/help.de.js';
 import fontsEn from '@in-browser/fonts/i18n/help.en.js';
+import startDe from '@in-browser/start/i18n/help.de.js';
+import startEn from '@in-browser/start/i18n/help.en.js';
 import jwlDe from '@in-browser/jwl-files/i18n/help.de.js';
 import jwlEn from '@in-browser/jwl-files/i18n/help.en.js';
 import pdfEditorDe from '@in-browser/pdf-editor/i18n/help.de.js';
@@ -37,6 +39,7 @@ export const TOOL_HELP: Record<Tool['id'], Record<Locale, HelpContent>> = {
 	textEditor: { en: textEditorEn, de: textEditorDe },
 	pdfEditor: { en: pdfEditorEn, de: pdfEditorDe },
 	fonts: { en: fontsEn, de: fontsDe },
+	start: { en: startEn, de: startDe },
 	'jwl-files': { en: jwlEn, de: jwlDe }
 };
 

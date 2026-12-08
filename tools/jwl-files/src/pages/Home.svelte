@@ -15,19 +15,19 @@
 	import { basename, stem } from '@in-browser/files/path.js';
 	import { keepFile, setReceiver } from '@in-browser/files/receive.svelte.js';
 	import { newPlaylist } from '@in-browser/jwl/jwl-file.js';
-	import StartPage, { type StartEntry } from '@in-browser/files/StartPage.svelte';
+	import IndexPage, { type IndexEntry } from '@in-browser/files/IndexPage.svelte';
 	import { editorUrl } from '#lib/brand.js';
 	import { intlLocale, m } from '#lib/i18n/index.js';
 	import { EXTENSIONS, recent } from '#lib/model/recent.js';
 
-	let entries = $state<StartEntry[] | null>(null);
+	let entries = $state<IndexEntry[] | null>(null);
 	let input = $state<HTMLInputElement>();
 	let copying = $state(false);
 	const available = typeof navigator !== 'undefined' && supported();
 
 	async function refresh() {
 		const found = await Promise.all(
-			recent.list().map(async (path): Promise<StartEntry | null> => {
+			recent.list().map(async (path): Promise<IndexEntry | null> => {
 				try {
 					const entry = await stat(path);
 					if (!entry) {
@@ -103,7 +103,7 @@
 		})
 	);
 
-	function menu(entry: StartEntry): MenuEntry[] {
+	function menu(entry: IndexEntry): MenuEntry[] {
 		return [
 			{ label: filesMessages().start.open, icon: 'icon-[material-symbols-light--folder-open-outline]', href: editorUrl(entry.path), run: () => open(entry.path) },
 			{ label: m.commands.showInFiles, icon: 'icon-[material-symbols-light--open-in-new]', href: filesUrl(entry.path), run: () => navigate(filesUrl(entry.path)) },
@@ -120,7 +120,7 @@
 	}
 </script>
 
-<StartPage
+<IndexPage
 	tagline={m.home.tagline}
 	{available}
 	{entries}
@@ -151,4 +151,4 @@
 	{#snippet extra()}
 		<p class="text-sm opacity-60">{m.home.hint}</p>
 	{/snippet}
-</StartPage>
+</IndexPage>

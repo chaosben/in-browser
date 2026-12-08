@@ -29,7 +29,7 @@ const en = {
 		download: 'Download',
 		showInFiles: 'Show in Files',
 		close: 'Close',
-		/** Start page: an entry of “Recently opened” */
+		/** Index page: an entry of “Recently opened” */
 		removeRecent: 'Remove from list'
 	},
 
@@ -115,7 +115,7 @@ const en = {
 	editor: {
 		openElsewhere: 'This file is already open in another tab or window.',
 		loadFailed: (error: string) => `The file could not be opened: ${error}`,
-		back: 'To the start page'
+		back: 'Back to the overview'
 	},
 
 	dialogs: {

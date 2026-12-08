@@ -4,7 +4,7 @@
 	import { filesUrl } from '@in-browser/files/formats.js';
 	import { deleteToTrash } from '@in-browser/files/trash-browser.js';
 	import { goto } from '$app/navigation';
-	import StartPage, { type StartEntry } from '@in-browser/files/StartPage.svelte';
+	import IndexPage, { type IndexEntry } from '@in-browser/files/IndexPage.svelte';
 	import type { MenuEntry } from '@in-browser/brand/ui/context-menu.svelte.js';
 	import { shortcutLabel } from '@in-browser/brand/commands.js';
 	import { brandMessages } from '@in-browser/brand/i18n/index.svelte.js';
@@ -212,7 +212,7 @@
 	}
 
 	/** The complete menu of a project */
-	function menu(entry: StartEntry): MenuEntry[] {
+	function menu(entry: IndexEntry): MenuEntry[] {
 		return [
 			{ label: filesMessages().start.open, icon: 'icon-[material-symbols-light--folder-open-outline]', href: editorUrl(entry.path), run: () => void goto(editorUrl(entry.path)) },
 			{ label: m.editor.showInFiles, icon: 'icon-[material-symbols-light--open-in-new]', href: filesUrl(entry.path), run: () => navigate(filesUrl(entry.path)) },
@@ -226,7 +226,7 @@
 		];
 	}
 
-	const entries = $derived<StartEntry[] | null>(
+	const entries = $derived<IndexEntry[] | null>(
 		projects?.map((p: Project) => ({
 			path: p.id,
 			name: p.name,
@@ -260,7 +260,7 @@
 		importFiles(e.dataTransfer.files);
 	}}
 >
-	<StartPage
+	<IndexPage
 		tagline={m.home.tagline}
 		available={!desktopOnly && missing.length === 0}
 		unsupported={desktopOnly ? m.home.desktopOnly : m.home.unsupported(missing.join(', '))}
@@ -305,7 +305,7 @@
 				{/if}
 			</div>
 		{/snippet}
-	</StartPage>
+	</IndexPage>
 </div>
 
 {#if draggingFiles}

@@ -1,6 +1,6 @@
 <script lang="ts" module>
-	/** A document on the start page (a recently opened file, a project …) */
-	export interface StartEntry {
+	/** A document on the index page (a recently opened file, a project …) */
+	export interface IndexEntry {
 		path: string;
 		/** Shown name (default: the file name) */
 		name?: string;
@@ -14,7 +14,7 @@
 </script>
 
 <script lang="ts">
-	// The start page of a tool with documents (`ui.md` “Start page”): a tagline, the main buttons (primary first), then
+	// The index page of a tool with documents (UI word “Overview”, `ui.md` “Index page”): a tagline, the main buttons (primary first), then
 	// the documents as cards – each a link that opens, with its menu on right click, long press and ⋯.
 	import type { Snippet } from 'svelte';
 	import MoreButton from '@in-browser/brand/MoreButton.svelte';
@@ -34,12 +34,12 @@
 		/** Heading of the documents (default “Recently opened”) */
 		heading?: string;
 		/** null while loading */
-		entries: StartEntry[] | null;
-		href: (entry: StartEntry) => string;
+		entries: IndexEntry[] | null;
+		href: (entry: IndexEntry) => string;
 		/** Opens a plain click in place instead of following the link (the link stays for a new tab) */
-		onopen?: (entry: StartEntry) => void;
+		onopen?: (entry: IndexEntry) => void;
 		/** The entry's complete menu */
-		menu: (entry: StartEntry) => MenuEntry[];
+		menu: (entry: IndexEntry) => MenuEntry[];
 		/** One sentence when there are no entries */
 		empty: string;
 		/** false: the browser lacks what the tool needs */
@@ -50,7 +50,7 @@
 		onallowed?: () => void;
 		formatDate: (ms: number) => string;
 		/** Del on a focused card */
-		ondelete?: (entry: StartEntry) => void;
+		ondelete?: (entry: IndexEntry) => void;
 	}
 
 	let {
@@ -72,15 +72,15 @@
 	}: Props = $props();
 
 	const t = $derived(filesMessages());
-	const nameOf = (entry: StartEntry) => entry.name ?? basename(entry.path);
+	const nameOf = (entry: IndexEntry) => entry.name ?? basename(entry.path);
 
-	function click(e: MouseEvent, entry: StartEntry) {
+	function click(e: MouseEvent, entry: IndexEntry) {
 		if (!onopen || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
 		e.preventDefault();
 		onopen(entry);
 	}
 
-	function keydown(e: KeyboardEvent, entry: StartEntry) {
+	function keydown(e: KeyboardEvent, entry: IndexEntry) {
 		if (e.key !== 'Delete' || !ondelete) return;
 		e.preventDefault();
 		ondelete(entry);

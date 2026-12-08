@@ -110,7 +110,7 @@ const help: typeof enHelp = {
 						},
 						when: {
 							title: 'Wann sich Geräte synchronisieren',
-							text: 'Zwei Geräte synchronisieren sich, solange auf beiden in-browser offen ist – ein Tab reicht, die Übersicht oder irgendein Tool, auch im Hintergrund. Auf dem Telefon muss die Seite im Vordergrund sein. Wechselst du von einem Tool in ein anderes, zur Übersicht oder zu einem anderen Dokument, bleiben die Verbindungen dieses Tabs bestehen; nur wenn die Seite neu geladen (oder der Tab geschlossen) wird, sucht er deine Geräte neu – das dauert ein paar Sekunden. Was ein Gerät verpasst hat, holt es nach, sobald es wieder auf eines der anderen trifft – auch über ein drittes: Was dein Laptop vom p2p-node bekommen hat, bekommt dein Telefon vom Laptop. Jedes Gerät weiß, was die anderen haben, auch wenn es das über ein anderes Gerät erfahren hat: Ein Gerät, das nicht offen ist, zeigt „aktuell“ mit wann und von wem es zuletzt gesehen wurde („zuletzt vor 2 Stunden von Laptop gesehen“), und die Fußzeile sagt „Alle Geräte aktuell“. Der Hinweis „Wahrscheinlich nicht aktuell“ zeigt, welchem Gerät noch Änderungen fehlen könnten; „Dieses Gerät ist nicht aktuell“, dass ein anderes Änderungen hat, die diesem noch fehlen.',
+							text: 'Zwei Geräte synchronisieren sich, solange auf beiden in-browser offen ist – ein Tab reicht, die Seite mit allen Tools oder irgendein Tool, auch im Hintergrund. Auf dem Telefon muss die Seite im Vordergrund sein. Wechselst du von einem Tool in ein anderes, zur Übersicht oder zu einem anderen Dokument, bleiben die Verbindungen dieses Tabs bestehen; nur wenn die Seite neu geladen (oder der Tab geschlossen) wird, sucht er deine Geräte neu – das dauert ein paar Sekunden. Was ein Gerät verpasst hat, holt es nach, sobald es wieder auf eines der anderen trifft – auch über ein drittes: Was dein Laptop vom p2p-node bekommen hat, bekommt dein Telefon vom Laptop. Jedes Gerät weiß, was die anderen haben, auch wenn es das über ein anderes Gerät erfahren hat: Ein Gerät, das nicht offen ist, zeigt „aktuell“ mit wann und von wem es zuletzt gesehen wurde („zuletzt vor 2 Stunden von Laptop gesehen“), und die Fußzeile sagt „Alle Geräte aktuell“. Der Hinweis „Wahrscheinlich nicht aktuell“ zeigt, welchem Gerät noch Änderungen fehlen könnten; „Dieses Gerät ist nicht aktuell“, dass ein anderes Änderungen hat, die diesem noch fehlen.',
 							tip: 'Sind deine Geräte selten gleichzeitig offen, richte einen p2p-node auf einem Rechner oder Heimserver ein, der immer läuft: Er synchronisiert sich mit jedem Gerät, sobald es offen ist.'
 						},
 						p2pNode: {
@@ -526,6 +526,24 @@ const help: typeof enHelp = {
 						}
 					}
 				},
+				jobs: {
+					title: 'Außer dem Sync: Feeds und Wetter',
+					items: {
+						what: {
+							title: 'Was er für dich abholt',
+							text: 'Viele Nachrichten-Feeds kann eine Webseite nicht lesen: Ihr Server erlaubt es nicht. Der p2p-node holt die Feeds deiner Startseite für dich ab – im Abstand, den du im Feed-Widget wählst, auch wenn kein Browser offen ist – und die Einträge kommen mit dem Sync auf deine Geräte. Außerdem holt er das Wetter deiner Wetter-Widgets bei Open-Meteo ab – das kann der Browser selbst, solange die Startseite offen ist, der p2p-node hält es aktuell, wenn keiner offen ist. Sonst tut er nichts im Web und holt nur, worum eins deiner Geräte gebeten hat; Gäste einer Freigabe können ihn nicht bitten.',
+							link: { href: '/help/start#feeds', label: 'Feeds auf der Startseite' }
+						},
+						servers: {
+							title: 'Welche Server er erreicht',
+							text: 'Nur die Adressen deiner Feeds und Open-Meteo (für die Orte deiner Wetter-Widgets, auf etwa 1 km gerundet), nur über https, ohne Cookies. Er verbindet sich nie mit einer Adresse in deinem Heimnetz oder auf dem Rechner selbst, auch nicht, wenn ein Feed-Server dorthin weiterleitet. Der Feed-Server sieht die öffentliche IP-Adresse des Netzes, in dem der p2p-node läuft.'
+						},
+						older: {
+							title: 'Ein älterer p2p-node',
+							text: 'Ein p2p-node von vor dieser Funktion synchronisiert weiter und lässt Feeds und Wetter in Ruhe (das Wetter holt dann der Browser selbst); er bekommt die Funktion mit seinem nächsten Update (innerhalb einer Stunde). Bis dahin sagt die Startseite „Dein p2p-node braucht ein Update, um Feeds abzuholen.“'
+						}
+					}
+				},
 				outside: {
 					title: 'Von außen erreichbar',
 					items: {
@@ -599,7 +617,7 @@ const help: typeof enHelp = {
 					items: {
 						where: {
 							title: 'Das Zahnrad oben rechts',
-							text: 'Jedes Tool und die Übersicht haben ein Zahnrad am rechten Ende der oberen Leiste. Es öffnet „Einstellungen“: links die Kategorien, rechts die Einstellungen der gewählten; am Handy erst die Kategorien, dann die gewählte als eigene Seite (der Pfeil führt zurück). Manche Stellen öffnen direkt eine Kategorie, z. B. „Ändern“ neben deinem Namen in den Kommentaren des PDF-Editors.'
+							text: 'Jedes Tool und die Seite mit allen Tools haben ein Zahnrad am rechten Ende der oberen Leiste. Es öffnet „Einstellungen“: links die Kategorien, rechts die Einstellungen der gewählten; am Handy erst die Kategorien, dann die gewählte als eigene Seite (der Pfeil führt zurück). Manche Stellen öffnen direkt eine Kategorie, z. B. „Ändern“ neben deinem Namen in den Kommentaren des PDF-Editors.'
 						},
 						saved: {
 							title: 'Sofort gespeichert, auf allen Geräten',
@@ -639,7 +657,7 @@ const help: typeof enHelp = {
 					items: {
 						screenshots: {
 							title: 'Ordner für Screenshots',
-							text: 'Wo ein Werkzeug einen neuen Screenshot ohne Nachfrage ablegt – heute Bildschirmaufnahme, wenn du auf der Startseite ein Bild einfügst. „Wählen …“ öffnet die Ordnerauswahl; der Ordner wird angelegt, sobald er gebraucht wird. Standard: „Screenshots“ ganz oben in „Meine Dateien“.',
+							text: 'Wo ein Werkzeug einen neuen Screenshot ohne Nachfrage ablegt – heute Bildschirmaufnahme, wenn du in seiner Übersicht ein Bild einfügst. „Wählen …“ öffnet die Ordnerauswahl; der Ordner wird angelegt, sobald er gebraucht wird. Standard: „Screenshots“ ganz oben in „Meine Dateien“.',
 							tip: 'Behalte den Standard, wenn du Screenshots selten wieder ansiehst. Wähle einen Ordner, der mit deinem Rechner synchronisiert wird, wenn du sie auch dort finden willst.',
 							link: { href: '/help/screen-capture', label: 'Bildschirmaufnahme' }
 						}
@@ -677,7 +695,7 @@ const help: typeof enHelp = {
 						},
 						which: {
 							title: 'Die ganze Suite oder ein Tool',
-							text: 'Installierst du von der Übersicht aus, bekommst du in-browser mit allen Tools. Jedes Tool lässt sich auch einzeln installieren – dann öffnet es direkt dieses Tool.',
+							text: 'Installierst du von der Seite mit allen Tools aus, bekommst du in-browser mit allen Tools. Jedes Tool lässt sich auch einzeln installieren – dann öffnet es direkt dieses Tool.',
 							tip: 'Installiere die ganze Suite: Nur die App „in-browser“ erscheint im Teilen-Menü und unter „Öffnen mit“ deines Geräts. Die App eines einzelnen Tools nicht.'
 						}
 					}

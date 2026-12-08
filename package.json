@@ -23,7 +23,8 @@
 		"deploy": "npm run build && node packages/p2p-node/scripts/check-release.ts && wrangler deploy",
 		"deploy:check": "npm run build && node packages/p2p-node/scripts/check-release.ts && wrangler deploy --dry-run",
 		"preview:cf": "npm run build && wrangler dev",
-		"test:e2e": "npm run build && playwright test"
+		"test:e2e": "npm run build && playwright test",
+		"p2p-node:dev": "node packages/p2p-node/scripts/dev.ts"
 	},
 	"imports": {
 		"#lib/*": "./src/lib/*"
@@ -35,11 +36,13 @@
 		"@in-browser/fonts": "*",
 		"@in-browser/graphics": "*",
 		"@in-browser/ink": "*",
+		"@in-browser/jobs": "*",
 		"@in-browser/jwl": "*",
 		"@in-browser/jwl-files": "*",
 		"@in-browser/pdf": "*",
 		"@in-browser/pdf-editor": "*",
 		"@in-browser/screen-capture": "*",
+		"@in-browser/start": "*",
 		"@in-browser/text-editor": "*"
 	},
 	"devDependencies": {

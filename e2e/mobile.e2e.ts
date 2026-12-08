@@ -237,6 +237,29 @@ test('Fonts: font files from the phone become one font with its faces, opened by
 	await expect(page.getByText('You have no fonts of your own yet.', { exact: false })).toBeVisible();
 });
 
+test('Start Page: widgets added, moved and removed with “Undo”, all by tapping', async ({ page }) => {
+	await page.goto('/start');
+	await expect(page.getByText('Your start page has no widgets yet.')).toBeVisible();
+	await page.getByRole('button', { name: 'Note' }).tap();
+	await page.getByRole('textbox', { name: 'Note' }).fill('Milk');
+	await page.getByRole('button', { name: 'Actions for “Note”' }).tap();
+	await page.getByRole('menuitem', { name: 'Remove' }).tap();
+	await page.getByRole('button', { name: 'Undo' }).tap();
+	await expect(page.getByRole('textbox', { name: 'Note' })).toHaveValue('Milk');
+
+	// A second widget: the columns lie one below the other, and moving follows that order
+	await page.getByTestId('ribbon').getByRole('tab', { name: 'Start', exact: true }).tap();
+	await page.locator('[data-command="add"]:visible').tap();
+	await page.getByRole('menuitem', { name: 'State of the suite' }).tap();
+	const titles = page.locator('main section h2');
+	await expect(titles).toHaveText(['Note', 'State of the suite']);
+	await page.getByRole('button', { name: 'Actions for “State of the suite”' }).tap();
+	await expect(page.getByRole('menuitem', { name: 'Move left' })).toBeDisabled();
+	await page.getByRole('menuitem', { name: 'Move up' }).tap();
+	await expect(titles).toHaveText(['State of the suite', 'Note']);
+	await shot(page, 'start');
+});
+
 test('JWL Files: two backups from the phone kept without opening, one merged into the other, the merge undone, a note tagged', async ({ page }) => {
 	await page.goto('/jwl-files');
 	const input = page.locator('input[type="file"]').first();

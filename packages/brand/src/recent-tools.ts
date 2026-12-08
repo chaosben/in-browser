@@ -11,13 +11,13 @@ export function pushRecent(list: readonly string[], item: string, max = RECENT_M
 	return [item, ...list.filter((entry) => entry !== item)].slice(0, max);
 }
 
-/** Start pages of the recently used tools (e.g. `/pdf-editor`), most recent first; empty if storage is blocked */
+/** Addresses of the recently used tools (e.g. `/pdf-editor`), most recent first; empty if storage is blocked */
 export function recentTools(): string[] {
 	const value = loadJson<unknown>(RECENT_KEY, []);
 	return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : [];
 }
 
-/** Records that the tool with this start page was opened (call once in the tool's layout) */
+/** Records that the tool with this address was opened (call once in the tool's layout) */
 export function recordToolUse(url: string) {
 	storeJson(RECENT_KEY, pushRecent(recentTools(), url));
 }

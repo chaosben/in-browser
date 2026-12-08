@@ -1,0 +1,24 @@
+{
+	"name": "@in-browser/start",
+	"private": true,
+	"license": "MIT",
+	"type": "module",
+	"description": "Start Page tool of in-browser: widgets for links, feeds, recently opened documents, a folder, a note and the suite's state (included as source code, route /start)",
+	"exports": {
+		"./*.svelte": {
+			"svelte": "./src/*.svelte",
+			"default": "./src/*.svelte"
+		},
+		"./*.js": "./src/*.ts"
+	},
+	"imports": {
+		"#lib": "./src/index.js",
+		"#lib/*": "./src/*"
+	},
+	"dependencies": {
+		"@in-browser/brand": "*",
+		"@in-browser/files": "*",
+		"@in-browser/graphics": "*",
+		"@in-browser/jobs": "*"
+	}
+}

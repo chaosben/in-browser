@@ -14,7 +14,7 @@ const help = {
 			},
 			ribbon: {
 				title: 'Ribbon',
-				text: 'Commands that can’t act right now stay in their place, grayed out. Buttons with a small arrow open choices (“Hold frame” its length, “Delete” deleting with a gap, “Shapes” the four shapes). The menu at the right end of the ribbon switches its display – for every in-browser tool on this device – and the arrow next to it collapses the ribbon to its tabs (a click on a tab then opens its commands over the editor; also a double click on a tab or Ctrl+F1); Alt or F10 show a letter for every tab and command.',
+				text: 'Commands that can’t act right now stay in their place, grayed out. Buttons with a small arrow open choices (“Hold frame” its length, “Delete” deleting with a gap, “Shapes” the four shapes). The menu at the right end of the ribbon switches its display – for every in-browser tool on this device – and the arrow next to it collapses the ribbon to its tabs, in this tool only (a click on a tab then opens its commands over the editor; also a double click on a tab or Ctrl+F1); Alt or F10 show a letter for every tab and command.',
 				options: {
 					classic: { label: 'Classic (default on a computer)', text: 'Commands in three rows with their names, in groups with a name each. Easiest to find things, takes about 130 pixels of height.' },
 					simplified: { label: 'Simplified', text: 'One compact row – more room for preview and timeline.' },
@@ -41,7 +41,7 @@ const help = {
 			},
 			storage: {
 				title: 'Storage space',
-				text: 'The start page lists your projects as cards: a click opens one; right-click, press and hold or the ⋯ button gives “Open”, “Show in Files” and “Delete” (also Del on a focused card). The footer of Files shows how much of the browser storage the in-browser tools use. Recordings and imported media are the largest part; deleting a project (on the start page or in Files) moves it to the trash, with “Undo” in the message; its space is freed when the trash is emptied.',
+				text: 'The overview lists your projects as cards: a click opens one; right-click, press and hold or the ⋯ button gives “Open”, “Show in Files” and “Delete” (also Del on a focused card). The footer of Files shows how much of the browser storage the in-browser tools use. Recordings and imported media are the largest part; deleting a project (on the start page or in Files) moves it to the trash, with “Undo” in the message; its space is freed when the trash is emptied.',
 				link: { href: '/help/storage', label: 'Storage space and the folder on your computer' }
 			},
 			browser: {
@@ -180,11 +180,11 @@ const help = {
 			},
 			newProject: {
 				title: 'New project from files',
-				text: 'On the start page, “Import from computer”, “Import from Files” or dropping files creates a new project – after asking for its folder and name. Videos and audio become clips in the timeline; images follow the videos one after another, 3 s each, fitted into the canvas (e.g. for a slideshow), and are also in the media bin. The first video sets the canvas size; without a video, the first image does.'
+				text: 'On the overview, “Import from computer”, “Import from Files” or dropping files creates a new project – after asking for its folder and name. Videos and audio become clips in the timeline; images follow the videos one after another, 3 s each, fitted into the canvas (e.g. for a slideshow), and are also in the media bin. The first video sets the canvas size; without a video, the first image does.'
 			},
 			screenshot: {
 				title: 'Edit a screenshot',
-				text: 'Take the screenshot with your operating system so that it lands in the clipboard, then press Ctrl + V on the start page: a new project is made of it right away, without asking – named “Screenshot” with date and time, the canvas as large as the picture, without a timeline (“View” → “Timeline” shows it). It goes into the folder named in the settings (“Folders” → “Folder for screenshots”, default “Screenshots”); the line below the buttons names it, “Change folder” opens the setting. In an open project Ctrl + V puts the picture into the media bin and at the playhead. Draw on it with arrows, frames, text, steps or blur, then hand it on with “Copy picture” or “Save picture” (tab “File”).',
+				text: 'Take the screenshot with your operating system so that it lands in the clipboard, then press Ctrl + V on the overview: a new project is made of it right away, without asking – named “Screenshot” with date and time, the canvas as large as the picture, without a timeline (“View” → “Timeline” shows it). It goes into the folder named in the settings (“Folders” → “Folder for screenshots”, default “Screenshots”); the line below the buttons names it, “Change folder” opens the setting. In an open project Ctrl + V puts the picture into the media bin and at the playhead. Draw on it with arrows, frames, text, steps or blur, then hand it on with “Copy picture” or “Save picture” (tab “File”).',
 				options: {
 					windows: { label: 'Windows', text: 'Windows + Shift + S, then pick an area, a window or the whole screen – the picture is in the clipboard.' },
 					mac: { label: 'macOS', text: 'Cmd + Ctrl + Shift + 4 for an area (Space then picks a window), Cmd + Ctrl + Shift + 3 for the whole screen – with Ctrl the picture goes into the clipboard instead of onto the desktop.' },
@@ -767,7 +767,7 @@ const help = {
 			crop: { title: 'End cropping', text: 'The clip or image stays selected', keys: [['Esc'], ['Enter']] },
 			link: { title: 'Link / unlink', text: 'Selected elements', keys: [['Ctrl', 'G'], ['Ctrl', 'Shift', 'G']] },
 			track: { title: 'Track', text: 'Forward / backward; with Shift to the front / back', keys: [['Ctrl', '↑'], ['Ctrl', '↓']] },
-			clipboard: { title: 'Copy / cut / paste', text: 'Selected elements; pasted at the playhead – a picture in the clipboard too, on the start page as a new project', keys: [['Ctrl', 'C'], ['Ctrl', 'X'], ['Ctrl', 'V']] },
+			clipboard: { title: 'Copy / cut / paste', text: 'Selected elements; pasted at the playhead – a picture in the clipboard too, on the overview as a new project', keys: [['Ctrl', 'C'], ['Ctrl', 'X'], ['Ctrl', 'V']] },
 			picture: { title: 'Copy / save picture', text: 'The picture at the playhead as PNG', keys: [['Ctrl', 'Alt', 'C'], ['Ctrl', 'Alt', 'S']] },
 			format: { title: 'Bold / italic / underline', text: 'Selected text or speech bubble; while typing in it: the selected words', keys: [['Ctrl', 'B'], ['Ctrl', 'I'], ['Ctrl', 'U']] },
 			nudge: { title: 'Nudge', text: 'In the preview: 1 px, with Shift 10 px', keys: [['←'], ['↑'], ['→'], ['↓']] },

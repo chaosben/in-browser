@@ -74,7 +74,7 @@ const help = {
 		items: {
 			create: {
 				title: 'A new playlist',
-				text: '“New playlist …” on the start page asks where the new .jwlplaylist file should go and what it is called – the playlist takes the file’s name – and opens it empty: add pictures and videos, then hand it to JW Library. In an open backup, “New playlist” (tab “Playlist”) adds an empty playlist to it and lets you name it right away.'
+				text: '“New playlist …” on the overview asks where the new .jwlplaylist file should go and what it is called – the playlist takes the file’s name – and opens it empty: add pictures and videos, then hand it to JW Library. In an open backup, “New playlist” (tab “Playlist”) adds an empty playlist to it and lets you name it right away.'
 			},
 			list: {
 				title: 'Playlists in a backup',

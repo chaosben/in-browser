@@ -12,7 +12,7 @@ import type { Share } from './shares.js';
 import type { Json } from './rpc.js';
 import { filesMessages } from '../i18n/index.svelte.js';
 import type { Device, DeviceEvent } from './device.js';
-import type { LiveEnd } from './live-ends.js';
+import { askEnd, type LiveEnd } from './live-ends.js';
 import { OFF_VIEW, type P2pView } from './view.js';
 import { ed25519Supported } from './identity.js';
 import { journal } from '../sync/journal.svelte.js';
@@ -52,7 +52,8 @@ type Action =
 	| ['holders', string]
 	| ['share', string, Share['mode'], { single?: boolean; duration?: number | null }]
 	| ['shareWords', string]
-	| ['endShare', string];
+	| ['endShare', string]
+	| ['ask', string[], string, Json, number];
 
 type Message =
 	| { status: P2pView }
@@ -336,6 +337,8 @@ async function run(action: Action): Promise<unknown> {
 			return d.shareWords(action[1]);
 		case 'endShare':
 			return d.endShare(action[1]);
+		case 'ask':
+			return askDevices(d, action[1], action[2], action[3], action[4]);
 	}
 }
 
@@ -402,6 +405,35 @@ export const endShare = (id: string) => request<void>('endShare', id);
 
 /** Devices that have `path` (for “can't be reached right now”) */
 export const holdersOf = (path: string) => request<string[]>('holders', path);
+
+/** Asks the connected devices of `ids` in turn on `channel` (`askEnd`); the first answer counts */
+async function askDevices(d: Device, ids: string[], channel: string, message: Json, timeout: number): Promise<Json> {
+	const ends = d.liveEnds().filter((end) => end.peer.kind === 'device' && ids.includes(end.peer.id.slice('device:'.length)));
+	let last: unknown = new Error('not connected');
+	for (const end of ends) {
+		try {
+			return await askEnd(end, channel, message, timeout);
+		} catch (e) {
+			last = e;
+		}
+	}
+	throw last;
+}
+
+/**
+ * Asks one of the user's devices (`ids`, connected now) on a live channel and gives its answer – from any tab, through
+ * the leading one; rejects when none is connected or none answers in time
+ */
+export function askDevice(ids: string[], channel: string, message: Json, timeout = 15_000): Promise<Json> {
+	if (!ids.length) return Promise.reject(new Error('not connected'));
+	return new Promise((resolve, reject) => {
+		const timer = setTimeout(() => reject(new Error('timeout')), timeout + 2000);
+		request<Json>('ask', ids, channel, message, timeout).then(
+			(value) => (clearTimeout(timer), resolve(value)),
+			(e) => (clearTimeout(timer), reject(e))
+		);
+	});
+}
 
 /** Runs an action in the leading tab (this one or another) */
 function request<T>(...action: Action): Promise<T> {

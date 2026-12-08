@@ -1,0 +1,34 @@
+{
+	"lang": "de",
+	"id": "/start",
+	"name": "Startseite – in-browser",
+	"short_name": "Startseite",
+	"description": "Deine Startseite: Links, Nachrichten-Feeds, zuletzt geöffnete Dokumente, eine Notiz und der Zustand deiner Geräte.",
+	"start_url": "/start",
+	"scope": "/start",
+	"display": "standalone",
+	"launch_handler": {
+		"client_mode": "focus-existing"
+	},
+	"categories": [
+		"productivity",
+		"news",
+		"utilities"
+	],
+	"background_color": "#1c1f25",
+	"theme_color": "#1c1f25",
+	"icons": [
+		{
+			"src": "/start/favicon.svg",
+			"sizes": "any",
+			"type": "image/svg+xml",
+			"purpose": "any"
+		},
+		{
+			"src": "/start/icon-maskable.svg",
+			"sizes": "any",
+			"type": "image/svg+xml",
+			"purpose": "maskable"
+		}
+	]
+}

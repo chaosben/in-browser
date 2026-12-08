@@ -7,7 +7,7 @@ import { FilesError, list } from './fs.js';
 import { filesErrorText, filesMessages } from './i18n/index.svelte.js';
 import { basename, extname, parent, safeName, stem } from './path.js';
 import { accessAction } from './sources/connections.svelte.js';
-import { connectedDocuments, forgetConnected, rememberConnected } from './sources/recent.js';
+import { connectedDocuments, forgetConnected, noteOpened, rememberConnected } from './sources/recent.js';
 import { isEncrypted } from './sources/registry.js';
 
 // What the tools do the same way with their documents: one tab edits a document at a time (Web Lock), waiting
@@ -125,6 +125,7 @@ export function packageDocuments(tool: string, ext: string) {
 		rememberConnected(tool, path);
 		// Plain names of an encrypted folder are never kept outside it
 		if (!isEncrypted(path)) writeStored(folderKey, parent(path));
+		noteOpened(tool, path);
 	}
 
 	return {

@@ -8,7 +8,8 @@ const TOOLS = [
 	{ path: '/text-editor', name: 'Text Editor' },
 	{ path: '/screen-capture', name: 'Screen Capture' },
 	{ path: '/pdf-editor', name: 'PDF Editor' },
-	{ path: '/jwl-files', name: 'JWL Files' }
+	{ path: '/jwl-files', name: 'JWL Files' },
+	{ path: '/start', name: 'Start Page' }
 ];
 
 test('overview, every tool and the 404 page load', async ({ page, problems }) => {
@@ -59,11 +60,11 @@ test('overview, every tool and the 404 page load', async ({ page, problems }) =>
 	}
 	expect(await page.evaluate(() => (window as unknown as { sameTab?: boolean }).sameTab)).toBe(true);
 
-	// Every tool records itself: the most recent first
+	// Every tool records itself: the most recent first (five of them)
 	const recent = page.getByRole('region', { name: 'Recently used' }).getByRole('link');
-	await expect(recent).toHaveText([...TOOLS].reverse().map((tool) => tool.name));
+	await expect(recent).toHaveText([...TOOLS].reverse().slice(0, 5).map((tool) => new RegExp(tool.name)));
 
-	// Help pages: the start page with its search, a suite page and the help of a tool
+	// Help pages: the first one with its search, a suite page and the help of a tool
 	await page.getByRole('banner').getByRole('link', { name: 'Help' }).click();
 	await expect(page).toHaveURL(/\/help$/);
 	await page.getByRole('searchbox', { name: 'Search help' }).fill('fritz');

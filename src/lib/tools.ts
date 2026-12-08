@@ -62,6 +62,12 @@ export const TOOLS: readonly Tool[] = [
 		also: ['writing']
 	},
 	{
+		id: 'start',
+		url: '/start',
+		icon: '/start/favicon.svg',
+		category: 'organize'
+	},
+	{
 		id: 'jwl-files',
 		url: '/jwl-files',
 		icon: '/jwl-files/favicon.svg',

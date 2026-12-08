@@ -47,9 +47,10 @@ export type RibbonMode = 'classic' | 'simplified' | 'minimal';
 export const RIBBON_MODES: readonly RibbonMode[] = ['classic', 'simplified', 'minimal'];
 
 /**
- * What is kept of the ribbon's display – for all tools of this device (`RIBBON_KEY`). `mode` only once the user
- * chose one: until then it follows the device (`defaultMode`). `collapsed` is apart from it: everything but the
- * tabs is hidden, a tab opens its commands over the page.
+ * What is kept of the ribbon's display. `mode` for all tools of this device (`RIBBON_KEY`), only once the user chose
+ * one: until then it follows the device (`defaultMode`). `collapsed` per tool (`<tool>:ribbon`; decided by the user,
+ * 2026-12-08: a start page wants the room, an editor its commands): everything but the tabs is hidden, a tab opens
+ * its commands over the page.
  */
 export interface RibbonSettings {
 	mode?: RibbonMode;
@@ -61,13 +62,17 @@ export const RIBBON_KEY = 'brand:ribbon';
 export const defaultMode = (compact: boolean): RibbonMode => (compact ? 'minimal' : 'classic');
 
 /**
- * The kept display: `suite` is what is stored under `RIBBON_KEY`; without it, once, what `tool` kept under its own
- * key before the display became the suite's (its display “tabs only” was the collapsed ribbon).
+ * The kept display: `suite` is what is stored under `RIBBON_KEY`, `tool` under `<tool>:ribbon`. The mode is the
+ * suite's (without one, once, the tool's of before the display became the suite's). Collapsed is the tool's; a tool
+ * that never kept it takes the suite's of before it became the tool's (or its display “tabs only”), else
+ * `byDefault`.
  */
-export function ribbonSettings(suite: unknown, tool: unknown): RibbonSettings {
-	const from = (suite && typeof suite === 'object' ? suite : tool && typeof tool === 'object' ? tool : {}) as { mode?: unknown; collapsed?: unknown };
-	const mode = RIBBON_MODES.find((m) => m === from.mode);
-	return { ...(mode ? { mode } : {}), collapsed: from.collapsed === true || from.mode === 'tabs' };
+export function ribbonSettings(suite: unknown, tool: unknown, byDefault = false): RibbonSettings {
+	const s = (suite && typeof suite === 'object' ? suite : {}) as { mode?: unknown; collapsed?: unknown };
+	const t = (tool && typeof tool === 'object' ? tool : {}) as { mode?: unknown; collapsed?: unknown };
+	const mode = RIBBON_MODES.find((m) => m === (suite && typeof suite === 'object' ? s.mode : t.mode));
+	const collapsed = typeof t.collapsed === 'boolean' ? t.collapsed : t.mode === 'tabs' || (typeof s.collapsed === 'boolean' ? s.collapsed : byDefault);
+	return { ...(mode ? { mode } : {}), collapsed };
 }
 
 export const isCustom = (item: RibbonItem): item is RibbonCustom => 'custom' in item;

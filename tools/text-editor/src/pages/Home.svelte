@@ -13,7 +13,7 @@
 	import { filesMessages } from '@in-browser/files/i18n/index.svelte.js';
 	import { normalize, safeName } from '@in-browser/files/path.js';
 	import { setReceiver } from '@in-browser/files/receive.svelte.js';
-	import StartPage, { type StartEntry } from '@in-browser/files/StartPage.svelte';
+	import IndexPage, { type IndexEntry } from '@in-browser/files/IndexPage.svelte';
 	import { draftUrl, editorUrl } from '#lib/brand.js';
 	import { droppedFile, hasFiles } from '#lib/drop.js';
 	import { SHORTCUTS as S } from '#lib/editor/shortcuts.js';
@@ -23,13 +23,13 @@
 	import { chooseFileToOpen, draftFromComputer, forgetRecent, recentFiles, showFolderOf } from '#lib/workspace.svelte.js';
 
 	/** “Recently opened” with their dates (null while loading); gone files drop off */
-	let entries = $state<StartEntry[] | null>(null);
+	let entries = $state<IndexEntry[] | null>(null);
 	let dropping = $state(false);
 	let fileInput = $state<HTMLInputElement>();
 
 	async function refresh() {
 		const found = await Promise.all(
-			recentFiles().map(async (path): Promise<StartEntry | null> => {
+			recentFiles().map(async (path): Promise<IndexEntry | null> => {
 				try {
 					const entry = await stat(path);
 					if (!entry || entry.kind !== 'file') {
@@ -94,7 +94,7 @@
 	};
 
 	/** The complete menu of a card */
-	const menu = (entry: StartEntry): MenuEntry[] => [
+	const menu = (entry: IndexEntry): MenuEntry[] => [
 		{ label: filesMessages().start.open, icon: 'icon-[material-symbols-light--folder-open-outline]', href: editorUrl(entry.path), run: () => void goto(editorUrl(entry.path)) },
 		{ label: m.actions.showInFiles, icon: 'icon-[material-symbols-light--open-in-new]', href: filesUrl(entry.path), run: () => showFolderOf(entry.path) },
 		{ separator: true },
@@ -133,7 +133,7 @@
 	ondragleave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && (dropping = false)}
 	ondrop={drop}
 >
-	<StartPage
+	<IndexPage
 		tagline={m.home.tagline}
 		{entries}
 		href={(entry) => editorUrl(entry.path)}
@@ -158,7 +158,7 @@
 		{#snippet extra()}
 			<p class="text-sm opacity-60">{m.home.dropHint}</p>
 		{/snippet}
-	</StartPage>
+	</IndexPage>
 	{#if dropping}
 		<DropOverlay label={m.drop.release} />
 	{/if}

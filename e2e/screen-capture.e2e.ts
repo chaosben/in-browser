@@ -2,12 +2,12 @@ import { expect, test } from './fixtures.js';
 import { shot } from './pdf.js';
 
 // Screen Capture in one flow, without a recording (no screen capture in a test): an empty project is created where
-// the save dialog says, opens in the editor, and is then a card on the suite's start page with the complete menu –
-// deleted into the trash and brought back with “Undo”. Then a screenshot pasted on the start page becomes a project
+// the save dialog says, opens in the editor, and is then a card on the tool's index page with the complete menu –
+// deleted into the trash and brought back with “Undo”. Then a screenshot pasted on the index page becomes a project
 // in the folder for screenshots, without a timeline, and “Copy picture” puts it back into the clipboard. Timeline,
 // rendering and export are covered by the tool's specs.
 
-test('creates an empty project, lists it on the start page, deletes it into the trash and undoes that; pastes a screenshot', async ({ page, context }) => {
+test('creates an empty project, lists it on the index page, deletes it into the trash and undoes that; pastes a screenshot', async ({ page, context }) => {
 	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 	await page.setViewportSize({ width: 1400, height: 900 });
 	await page.goto('/screen-capture');
@@ -63,7 +63,7 @@ test('creates an empty project, lists it on the start page, deletes it into the 
 	await page.keyboard.press('Escape');
 	await expect(field).toBeHidden();
 
-	// Back on the start page it is a card; its menu holds everything that can be done with it
+	// Back on the index page it is a card; its menu holds everything that can be done with it
 	await page.goto('/screen-capture');
 	const card = page.getByRole('link', { name: /Demo/ });
 	await expect(card).toBeVisible();

@@ -39,13 +39,15 @@
 		tabs: RibbonTab[];
 		/** Always visible left of the tabs (undo, redo) */
 		quick?: Command[];
-		/** The tool's storage prefix: its tab is kept as `<storage>:ribbon` (the display is the suite's, `RIBBON_KEY`) */
+		/** The tool's storage prefix: its tab and collapsing are kept as `<storage>:ribbon` (the display is the suite's, `RIBBON_KEY`) */
 		storage: string;
 		/** The tab shown until the user picks one (default: the first; “File” comes first but isn't where work starts) */
 		initial?: string;
+		/** Collapsed until the user expands it in this tool (a page that wants the room) */
+		collapsedByDefault?: boolean;
 	}
 
-	let { tabs, quick = [], storage, initial }: Props = $props();
+	let { tabs, quick = [], storage, initial, collapsedByDefault = false }: Props = $props();
 
 	const t = $derived(brandMessages());
 	const narrow = new MediaQuery('max-width: 639px', false);
@@ -54,8 +56,8 @@
 	/** Fingers or little room: icons only unless the user chose a display */
 	const compact = $derived(touch || narrow.current);
 
-	const stored = untrack(() => loadJson<{ tab?: string; recent?: string[] } | null>(`${storage}:ribbon`, null));
-	const kept = untrack(() => ribbonSettings(loadJson<unknown>(RIBBON_KEY, null), stored));
+	const stored = untrack(() => loadJson<{ tab?: string; recent?: string[]; collapsed?: boolean } | null>(`${storage}:ribbon`, null));
+	const kept = untrack(() => ribbonSettings(loadJson<unknown>(RIBBON_KEY, null), stored, collapsedByDefault));
 	/** The display the user chose (none: the device's default) */
 	let chosen = $state(kept.mode);
 	const mode = $derived<RibbonMode>(chosen ?? defaultMode(compact));
@@ -75,7 +77,7 @@
 	const current = $derived(shown.find((tab) => tab.id === tabId) ?? shown[0]);
 
 	function store() {
-		storeJson(`${storage}:ribbon`, { tab: current?.contextual ? (before ?? shown[0]?.id) : current?.id, recent });
+		storeJson(`${storage}:ribbon`, { tab: current?.contextual ? (before ?? shown[0]?.id) : current?.id, recent, collapsed });
 	}
 
 	/** The user picked a contextual tab or ran a command in it */
@@ -86,7 +88,7 @@
 	}
 
 	function storeDisplay() {
-		storeJson(RIBBON_KEY, { mode: chosen, collapsed });
+		storeJson(RIBBON_KEY, { mode: chosen });
 	}
 
 	function select(id: string) {
@@ -113,7 +115,7 @@
 	function toggleCollapsed() {
 		collapsed = !collapsed;
 		open = false;
-		storeDisplay();
+		store();
 	}
 
 	// Contextual tabs for an object (shown, and `follow` doesn't say no): the ribbon switches to one when it comes –

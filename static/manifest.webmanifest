@@ -38,6 +38,7 @@
 		{ "name": "Screen Capture", "url": "/screen-capture", "icons": [{ "src": "/screen-capture/favicon.svg", "sizes": "any", "type": "image/svg+xml" }] },
 		{ "name": "PDF Editor", "url": "/pdf-editor", "icons": [{ "src": "/pdf-editor/favicon.svg", "sizes": "any", "type": "image/svg+xml" }] },
 		{ "name": "Fonts", "url": "/fonts", "icons": [{ "src": "/fonts/favicon.svg", "sizes": "any", "type": "image/svg+xml" }] },
-		{ "name": "JWL Files", "url": "/jwl-files", "icons": [{ "src": "/jwl-files/favicon.svg", "sizes": "any", "type": "image/svg+xml" }] }
+		{ "name": "JWL Files", "url": "/jwl-files", "icons": [{ "src": "/jwl-files/favicon.svg", "sizes": "any", "type": "image/svg+xml" }] },
+		{ "name": "Start Page", "url": "/start", "icons": [{ "src": "/start/favicon.svg", "sizes": "any", "type": "image/svg+xml" }] }
 	]
 }

@@ -18,6 +18,8 @@ import { fsTree } from './tree.js';
 import { ICE_PORTS } from './ports.js';
 import { keepForwarded } from './upnp.js';
 import { watchTree } from './watch.js';
+import { startJobs } from './jobs.js';
+import { nodeNet } from './net.js';
 
 // The sync process of one p2p-node instance (the bundle the site serves as `/p2p-node/peer-<commit>.js`). The
 // starter runs it with Node's permission model: it may read and write only its instance folder and the synced
@@ -96,7 +98,12 @@ async function run() {
 		log('Not paired yet: run "pair" first.');
 		process.exit(EXIT_REMOVED);
 	}
-	const unwatch = watchTree(folder, (paths) => void d.localChange(paths));
+	// Jobs of the user's devices (fetching feeds, `jobs.ts`): optional work beside the sync
+	const jobs = startJobs(d, tree, nodeNet, log);
+	const unwatch = watchTree(folder, (paths) => {
+		void d.localChange(paths);
+		jobs.changed(paths);
+	});
 	if (icePorts) keepForwarded(icePorts, (line) => log(line));
 	const clean = async () => {
 		await cleanTrash(tree);
@@ -110,6 +117,7 @@ async function run() {
 		if (stopping) return;
 		stopping = true;
 		unwatch();
+		jobs.stop();
 		// Let a running sync finish (transfers are atomic, so cutting one off after a while is safe too)
 		for (let waited = 0; d.busy && waited < 60_000; waited += 500) await new Promise((r) => setTimeout(r, 500));
 		d.stop();

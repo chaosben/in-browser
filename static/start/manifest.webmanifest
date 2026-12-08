@@ -1,0 +1,34 @@
+{
+	"lang": "en",
+	"id": "/start",
+	"name": "Start Page – in-browser",
+	"short_name": "Start Page",
+	"description": "Your start page: links, news feeds, recently opened documents, a note and the state of your devices.",
+	"start_url": "/start",
+	"scope": "/start",
+	"display": "standalone",
+	"launch_handler": {
+		"client_mode": "focus-existing"
+	},
+	"categories": [
+		"productivity",
+		"news",
+		"utilities"
+	],
+	"background_color": "#1c1f25",
+	"theme_color": "#1c1f25",
+	"icons": [
+		{
+			"src": "/start/favicon.svg",
+			"sizes": "any",
+			"type": "image/svg+xml",
+			"purpose": "any"
+		},
+		{
+			"src": "/start/icon-maskable.svg",
+			"sizes": "any",
+			"type": "image/svg+xml",
+			"purpose": "maskable"
+		}
+	]
+}

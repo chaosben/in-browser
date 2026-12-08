@@ -9,13 +9,13 @@
 	import { stat, supported, watchSettled } from '@in-browser/files/fs.js';
 	import { keepFile } from '@in-browser/files/receive.svelte.js';
 	import { filesErrorText, filesMessages } from '@in-browser/files/i18n/index.svelte.js';
-	import StartPage, { type StartEntry } from '@in-browser/files/StartPage.svelte';
+	import IndexPage, { type IndexEntry } from '@in-browser/files/IndexPage.svelte';
 	import { editorUrl } from '#lib/brand.js';
 	import { formatDateTime, m } from '#lib/i18n/index.js';
 	import NewPdfDialog from '#lib/components/NewPdfDialog.svelte';
 	import { recent } from '#lib/model/recent.js';
 
-	let entries = $state<StartEntry[] | null>(null);
+	let entries = $state<IndexEntry[] | null>(null);
 	let input = $state<HTMLInputElement>();
 	let copying = $state(false);
 	/** "New PDF …" is open */
@@ -24,7 +24,7 @@
 
 	async function refresh() {
 		const found = await Promise.all(
-			recent.list().map(async (path): Promise<StartEntry | null> => {
+			recent.list().map(async (path): Promise<IndexEntry | null> => {
 				try {
 					const entry = await stat(path);
 					if (!entry) {
@@ -69,7 +69,7 @@
 		}
 	}
 
-	function menu(entry: StartEntry): MenuEntry[] {
+	function menu(entry: IndexEntry): MenuEntry[] {
 		return [
 			{ label: filesMessages().start.open, icon: 'icon-[material-symbols-light--folder-open-outline]', href: editorUrl(entry.path), run: () => open(entry.path) },
 			{ separator: true },
@@ -85,7 +85,7 @@
 	}
 </script>
 
-<StartPage
+<IndexPage
 	tagline={m.home.tagline}
 	{available}
 	{entries}
@@ -113,7 +113,7 @@
 		</button>
 		<input bind:this={input} type="file" accept="application/pdf,.pdf" class="hidden" onchange={fromDevice} />
 	{/snippet}
-</StartPage>
+</IndexPage>
 
 {#if creating}
 	<NewPdfDialog folder={recent.lastFolder()} oncreated={(path) => void open(path)} onclose={() => (creating = false)} />

@@ -71,7 +71,7 @@ const help: typeof enHelp = {
 		items: {
 			create: {
 				title: 'Eine neue Playlist',
-				text: '„Neue Playlist …“ auf der Startseite fragt, wo die neue .jwlplaylist-Datei liegen und wie sie heißen soll – die Playlist bekommt den Namen der Datei – und öffnet sie leer: Füge Bilder und Videos hinzu und gib sie dann an JW Library. In einer geöffneten Sicherung legt „Neue Playlist“ (Tab „Playlist“) eine leere Playlist darin an und lässt dich sie gleich benennen.'
+				text: '„Neue Playlist …“ in der Übersicht fragt, wo die neue .jwlplaylist-Datei liegen und wie sie heißen soll – die Playlist bekommt den Namen der Datei – und öffnet sie leer: Füge Bilder und Videos hinzu und gib sie dann an JW Library. In einer geöffneten Sicherung legt „Neue Playlist“ (Tab „Playlist“) eine leere Playlist darin an und lässt dich sie gleich benennen.'
 			},
 			list: {
 				title: 'Playlists in einer Sicherung',

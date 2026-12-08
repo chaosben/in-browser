@@ -45,16 +45,19 @@ describe('keyTips', () => {
 });
 
 describe('the kept display', () => {
-	// The display was each tool's once, and “tabs only” one of its kinds: taken over as the collapsed ribbon
+	// The display was each tool's once (“tabs only” one of its kinds: the collapsed ribbon), then the suite's; collapsed
+	// is each tool's again, taken over once from the suite
 	it.each([
-		[null, null, { collapsed: false }],
-		[null, { mode: 'simplified', tab: 'home' }, { mode: 'simplified', collapsed: false }],
-		[null, { mode: 'tabs', tab: 'home' }, { collapsed: true }],
-		[{ mode: 'minimal', collapsed: true }, { mode: 'classic' }, { mode: 'minimal', collapsed: true }],
-		[{ collapsed: false }, { mode: 'tabs' }, { collapsed: false }],
-		[{ mode: 'unknown' }, null, { collapsed: false }]
-	])('of %j (suite) and %j (tool) is %j', (suite, tool, expected) => {
-		expect(ribbonSettings(suite, tool)).toEqual(expected);
+		[null, null, false, { collapsed: false }],
+		[null, null, true, { collapsed: true }],
+		[null, { mode: 'simplified', tab: 'home' }, false, { mode: 'simplified', collapsed: false }],
+		[null, { mode: 'tabs', tab: 'home' }, false, { collapsed: true }],
+		[{ mode: 'minimal', collapsed: true }, { mode: 'classic' }, false, { mode: 'minimal', collapsed: true }],
+		[{ mode: 'minimal', collapsed: true }, { tab: 'home', collapsed: false }, false, { mode: 'minimal', collapsed: false }],
+		[{ collapsed: false }, { collapsed: true }, false, { collapsed: true }],
+		[{ mode: 'unknown' }, null, false, { collapsed: false }]
+	])('of %j (suite) and %j (tool), collapsed by default %j, is %j', (suite, tool, byDefault, expected) => {
+		expect(ribbonSettings(suite, tool, byDefault)).toEqual(expected);
 	});
 
 	it('follows the device until a display is chosen', () => {

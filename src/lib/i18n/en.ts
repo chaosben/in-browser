@@ -78,6 +78,11 @@ const en = {
 			summary: 'Add your own fonts for every tool, or install free ones',
 			keywords: 'font, fonts, typeface, ttf, otf, install, google fonts, fontsource, typography'
 		},
+		start: {
+			name: brand.tools['start'],
+			summary: 'Your start page with links, searches, news feeds, weather and recent documents',
+			keywords: 'start page, home page, dashboard, new tab, widgets, links, bookmarks, rss, atom, feeds, news, notes, search, weather'
+		},
 		'jwl-files': {
 			name: brand.tools['jwl-files'],
 			summary: 'Merge, tidy up and edit JW Library backups and playlists',
@@ -88,7 +93,7 @@ const en = {
 	error: {
 		notFound: 'This page does not exist.',
 		other: 'Something went wrong.',
-		back: 'Back to the overview'
+		back: 'Back to all tools'
 	},
 
 	/** Help pages of the whole suite (`/help/…`) */

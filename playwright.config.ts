@@ -8,6 +8,10 @@ export default defineConfig({
 	testDir: 'e2e',
 	testMatch: '**/*.e2e.ts',
 	fullyParallel: true,
+	// A laptop runs out of breath with one browser per core (WebRTC tests start several): failures from overload
+	// cost more time than the parallelism saves. One retry marks a slip as “flaky” instead of failing the run.
+	workers: process.env.CI ? undefined : 3,
+	retries: 1,
 	reporter: [['list'], ['html', { open: 'never' }]],
 	use: {
 		baseURL: `http://localhost:${PORT}`,

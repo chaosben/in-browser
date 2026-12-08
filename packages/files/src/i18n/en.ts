@@ -85,7 +85,7 @@ const en = {
 		restoredLabel: 'earlier version'
 	},
 
-	/** Connected folders (access, start pages of the tools) */
+	/** Connected folders (access, index pages of the tools) */
 	document: {
 		saveFailed: (error: string) => `Saving failed: ${error}`,
 		changedTitle: (name: string) => `“${name}” was changed elsewhere`,
@@ -105,7 +105,7 @@ const en = {
 		editCredentials: 'Change sign-in data'
 	},
 
-	/** Start pages of the tools (`StartPage`) */
+	/** Index pages of the tools (`IndexPage`) */
 	start: {
 		recent: 'Recently opened',
 		unsupported: 'This browser has no file system for websites (OPFS). Please use a current browser.',

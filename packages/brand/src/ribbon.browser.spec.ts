@@ -104,13 +104,14 @@ describe('ribbon', () => {
 		expect(collapsed()).toBeGreaterThan(0);
 	});
 
-	it('collapsing hides the commands and keeps the display: a tab opens them over the page', async () => {
+	it('collapsing hides the commands for this tool only and keeps the display: a tab opens them over the page', async () => {
 		await show(1400, { mode: 'simplified' });
 		const toolbar = () => host.querySelector('[role="toolbar"]');
 		host.querySelector<HTMLElement>('[data-ribbon-collapse]')!.click();
 		flushSync();
 		expect(toolbar()).toBeNull();
-		expect(JSON.parse(localStorage.getItem('brand:ribbon')!)).toEqual({ mode: 'simplified', collapsed: true });
+		expect(JSON.parse(localStorage.getItem('brand:ribbon')!)).toEqual({ mode: 'simplified' });
+		expect(JSON.parse(localStorage.getItem('test:ribbon')!)).toMatchObject({ collapsed: true });
 		host.querySelector<HTMLElement>('[data-tab="home"]')!.click();
 		flushSync();
 		expect(toolbar()?.className).toContain('absolute');

@@ -114,7 +114,7 @@ const help = {
 						},
 						when: {
 							title: 'When devices sync',
-							text: 'Two devices sync while both have in-browser open – one tab is enough, the overview or any tool, also in the background. On a phone the page has to be in front. Going from one tool to another, to the overview or to another document keeps the connections of that tab; only loading the page anew (or closing the tab) makes it find your devices again, which takes a few seconds. What a device missed is caught up the next time it meets one of the others – also through a third one: what your laptop got from the p2p-node, your phone gets from the laptop. Each device knows what the others have, also when it learned that through another device: a device that isn’t open shows “up to date” with when and by whom it was last seen (“last seen 2 hours ago by Laptop”), and the footer says “All devices up to date”. The hint “Probably not up to date” shows which device may still lack changes; “This device is not up to date” that another one has changes this device doesn’t have yet.',
+							text: 'Two devices sync while both have in-browser open – one tab is enough, the page with all tools or any tool, also in the background. On a phone the page has to be in front. Going from one tool to another, to the overview or to another document keeps the connections of that tab; only loading the page anew (or closing the tab) makes it find your devices again, which takes a few seconds. What a device missed is caught up the next time it meets one of the others – also through a third one: what your laptop got from the p2p-node, your phone gets from the laptop. Each device knows what the others have, also when it learned that through another device: a device that isn’t open shows “up to date” with when and by whom it was last seen (“last seen 2 hours ago by Laptop”), and the footer says “All devices up to date”. The hint “Probably not up to date” shows which device may still lack changes; “This device is not up to date” that another one has changes this device doesn’t have yet.',
 							tip: 'If your devices are rarely open at the same time, set up a p2p-node on a computer or home server that is always on: it syncs with each device whenever that one is open.'
 						},
 						p2pNode: {
@@ -530,6 +530,24 @@ const help = {
 						}
 					}
 				},
+				jobs: {
+					title: 'Besides the sync: feeds and weather',
+					items: {
+						what: {
+							title: 'What it fetches for you',
+							text: 'Many news feeds can’t be read by a web page: their server doesn’t allow it. The node fetches the feeds of your Start Page for you – at the interval chosen in the feed widget, also while no browser is open – and the entries reach your devices with the sync. It also fetches the weather of your weather widgets from Open-Meteo – the browser can do that itself while the Start Page is open, the node keeps it current when none is. It does nothing else on the web and fetches only what one of your devices asked for; guests of a share can’t ask it.',
+							link: { href: '/help/start#feeds', label: 'Feeds on the Start Page' }
+						},
+						servers: {
+							title: 'Which servers it reaches',
+							text: 'Only the addresses of your feeds and Open-Meteo (for the places of your weather widgets, rounded to about 1 km), only over https, without cookies. It never connects to an address in your home network or on the computer itself, also not when a feed server redirects there. The feed server sees the public IP address of the node’s network.'
+						},
+						older: {
+							title: 'An older node',
+							text: 'A node from before this function keeps syncing and leaves feeds and weather alone (the browser then fetches the weather itself); it gets the function with its next update (within the hour). The Start Page then says “Your p2p-node needs an update to fetch feeds.”'
+						}
+					}
+				},
 				outside: {
 					title: 'Reachable from outside',
 					items: {
@@ -603,7 +621,7 @@ const help = {
 					items: {
 						where: {
 							title: 'The gear at the top right',
-							text: 'Every tool and the overview have a gear at the right end of the top bar. It opens “Settings”: the categories on the left, the settings of the chosen one on the right; on a phone the categories first, then the chosen one as a page of its own (the arrow goes back). Some places open a category directly, e.g. “Change” next to your name in the comments of the PDF Editor.'
+							text: 'Every tool and the page with all tools have a gear at the right end of the top bar. It opens “Settings”: the categories on the left, the settings of the chosen one on the right; on a phone the categories first, then the chosen one as a page of its own (the arrow goes back). Some places open a category directly, e.g. “Change” next to your name in the comments of the PDF Editor.'
 						},
 						saved: {
 							title: 'Saved right away, on all devices',
@@ -643,7 +661,7 @@ const help = {
 					items: {
 						screenshots: {
 							title: 'Folder for screenshots',
-							text: 'Where a tool keeps a new screenshot without asking – today Screen Capture, when you paste a picture on its start page. “Choose …” opens the folder dialog; the folder is created when it is first used. Default: “Screenshots” at the top of My files.',
+							text: 'Where a tool keeps a new screenshot without asking – today Screen Capture, when you paste a picture on its overview. “Choose …” opens the folder dialog; the folder is created when it is first used. Default: “Screenshots” at the top of My files.',
 							tip: 'Keep the default if you rarely look back at screenshots. Choose a folder that syncs to your computer if you want to find them there too.',
 							link: { href: '/help/screen-capture', label: 'Screen Capture' }
 						}
@@ -681,7 +699,7 @@ const help = {
 						},
 						which: {
 							title: 'The whole suite or one tool',
-							text: 'Installed from the overview, you get in-browser with all tools. Each tool can also be installed on its own – then it opens straight into that tool.',
+							text: 'Installed from the page with all tools, you get in-browser with all tools. Each tool can also be installed on its own – then it opens straight into that tool.',
 							tip: 'Install the whole suite: only the app “in-browser” appears in the share menu and under “Open with” of your device. An app of a single tool doesn’t.'
 						}
 					}

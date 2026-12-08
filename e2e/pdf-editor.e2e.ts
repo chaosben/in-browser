@@ -303,7 +303,7 @@ test('opens a PDF from the files and moves through its pages', async ({ page }) 
 		)
 		.toBe(true);
 
-	// The start page lists it
+	// The index page lists it
 	await page.goto('/pdf-editor');
 	await expect(page.getByText('Test.pdf')).toBeVisible();
 

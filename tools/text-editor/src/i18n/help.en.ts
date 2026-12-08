@@ -9,8 +9,8 @@ const help = {
 		title: 'Getting started',
 		items: {
 			startPage: {
-				title: 'Start page',
-				text: 'The Text Editor opens on its start page: “New” starts an empty text, “Open from Files …” picks a file from the browser storage that all in-browser tools share, “Open from computer …” reads a file from your computer. Below, “Recently opened” shows the last ten files as cards with their last change and folder – a click opens one again (files that are gone drop off the list), a middle click or “Open in new tab” of your browser opens it in a new browser tab. Each card’s menu – right click, its ⋯ button, or a long press on touch screens – offers “Open”, “Show in Files” and “Remove from list”; removing only takes it off the list, the file stays. You can also drag a file from your computer onto the page. Files you open in Files with “Open with Text Editor” open here as well.'
+				title: 'Overview',
+				text: 'The Text Editor opens on its overview: “New” starts an empty text, “Open from Files …” picks a file from the browser storage that all in-browser tools share, “Open from computer …” reads a file from your computer. Below, “Recently opened” shows the last ten files as cards with their last change and folder – a click opens one again (files that are gone drop off the list), a middle click or “Open in new tab” of your browser opens it in a new browser tab. Each card’s menu – right click, its ⋯ button, or a long press on touch screens – offers “Open”, “Show in Files” and “Remove from list”; removing only takes it off the list, the file stays. You can also drag a file from your computer onto the page. Files you open in Files with “Open with Text Editor” open here as well.'
 			},
 			onePage: {
 				title: 'One file per page',
@@ -23,7 +23,7 @@ const help = {
 			},
 			ribbon: {
 				title: 'The ribbon',
-				text: 'Below the top bar lies the ribbon: “Undo” and “Redo” on the left, then the tabs “File” (new, open, save, download, close), “Home” (clipboard; “Find”, whose arrow offers “Replace” and “Go to line”; editing lines), “Format” (Markdown formatting) and “View” (layout, word wrap, text size). Tabs set off in color come with the view next to the text: “Table” while a table is shown, “Tree” while a tree is shown; picking a cell or an entry there switches to that tab by itself. Each tab shows its commands in groups with their names below; what can’t be used right now is greyed out, so nothing moves. When the window gets narrower, the groups on the right get smaller first, and at last a whole group becomes one button that opens it. The button at the right end of the tabs chooses how the ribbon is shown – for every in-browser tool on this device. The arrow next to it collapses the ribbon: only the tabs stay, and a click on a tab opens its commands over the text until you pick one; a double click on a tab or Ctrl+F1 do the same, and the arrow brings the ribbon back as it was.',
+				text: 'Below the top bar lies the ribbon: “Undo” and “Redo” on the left, then the tabs “File” (new, open, save, download, close), “Home” (clipboard; “Find”, whose arrow offers “Replace” and “Go to line”; editing lines), “Format” (Markdown formatting) and “View” (layout, word wrap, text size). Tabs set off in color come with the view next to the text: “Table” while a table is shown, “Tree” while a tree is shown; picking a cell or an entry there switches to that tab by itself. Each tab shows its commands in groups with their names below; what can’t be used right now is greyed out, so nothing moves. When the window gets narrower, the groups on the right get smaller first, and at last a whole group becomes one button that opens it. The button at the right end of the tabs chooses how the ribbon is shown – for every in-browser tool on this device. The arrow next to it collapses the ribbon – in this tool only: only the tabs stay, and a click on a tab opens its commands over the text until you pick one; a double click on a tab or Ctrl+F1 do the same, and the arrow brings the ribbon back as it was.',
 				options: {
 					classic: { label: 'Classic (default on a computer)', text: 'Commands in three rows with their names, in groups with a name each. Easiest to find things, takes about 130 pixels of height.' },
 					simplified: { label: 'Simplified', text: 'One compact row of buttons, without group names. Leaves more room for the text.' },
@@ -82,7 +82,7 @@ const help = {
 			},
 			close: {
 				title: 'Closing',
-				text: '“Close” in the tab “File” (Alt+W) goes back to the start page; the file is saved first. Only when that is not possible – the text has no place yet, or saving is paused – you are asked “Discard changes?”; “Discard” throws the changes away, “Cancel” keeps the file open. “New” and “Open” ask the same before they replace such a text. Leaving the page otherwise (closing the browser tab, the browser’s back button) keeps the changes as a draft.'
+				text: '“Close” in the tab “File” (Alt+W) goes back to the overview; the file is saved first. Only when that is not possible – the text has no place yet, or saving is paused – you are asked “Discard changes?”; “Discard” throws the changes away, “Cancel” keeps the file open. “New” and “Open” ask the same before they replace such a text. Leaving the page otherwise (closing the browser tab, the browser’s back button) keeps the changes as a draft.'
 			},
 			conflicts: {
 				title: 'Changed elsewhere',

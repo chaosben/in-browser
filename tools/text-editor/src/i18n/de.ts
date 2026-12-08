@@ -111,7 +111,7 @@ const de: Messages = {
 	editor: {
 		openElsewhere: 'Diese Datei ist schon in einem anderen Tab oder Fenster geöffnet.',
 		loadFailed: (error) => `Die Datei konnte nicht geöffnet werden: ${error}`,
-		back: 'Zur Startseite'
+		back: 'Zur Übersicht'
 	},
 
 	dialogs: {

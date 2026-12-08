@@ -10,7 +10,7 @@ const help: typeof enHelp = {
 			},
 			ribbon: {
 				title: 'Menüband',
-				text: 'Befehle, die gerade nicht wirken können, bleiben an ihrem Platz und sind ausgegraut. Knöpfe mit kleinem Pfeil öffnen eine Auswahl („Frame halten“ seine Länge, „Löschen“ das Löschen mit Lücke, „Formen“ die vier Formen). Das Menü am rechten Ende des Menübands stellt seine Anzeige um – für alle Tools von in-browser auf diesem Gerät –, und der Pfeil daneben klappt das Menüband auf seine Registerkarten zusammen (ein Klick auf eine öffnet dann ihre Befehle über dem Editor; auch ein Doppelklick auf eine Registerkarte oder Strg+F1); Alt oder F10 zeigen zu jeder Registerkarte und jedem Befehl einen Buchstaben.',
+				text: 'Befehle, die gerade nicht wirken können, bleiben an ihrem Platz und sind ausgegraut. Knöpfe mit kleinem Pfeil öffnen eine Auswahl („Frame halten“ seine Länge, „Löschen“ das Löschen mit Lücke, „Formen“ die vier Formen). Das Menü am rechten Ende des Menübands stellt seine Anzeige um – für alle Tools von in-browser auf diesem Gerät –, und der Pfeil daneben klappt das Menüband nur in diesem Tool auf seine Registerkarten zusammen (ein Klick auf eine öffnet dann ihre Befehle über dem Editor; auch ein Doppelklick auf eine Registerkarte oder Strg+F1); Alt oder F10 zeigen zu jeder Registerkarte und jedem Befehl einen Buchstaben.',
 				options: {
 					classic: { label: 'Klassisch (Standard am Rechner)', text: 'Befehle in drei Zeilen mit ihren Namen, in Gruppen mit je einem Namen. Am leichtesten zu finden, braucht etwa 130 Pixel Höhe.' },
 					simplified: { label: 'Vereinfacht', text: 'Eine kompakte Zeile – mehr Platz für Vorschau und Timeline.' },
@@ -37,7 +37,7 @@ const help: typeof enHelp = {
 			},
 			storage: {
 				title: 'Speicherplatz',
-				text: 'Die Startseite zeigt deine Projekte als Karten: Ein Klick öffnet eines; Rechtsklick, gedrückt halten oder die Schaltfläche ⋯ bieten „Öffnen“, „In Dateien zeigen“ und „Löschen“ (auch Entf auf einer fokussierten Karte). Die Fußzeile von Dateien zeigt, wie viel vom Browserspeicher die Tools von in-browser belegen. Den größten Teil machen Aufnahmen und importierte Medien aus; wenn du ein Projekt löschst (auf der Startseite oder in Dateien), landet es im Papierkorb, mit „Rückgängig“ in der Meldung; sein Platz wird frei, wenn der Papierkorb geleert wird.',
+				text: 'Die Übersicht zeigt deine Projekte als Karten: Ein Klick öffnet eines; Rechtsklick, gedrückt halten oder die Schaltfläche ⋯ bieten „Öffnen“, „In Dateien zeigen“ und „Löschen“ (auch Entf auf einer fokussierten Karte). Die Fußzeile von Dateien zeigt, wie viel vom Browserspeicher die Tools von in-browser belegen. Den größten Teil machen Aufnahmen und importierte Medien aus; wenn du ein Projekt löschst (auf der Startseite oder in Dateien), landet es im Papierkorb, mit „Rückgängig“ in der Meldung; sein Platz wird frei, wenn der Papierkorb geleert wird.',
 				link: { href: '/help/storage', label: 'Speicherplatz und der Ordner auf deinem Rechner' }
 			},
 			browser: {
@@ -176,11 +176,11 @@ const help: typeof enHelp = {
 			},
 			newProject: {
 				title: 'Neues Projekt aus Dateien',
-				text: 'Auf der Startseite legen „Vom Rechner importieren“, „Aus Dateien importieren“ oder Dateien, die du auf die Seite ziehst, ein neues Projekt an – nachdem du Ordner und Namen gewählt hast. Videos und Ton werden Clips in der Timeline; Bilder folgen nacheinander nach den Videos, je 3 s, in die Leinwand eingepasst (z. B. für eine Diashow), und liegen zusätzlich in der Medienablage. Das erste Video bestimmt die Leinwandgröße; ohne Video das erste Bild.'
+				text: 'In der Übersicht legen „Vom Rechner importieren“, „Aus Dateien importieren“ oder Dateien, die du auf die Seite ziehst, ein neues Projekt an – nachdem du Ordner und Namen gewählt hast. Videos und Ton werden Clips in der Timeline; Bilder folgen nacheinander nach den Videos, je 3 s, in die Leinwand eingepasst (z. B. für eine Diashow), und liegen zusätzlich in der Medienablage. Das erste Video bestimmt die Leinwandgröße; ohne Video das erste Bild.'
 			},
 			screenshot: {
 				title: 'Screenshot bearbeiten',
-				text: 'Nimm den Screenshot mit deinem Betriebssystem auf, sodass er in der Zwischenablage landet, und drück auf der Startseite Strg + V: Daraus wird sofort ein neues Projekt, ohne Nachfrage – „Screenshot“ mit Datum und Uhrzeit, die Leinwand so groß wie das Bild, ohne Timeline („Ansicht“ → „Timeline“ blendet sie ein). Es kommt in den Ordner aus den Einstellungen („Ordner“ → „Ordner für Screenshots“, Standard „Screenshots“); die Zeile unter den Knöpfen nennt ihn, „Ordner ändern“ öffnet die Einstellung. In einem offenen Projekt legt Strg + V das Bild in die Medienablage und an den Abspielkopf. Zeichne Pfeile, Rahmen, Text, Schritte oder Weichzeichner darauf und gib es mit „Bild kopieren“ oder „Bild speichern“ weiter (Registerkarte „Datei“).',
+				text: 'Nimm den Screenshot mit deinem Betriebssystem auf, sodass er in der Zwischenablage landet, und drück in der Übersicht Strg + V: Daraus wird sofort ein neues Projekt, ohne Nachfrage – „Screenshot“ mit Datum und Uhrzeit, die Leinwand so groß wie das Bild, ohne Timeline („Ansicht“ → „Timeline“ blendet sie ein). Es kommt in den Ordner aus den Einstellungen („Ordner“ → „Ordner für Screenshots“, Standard „Screenshots“); die Zeile unter den Knöpfen nennt ihn, „Ordner ändern“ öffnet die Einstellung. In einem offenen Projekt legt Strg + V das Bild in die Medienablage und an den Abspielkopf. Zeichne Pfeile, Rahmen, Text, Schritte oder Weichzeichner darauf und gib es mit „Bild kopieren“ oder „Bild speichern“ weiter (Registerkarte „Datei“).',
 				options: {
 					windows: { label: 'Windows', text: 'Windows + Umschalt + S, dann einen Bereich, ein Fenster oder den ganzen Bildschirm wählen – das Bild liegt in der Zwischenablage.' },
 					mac: { label: 'macOS', text: 'Cmd + Ctrl + Umschalt + 4 für einen Bereich (die Leertaste wählt dann ein Fenster), Cmd + Ctrl + Umschalt + 3 für den ganzen Bildschirm – mit Ctrl kommt das Bild in die Zwischenablage statt auf den Schreibtisch.' },
@@ -763,7 +763,7 @@ const help: typeof enHelp = {
 			crop: { title: 'Zuschneiden beenden', text: 'Der Clip oder das Bild bleibt ausgewählt', keys: [['Esc'], ['Enter']] },
 			link: { title: 'Verknüpfen / lösen', text: 'Ausgewählte Elemente', keys: [['Strg', 'G'], ['Strg', 'Umschalt', 'G']] },
 			track: { title: 'Spur', text: 'Nach vorne / hinten; mit Umschalt ganz nach vorne / hinten', keys: [['Strg', '↑'], ['Strg', '↓']] },
-			clipboard: { title: 'Kopieren / Ausschneiden / Einfügen', text: 'Ausgewählte Elemente; eingefügt am Abspielkopf – auch ein Bild aus der Zwischenablage, auf der Startseite als neues Projekt', keys: [['Strg', 'C'], ['Strg', 'X'], ['Strg', 'V']] },
+			clipboard: { title: 'Kopieren / Ausschneiden / Einfügen', text: 'Ausgewählte Elemente; eingefügt am Abspielkopf – auch ein Bild aus der Zwischenablage, in der Übersicht als neues Projekt', keys: [['Strg', 'C'], ['Strg', 'X'], ['Strg', 'V']] },
 			picture: { title: 'Bild kopieren / speichern', text: 'Das Bild am Abspielkopf als PNG', keys: [['Strg', 'Alt', 'C'], ['Strg', 'Alt', 'S']] },
 			format: { title: 'Fett / kursiv / unterstrichen', text: 'Ausgewählter Text oder ausgewählte Sprechblase; beim Tippen darin: die markierten Wörter', keys: [['Strg', 'B'], ['Strg', 'I'], ['Strg', 'U']] },
 			nudge: { title: 'Pixelweise verschieben', text: 'In der Vorschau: 1 px, mit Umschalt 10 px', keys: [['←'], ['↑'], ['→'], ['↓']] },

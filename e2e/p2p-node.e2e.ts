@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { spawn, type ChildProcess } from 'node:child_process';
+import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:https';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { sandboxArgs } from '../packages/p2p-node/src/sandbox.js';
@@ -10,7 +11,8 @@ import { fakeRelay } from './relay.js';
 
 // The p2p-node (the built sync process, run in its sandbox like the starter does) keeps the files while the
 // browsers are closed: the laptop adds a folder and goes offline, the phone gets it later from the node – together
-// with a file written into the node's folder by hand.
+// with a file written into the node's folder by hand. It also fetches a feed the browser may not read (jobs): through
+// the job file, and at once when asked on the live channel.
 
 const bundleDir = join(import.meta.dirname, '..', 'build', 'p2p-node');
 
@@ -23,13 +25,24 @@ test('a p2p-node passes changes on while the other devices are offline', async (
 	await mkdir(sync);
 	await mkdir(folder);
 
+	// A feed on this computer whose server keeps web pages out (no CORS header, a certificate only the node is told to
+	// accept): only the node can fetch it
+	execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-subj', '/CN=localhost', '-days', '1', '-keyout', join(dir, 'key.pem'), '-out', join(dir, 'cert.pem')], { stdio: 'ignore' });
+	let feedTitle = 'First news';
+	const feedServer = createServer({ key: await readFile(join(dir, 'key.pem')), cert: await readFile(join(dir, 'cert.pem')) }, (_req, res) => {
+		res.writeHead(200, { 'content-type': 'application/rss+xml' });
+		res.end(`<rss version="2.0"><channel><title>Local news</title><item><title>${feedTitle}</title><link>https://example.org/${encodeURIComponent(feedTitle)}</link></item></channel></rss>`);
+	});
+	await new Promise<void>((resolve) => feedServer.listen(0, 'localhost', resolve));
+	const feedUrl = `https://localhost:${(feedServer.address() as { port: number }).port}/feed.xml`;
+
 	const relay = fakeRelay();
 	const relayUrl = await relay.listen();
 	const children: ChildProcess[] = [];
 	const output: string[] = [];
 	const node = (...args: string[]) => {
 		const child = spawn(process.execPath, [...sandboxArgs(bundle, sync, folder), bundle, args[0], sync, folder, ...args.slice(1)], {
-			env: { ...process.env, IN_BROWSER_RELAYS: relayUrl, IN_BROWSER_ICE_PORTS: 'off' }
+			env: { ...process.env, IN_BROWSER_RELAYS: relayUrl, IN_BROWSER_ICE_PORTS: 'off', IN_BROWSER_JOBS_LOCAL: 'on', NODE_TLS_REJECT_UNAUTHORIZED: '0' }
 		});
 		child.stdout.on('data', (chunk) => output.push(String(chunk)));
 		child.stderr.on('data', (chunk) => output.push(String(chunk)));
@@ -75,6 +88,23 @@ test('a p2p-node passes changes on while the other devices are offline', async (
 
 		// The phone goes offline; the laptop adds a folder, the node takes it, then the laptop goes offline too
 		await b.close();
+		// A feeds widget: the browser can't read the feed, the node fetches it through the job file
+		await a.goto('/start');
+		await a.getByRole('button', { name: 'Feeds' }).click();
+		await a.getByRole('textbox', { name: 'Address of a feed' }).fill(feedUrl);
+		await a.getByRole('button', { name: 'Add', exact: true }).click();
+		await expect(a.getByText(/Only a p2p-node can fetch this feed|Your p2p-node fetches it/).first()).toBeVisible({ timeout: 30_000 });
+		await a.getByRole('button', { name: 'Done' }).click();
+		await expect(a.getByRole('link', { name: /First news/ })).toBeVisible({ timeout: 60_000 });
+		// …and at once when asked: “Refresh” asks the node on the live channel
+		feedTitle = 'Second news';
+		await a.getByTestId('ribbon').getByRole('tab', { name: 'Start', exact: true }).click();
+		await a.locator('[data-command="refresh"]:visible').click();
+		await expect(a.getByRole('link', { name: /Second news/ })).toBeVisible({ timeout: 20_000 });
+		// The browser's own tries failed, as they should (the server keeps web pages out)
+		problems[0].splice(0, problems[0].length, ...problems[0].filter((p) => !p.includes('localhost:') && !p.includes('Failed to load resource')));
+		await a.goto('/files');
+
 		await a.locator('[data-tab="home"]').click();
 		await a.locator('[data-command="newFolder"]:visible').click();
 		const input = a.getByRole('textbox', { name: /name/i });
@@ -101,6 +131,7 @@ test('a p2p-node passes changes on while the other devices are offline', async (
 	} finally {
 		for (const child of children) child.kill();
 		relay.close();
+		feedServer.close();
 		await contextA.close();
 		await contextB.close();
 		await rm(dir, { recursive: true, force: true });

@@ -13,13 +13,14 @@ const en = {
 		'screen-capture': 'Screen Capture',
 		'pdf-editor': 'PDF Editor',
 		fonts: 'Fonts',
-		'jwl-files': 'JWL Files'
+		'jwl-files': 'JWL Files',
+		start: 'Start Page'
 	},
 
 	brand: {
-		home: `${BRAND.suite} overview`,
+		home: `All tools from ${BRAND.suite}`,
 		allTools: `All tools from ${BRAND.suite}`,
-		toolHome: (tool: string) => `${tool} home`
+		toolHome: (tool: string) => `${tool}: overview`
 	},
 
 	save: {

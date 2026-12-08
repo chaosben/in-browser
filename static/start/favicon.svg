@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+	<title>Start Page</title>
+	<!-- Generated from packages/brand/src/tool-icons.ts by `npm run icons` -->
+	<rect width="24" height="24" rx="5.5" fill="#2563eb"/>
+	<g transform="translate(3 3) scale(.75)"><path fill="#fff" d="M5 21q-.825 0-1.412-.587T3 19V5q0-.825.588-1.412T5 3h14q.825 0 1.413.588T21 5v14q0 .825-.587 1.413T19 21zm0-2h6V5H5zm8 0h6v-7h-6zm0-9h6V5h-6z"/></g>
+</svg>

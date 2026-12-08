@@ -248,6 +248,8 @@ test('two devices pair, sync and can be removed; a guest gets a shared folder un
 	// A reload keeps the share (same tab, same guest)
 	await c.reload();
 	await expect(c.getByRole('option', { name: 'plan.txt' })).toBeVisible({ timeout: 30_000 });
+	// The list shows the guest's own copy at once; writing needs the connection back (slow on a busy machine)
+	await expect(dialog.getByText('Guest connected.')).toBeVisible({ timeout: 30_000 });
 
 	// C writes into it: lands on A
 	await c.getByRole('main').click({ button: 'right', position: { x: 600, y: 400 } });
