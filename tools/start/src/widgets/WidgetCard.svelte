@@ -35,7 +35,7 @@
 <div
 	data-widget={id}
 	role="listitem"
-	class={['relative min-w-0', active && 'z-10']}
+	class={['relative min-w-0 pb-4', active && 'z-10']}
 	style:grid-column={x === null ? null : `${x + 1} / span ${w}`}
 	style:grid-row={y === null ? `span ${h}` : `${y + 1} / span ${h}`}
 >

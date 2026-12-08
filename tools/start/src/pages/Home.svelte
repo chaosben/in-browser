@@ -420,7 +420,7 @@
 		const start = { x: e.clientX, y: e.clientY, scroll: scroller.scrollTop };
 		const columns = current.columns;
 		const pitchX = (grid.clientWidth - GAP_PX * (columns - 1)) / columns + GAP_PX;
-		const pitchY = ROW_PX + GAP_PX;
+		const pitchY = ROW_PX;
 		let moved = false;
 		let last = { columns: 0, rows: 0 };
 		const move = (ev: PointerEvent) => {
@@ -476,7 +476,7 @@
 		content.style.minHeight = '0';
 		const px = head.offsetHeight + content.offsetHeight + 12 + 2;
 		content.style.minHeight = '';
-		const h = Math.min(MAX_ROWS, Math.max(MIN_ROWS, Math.ceil((px + GAP_PX) / (ROW_PX + GAP_PX))));
+		const h = Math.min(MAX_ROWS, Math.max(MIN_ROWS, Math.ceil((px + GAP_PX) / ROW_PX)));
 		run(() => board.resize(id, { h }))();
 	}
 
@@ -541,7 +541,7 @@
 			<p class="opacity-80">{m.pages.empty}</p>
 		{:else}
 			<div
-				class="grid gap-4"
+				class="grid gap-x-4"
 				style:grid-template-columns={stacked ? '1fr' : `repeat(${current.columns}, minmax(0, 1fr))`}
 				style:grid-auto-rows="{ROW_PX}px"
 				role="list"

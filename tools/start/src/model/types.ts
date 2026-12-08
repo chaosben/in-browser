@@ -53,11 +53,12 @@ export const MAX_COLUMNS = 6;
 export const DEFAULT_COLUMNS = 3;
 export const PAGE_NAME_MAX = 60;
 
-/** Heights in rows of the grid: the bounds, and the steps the menu offers */
-export const MIN_ROWS = 2;
-export const MAX_ROWS = 24;
-export const DEFAULT_ROWS = 6;
-export const HEIGHT_STEPS = { s: 4, m: 6, l: 9, xl: 12 } as const;
+/** Heights in rows of the grid (a row is 8 px, the gap below a widget included): the bounds, and the steps the menu
+ *  offers */
+export const MIN_ROWS = 14;
+export const MAX_ROWS = 168;
+export const DEFAULT_ROWS = 42;
+export const HEIGHT_STEPS = { s: 28, m: 42, l: 63, xl: 84 } as const;
 
 /** A widget's place in the grid: its first column and row (from 0), its width in columns and height in rows */
 export interface Item {
@@ -91,7 +92,7 @@ export const FIRST_PAGE = 'main';
 const emptyPage = (id = FIRST_PAGE): Page => ({ id, name: '', columns: DEFAULT_COLUMNS, items: [] });
 
 /** Heights of the first form, in rows */
-const OLD_HEIGHTS: Record<string, number> = { auto: DEFAULT_ROWS, s: 4, m: 6, l: 9 };
+const OLD_HEIGHTS: Record<string, number> = { auto: DEFAULT_ROWS, s: 28, m: 42, l: 63 };
 
 /** A place left open (`NaN`) is given by healing */
 function parseItem(raw: unknown): Item | null {

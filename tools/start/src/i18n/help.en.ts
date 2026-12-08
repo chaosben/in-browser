@@ -37,7 +37,7 @@ const help = {
 			},
 			size: {
 				title: 'Width and height',
-				text: 'With a mouse, drag the corner at the bottom right: width in columns and height in rows change as you drag, and what is in the way moves down. A widget whose content doesn’t fit scrolls inside. In the tab “Widget” or the menu: “Width” (1 column up to all of them) and “Height”.',
+				text: 'With a mouse, drag the corner at the bottom right: the width changes by columns and the height in fine steps of 8 pixels as you drag, and what is in the way moves down. A widget whose content doesn’t fit scrolls inside. In the tab “Widget” or the menu: “Width” (1 column up to all of them) and “Height”.',
 				options: {
 					fit: { label: '“Fit to content”', text: 'Measures what the widget shows now and makes it just as high. Content that grows later (new feed entries) scrolls.' },
 					steps: { label: '“Small”, “Medium”, “Large”, “Extra large”', text: 'Fixed heights, the same on every device – for widgets beside each other that should end at the same line.' }
@@ -65,7 +65,7 @@ const help = {
 		items: {
 			views: {
 				title: 'How a widget shows its content',
-				text: '“View” (tab “Widget”, the menu, or the settings) offers what fits the widget: links as rows, in columns or as tiles; tools as tiles or rows; feeds with text, as titles only (each with its time today, else its day), with pictures or as tiles; recently opened documents and a folder as a list or tiles; the state of the suite and the weather detailed or compact; a search with one field or one field per search. Every widget keeps its own view, on all your devices.'
+				text: '“View” (tab “Widget”, the menu, or the settings) offers what fits the widget: links as rows, in columns or as tiles; tools as tiles or rows; feeds with text, as titles only (each with its time today, else its day), with pictures or as tiles; recently opened documents and a folder as a list or tiles; the state of the suite and the weather detailed or compact; a search with one field, one field per search, or the fields side by side. Every widget keeps its own view, on all your devices.'
 			},
 			density: {
 				title: 'Density',
@@ -92,7 +92,7 @@ const help = {
 			},
 			search: {
 				title: 'Search',
-				text: 'Type a term and press Enter: the results open in a new tab. With one field, the buttons below it choose the search – a click with a term typed searches with it at once. Nothing leaves the browser before you press Enter (no suggestions while typing). In the settings, “Add a ready search” offers Google, DuckDuckGo, Bing, Ecosia, Wikipedia (in your browser’s language), YouTube, OpenStreetMap and GitHub; “Add own search” takes any site with a search.',
+				text: 'Type a term and press Enter: the results open in a new tab, and the field is emptied for the next one. With one field, the buttons below it choose the search – a click with a term typed searches with it at once. Nothing leaves the browser before you press Enter (no suggestions while typing). “Fields side by side” puts as many fields in a row as the widget’s width holds and wraps the rest – handy for a few searches in a wide widget; for many searches in a narrow one, “One field” takes the least room. In the settings, “Add a ready search” offers Google, DuckDuckGo, Bing, Ecosia, Wikipedia (in your browser’s language), YouTube, OpenStreetMap and GitHub; “Add own search” takes any site with a search.',
 				tip: 'For your own search, search for “test” on the site, copy the address of the results and put %s where “test” stands – for example https://example.org/search?q=%s. Only addresses starting with https:// or http:// work.'
 			},
 			weather: {

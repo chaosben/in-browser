@@ -34,7 +34,7 @@ const help: typeof enHelp = {
 			},
 			size: {
 				title: 'Breite und Höhe',
-				text: 'Mit der Maus ziehst du an der Ecke unten rechts: Breite in Spalten und Höhe in Zeilen ändern sich beim Ziehen, und was im Weg ist, rückt nach unten. Passt der Inhalt nicht hinein, scrollt er im Widget. Im Tab „Widget“ oder im Menü: „Breite“ (1 Spalte bis alle) und „Höhe“.',
+				text: 'Mit der Maus ziehst du an der Ecke unten rechts: Die Breite ändert sich beim Ziehen um ganze Spalten, die Höhe in feinen Schritten von 8 Pixeln, und was im Weg ist, rückt nach unten. Passt der Inhalt nicht hinein, scrollt er im Widget. Im Tab „Widget“ oder im Menü: „Breite“ (1 Spalte bis alle) und „Höhe“.',
 				options: {
 					fit: { label: '„An Inhalt anpassen“', text: 'Misst, was das Widget gerade zeigt, und macht es genau so hoch. Inhalt, der später wächst (neue Feed-Einträge), scrollt.' },
 					steps: { label: '„Klein“, „Mittel“, „Groß“, „Sehr groß“', text: 'Feste Höhen, auf jedem Gerät gleich – für Widgets nebeneinander, die auf einer Linie enden sollen.' }
@@ -62,7 +62,7 @@ const help: typeof enHelp = {
 		items: {
 			views: {
 				title: 'Wie ein Widget seinen Inhalt zeigt',
-				text: '„Ansicht“ (Tab „Widget“, das Menü oder die Einstellungen) bietet an, was zum Widget passt: Links als Zeilen, in Spalten oder als Kacheln; Tools als Kacheln oder Zeilen; Feeds mit Text, nur als Titel (jeweils mit Uhrzeit von heute, sonst dem Tag), mit Bildern oder als Kacheln; zuletzt geöffnete Dokumente und einen Ordner als Liste oder Kacheln; den Zustand der Suite und das Wetter ausführlich oder kompakt; eine Suche mit einem Feld oder einem Feld je Suche. Jedes Widget behält seine eigene Ansicht, auf allen deinen Geräten.'
+				text: '„Ansicht“ (Tab „Widget“, das Menü oder die Einstellungen) bietet an, was zum Widget passt: Links als Zeilen, in Spalten oder als Kacheln; Tools als Kacheln oder Zeilen; Feeds mit Text, nur als Titel (jeweils mit Uhrzeit von heute, sonst dem Tag), mit Bildern oder als Kacheln; zuletzt geöffnete Dokumente und einen Ordner als Liste oder Kacheln; den Zustand der Suite und das Wetter ausführlich oder kompakt; eine Suche mit einem Feld, einem Feld je Suche oder den Feldern nebeneinander. Jedes Widget behält seine eigene Ansicht, auf allen deinen Geräten.'
 			},
 			density: {
 				title: 'Dichte',
@@ -89,7 +89,7 @@ const help: typeof enHelp = {
 			},
 			search: {
 				title: 'Suche',
-				text: 'Tippe einen Begriff und drücke Enter: Die Ergebnisse öffnen sich in einem neuen Tab. Mit einem Feld wählen die Knöpfe darunter die Suche – ein Klick mit getipptem Begriff sucht sofort damit. Bevor du Enter drückst, verlässt nichts den Browser (keine Vorschläge beim Tippen). In den Einstellungen bietet „Fertige Suche hinzufügen“ Google, DuckDuckGo, Bing, Ecosia, Wikipedia (in der Sprache deines Browsers), YouTube, OpenStreetMap und GitHub; „Eigene Suche hinzufügen“ nimmt jede Seite mit einer Suche.',
+				text: 'Tippe einen Begriff und drücke Enter: Die Ergebnisse öffnen sich in einem neuen Tab, und das Feld wird für den nächsten geleert. Mit einem Feld wählen die Knöpfe darunter die Suche – ein Klick mit getipptem Begriff sucht sofort damit. Bevor du Enter drückst, verlässt nichts den Browser (keine Vorschläge beim Tippen). „Felder nebeneinander“ legt so viele Felder in eine Reihe, wie das Widget breit ist, und bricht den Rest um – praktisch für wenige Suchen in einem breiten Widget; für viele Suchen in einem schmalen braucht „Ein Feld“ am wenigsten Platz. In den Einstellungen bietet „Fertige Suche hinzufügen“ Google, DuckDuckGo, Bing, Ecosia, Wikipedia (in der Sprache deines Browsers), YouTube, OpenStreetMap und GitHub; „Eigene Suche hinzufügen“ nimmt jede Seite mit einer Suche.',
 				tip: 'Für eine eigene Suche: Suche auf der Seite nach „test“, kopiere die Adresse der Ergebnisse und setze %s an die Stelle von „test“ – zum Beispiel https://example.org/search?q=%s. Nur Adressen mit https:// oder http:// am Anfang gehen.'
 			},
 			weather: {

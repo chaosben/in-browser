@@ -34,15 +34,15 @@ export interface WidgetKind {
 }
 
 export const WIDGET_KINDS: readonly WidgetKind[] = [
-	{ type: 'links', icon: 'icon-[material-symbols-light--link]', defaults: () => ({ links: [] }), component: LinksWidget, setUp: true, views: ['rows', 'columns', 'tiles'], rows: 4 },
-	{ type: 'tools', icon: 'icon-[material-symbols-light--apps]', defaults: () => ({ tools: firstTools() }), component: ToolsWidget, setUp: true, views: ['tiles', 'rows'], rows: 3 },
-	{ type: 'search', icon: 'icon-[material-symbols-light--travel-explore]', defaults: () => ({ searches: [{ id: 'a', preset: 'duckduckgo' }, { id: 'b', preset: 'wikipedia' }] }), component: SearchWidget, setUp: true, views: ['one', 'each'], rows: 3 },
-	{ type: 'weather', icon: 'icon-[material-symbols-light--partly-cloudy-day]', defaults: () => ({ every: 60 }), component: WeatherWidget, setUp: true, views: ['detailed', 'compact'], rows: 9 },
-	{ type: 'feed', icon: 'icon-[material-symbols-light--rss-feed]', defaults: () => ({ feeds: [], count: DEFAULT_COUNT, every: DEFAULT_EVERY }), component: FeedWidget, setUp: true, views: ['text', 'titles', 'images', 'tiles'], rows: 9 },
-	{ type: 'recent', icon: 'icon-[material-symbols-light--history]', defaults: () => ({ count: 10 }), component: RecentWidget, setUp: false, views: ['list', 'tiles'], rows: 6 },
-	{ type: 'folder', icon: 'icon-[material-symbols-light--folder-outline]', defaults: () => ({ path: '/' }), component: FolderWidget, setUp: true, views: ['list', 'tiles'], rows: 7 },
-	{ type: 'note', icon: 'icon-[material-symbols-light--sticky-note-2-outline]', defaults: () => ({ text: '' }), component: NoteWidget, setUp: false, views: [], rows: 4 },
-	{ type: 'status', icon: 'icon-[material-symbols-light--monitor-heart-outline]', defaults: () => ({}), component: StatusWidget, setUp: false, views: ['detailed', 'compact'], rows: 5 }
+	{ type: 'links', icon: 'icon-[material-symbols-light--link]', defaults: () => ({ links: [] }), component: LinksWidget, setUp: true, views: ['rows', 'columns', 'tiles'], rows: 28 },
+	{ type: 'tools', icon: 'icon-[material-symbols-light--apps]', defaults: () => ({ tools: firstTools() }), component: ToolsWidget, setUp: true, views: ['tiles', 'rows'], rows: 21 },
+	{ type: 'search', icon: 'icon-[material-symbols-light--travel-explore]', defaults: () => ({ searches: [{ id: 'a', preset: 'duckduckgo' }, { id: 'b', preset: 'wikipedia' }] }), component: SearchWidget, setUp: true, views: ['one', 'each', 'side'], rows: 21 },
+	{ type: 'weather', icon: 'icon-[material-symbols-light--partly-cloudy-day]', defaults: () => ({ every: 60 }), component: WeatherWidget, setUp: true, views: ['detailed', 'compact'], rows: 63 },
+	{ type: 'feed', icon: 'icon-[material-symbols-light--rss-feed]', defaults: () => ({ feeds: [], count: DEFAULT_COUNT, every: DEFAULT_EVERY }), component: FeedWidget, setUp: true, views: ['text', 'titles', 'images', 'tiles'], rows: 63 },
+	{ type: 'recent', icon: 'icon-[material-symbols-light--history]', defaults: () => ({ count: 10 }), component: RecentWidget, setUp: false, views: ['list', 'tiles'], rows: 42 },
+	{ type: 'folder', icon: 'icon-[material-symbols-light--folder-outline]', defaults: () => ({ path: '/' }), component: FolderWidget, setUp: true, views: ['list', 'tiles'], rows: 49 },
+	{ type: 'note', icon: 'icon-[material-symbols-light--sticky-note-2-outline]', defaults: () => ({ text: '' }), component: NoteWidget, setUp: false, views: [], rows: 28 },
+	{ type: 'status', icon: 'icon-[material-symbols-light--monitor-heart-outline]', defaults: () => ({}), component: StatusWidget, setUp: false, views: ['detailed', 'compact'], rows: 35 }
 ];
 
 export const widgetKind = (type: string) => WIDGET_KINDS.find((k) => k.type === type);
@@ -59,8 +59,9 @@ export function viewOf(widget: Widget): string {
 	return views.find((v) => v === widget.config.view) ?? views[0] ?? '';
 }
 
-/** The grid: height of a row and the gap between rows and columns (px) */
-export const ROW_PX = 40;
+/** The grid: height of a row – fine, so a widget fitted to its content leaves little room below it – and the gap
+ *  between widgets (px). A widget of `h` rows is `h × ROW_PX − GAP_PX` high: its last 16 px are the gap below it. */
+export const ROW_PX = 8;
 export const GAP_PX = 16;
 
 /** Row spacing per density (Tailwind classes, written out in full) */

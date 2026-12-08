@@ -73,7 +73,7 @@ const en = {
 		recent: { list: 'List (default)', tiles: 'Tiles' },
 		folder: { list: 'List (default)', tiles: 'Tiles' },
 		status: { detailed: 'Detailed (default)', compact: 'Compact' },
-		search: { one: 'One field (default)', each: 'One field per search' },
+		search: { one: 'One field (default)', each: 'One field per search', side: 'Fields side by side' },
 		tools: { tiles: 'Tiles (default)', rows: 'Rows' },
 		weather: { detailed: 'Detailed (default)', compact: 'Compact' }
 	} as { label: string } & Record<string, Record<string, string> | string>,

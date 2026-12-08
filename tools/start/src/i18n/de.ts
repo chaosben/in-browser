@@ -73,7 +73,7 @@ const de: Messages = {
 		recent: { list: 'Liste (Standard)', tiles: 'Kacheln' },
 		folder: { list: 'Liste (Standard)', tiles: 'Kacheln' },
 		status: { detailed: 'Ausführlich (Standard)', compact: 'Kompakt' },
-		search: { one: 'Ein Feld (Standard)', each: 'Ein Feld je Suche' },
+		search: { one: 'Ein Feld (Standard)', each: 'Ein Feld je Suche', side: 'Felder nebeneinander' },
 		tools: { tiles: 'Kacheln (Standard)', rows: 'Zeilen' },
 		weather: { detailed: 'Ausführlich (Standard)', compact: 'Kompakt' }
 	},
