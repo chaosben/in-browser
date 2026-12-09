@@ -11,9 +11,9 @@
 	import { readState } from '#lib/model/read.svelte.js';
 	import { formatDateTime, formatShort, formatWhen } from '#lib/format.js';
 	import { m } from '#lib/i18n/index.js';
-	import { densityOf, ROW_GAP, ROW_PAD, viewOf, type WidgetProps } from './index.js';
+	import { ROW_GAP, ROW_PAD, viewOf, type WidgetProps } from './index.js';
 
-	let { widget }: WidgetProps = $props();
+	let { widget, density }: WidgetProps = $props();
 
 	const urls = $derived(feedUrls(widget));
 	/** Per feed the shortest time of all widgets showing it */
@@ -88,7 +88,6 @@
 	const open = (key: string, id: string) => readState.markRead(key, [id]);
 
 	const view = $derived(viewOf(widget));
-	const density = $derived(densityOf(widget));
 	/** Pictures that didn't load: their place goes, the text stays */
 	const broken = new SvelteSet<string>();
 	type Entry = (typeof entries)[number];

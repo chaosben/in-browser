@@ -7,13 +7,12 @@
 	import { filesMessages } from '@in-browser/files/i18n/index.svelte.js';
 	import { displayPath } from '@in-browser/files/sources/registry.js';
 	import { m } from '#lib/i18n/index.js';
-	import { densityOf, ROW_PAD, viewOf, type WidgetProps } from './index.js';
+	import { ROW_PAD, viewOf, type WidgetProps } from './index.js';
 
-	let { widget }: WidgetProps = $props();
+	let { widget, density }: WidgetProps = $props();
 	const path = $derived(typeof widget.config.path === 'string' && widget.config.path.startsWith('/') ? widget.config.path : '/');
 	const SHOWN = 12;
 	const tiles = $derived(viewOf(widget) === 'tiles');
-	const density = $derived(densityOf(widget));
 
 	let entries = $state.raw<Entry[] | null>(null);
 	let missing = $state(false);

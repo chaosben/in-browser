@@ -17,11 +17,15 @@
 	import { jobs } from '@in-browser/jobs/client.svelte.js';
 	import type { Feed } from '@in-browser/jobs/feed/parse.js';
 	import { board, LayoutLocked } from '#lib/model/board.svelte.js';
+	import { newNoteFile } from '#lib/model/notes.js';
+	import { formatsOf, filesUrl, openUrl } from '@in-browser/files/formats.js';
+	import { basename } from '@in-browser/files/path.js';
+	import { toolName } from '@in-browser/brand/i18n/index.svelte.js';
 	import { feedKey, feedUrls, refreshFeeds } from '#lib/model/feeds.js';
 	import { dropUnused, placeOf, refreshWeather } from '#lib/model/weather.js';
 	import { readState } from '#lib/model/read.svelte.js';
-	import { HEIGHT_STEPS, MAX_COLUMNS, MAX_ROWS, MIN_ROWS, type Page } from '#lib/model/types.js';
-	import { DENSITIES, densityOf, GAP_PX, ROW_PX, viewOf, WIDGET_KINDS, widgetKind } from '#lib/widgets/index.js';
+	import { DENSITIES, GRID, HEIGHT_STEPS, MAX_ROWS, MIN_ROWS, WIDTH_STEPS, type Page } from '#lib/model/types.js';
+	import { CARD, GAP_PX, ROW_PX, viewOf, WIDGET_KINDS, widgetKind } from '#lib/widgets/index.js';
 	import WidgetCard from '#lib/widgets/WidgetCard.svelte';
 	import WidgetDialog from '#lib/widgets/WidgetDialog.svelte';
 	import PageDialog from './PageDialog.svelte';
@@ -43,7 +47,12 @@
 	let main = $state<HTMLElement | null>(null);
 
 	// --- The page shown ---
-	const current = $derived(board.page(page.url.searchParams.get('page')));
+	/** The page this device shows first (per device, also when the browser profile is shared with others), `null`:
+	 *  the first one; a page that went counts as none */
+	const OPEN_PAGE = 'start:open-page';
+	let openPage = $state(localStorage.getItem(OPEN_PAGE));
+	const home = $derived(board.layout.pages.find((p) => p.id === openPage)?.id ?? board.layout.pages[0]?.id);
+	const current = $derived(board.page(page.url.searchParams.get('page') ?? home));
 	const pageIndex = $derived(board.layout.pages.findIndex((p) => p.id === current.id));
 	/** The widgets with their places – while a gesture runs those it would give, in the order shown before (moving
 	 * the elements would end the pointer's capture) */
@@ -53,10 +62,19 @@
 	});
 	const nameOf = (p: Page) => p.name || m.pages.untitled(board.layout.pages.indexOf(p) + 1);
 
+	/** The page shown becomes the one this device opens with – or, chosen again, the first one does */
+	function toggleOpenPage() {
+		const id = current.id;
+		openPage = openPage === id ? null : id;
+		if (openPage) localStorage.setItem(OPEN_PAGE, openPage);
+		else localStorage.removeItem(OPEN_PAGE);
+		showPage(id);
+	}
+
 	function showPage(id: string) {
 		board.selected = null;
 		const url = new URL(page.url.href);
-		if (id === board.layout.pages[0]?.id) url.searchParams.delete('page');
+		if (id === home) url.searchParams.delete('page');
 		else url.searchParams.set('page', id);
 		navigate(url.pathname + url.search, { replace: true });
 	}
@@ -85,7 +103,9 @@
 		const kind = widgetKind(type);
 		if (!kind) return;
 		try {
-			const id = await board.add(type, '', kind.defaults(), current.id, kind.rows);
+			// A note's file is there before its widget: no device ever sees the widget without one
+			const config = type === 'note' ? { path: await newNoteFile() } : kind.defaults();
+			const id = await board.add(type, '', config, current.id, kind.rows);
 			board.selected = id;
 			if (kind.setUp) editing = id;
 		} catch (e) {
@@ -173,14 +193,12 @@
 		const labels = (m.views[w.type] ?? {}) as Record<string, string>;
 		return [
 			{ heading: m.views.label },
-			...views.map((v) => ({ label: labels[v] ?? v, checked: viewOf(w) === v, run: run(() => board.update(id, { config: { view: v } })) })),
-			{ heading: m.density.label },
-			...DENSITIES.map((d) => ({ label: m.density[d], checked: densityOf(w) === d, run: run(() => board.update(id, { config: { density: d } })) }))
+			...views.map((v) => ({ label: labels[v] ?? v, checked: viewOf(w) === v, run: run(() => board.update(id, { config: { view: v } })) }))
 		];
 	};
 	const widthMenu = (): MenuEntry[] => {
 		const id = board.selected;
-		return Array.from({ length: current.columns }, (_, i) => ({ label: m.commands.widthOption(i + 1), checked: selectedItem?.w === i + 1, run: run(() => board.resize(id!, { w: i + 1 })) }));
+		return Object.entries(WIDTH_STEPS).map(([key, w]) => ({ label: m.commands.widths[key as keyof typeof WIDTH_STEPS], checked: selectedItem?.w === w, run: run(() => board.resize(id!, { w })) }));
 	};
 	const heightMenu = (): MenuEntry[] => {
 		const id = board.selected;
@@ -235,12 +253,13 @@
 			enabled: () => pageIndex < board.layout.pages.length - 1,
 			run: () => showPage(board.layout.pages[pageIndex + 1].id)
 		},
-		columns: {
-			id: 'columns',
-			label: m.commands.columns,
-			icon: 'icon-[material-symbols-light--view-column-outline]',
+		density: {
+			id: 'density',
+			label: m.commands.density,
+			tip: m.commands.densityTip,
+			icon: 'icon-[material-symbols-light--density-medium]',
 			enabled: () => !board.locked,
-			menu: () => Array.from({ length: MAX_COLUMNS }, (_, i) => ({ label: m.commands.columnsOption(i + 1), checked: current.columns === i + 1, run: run(() => board.setColumns(current.id, i + 1)) }))
+			menu: () => DENSITIES.map((d) => ({ label: m.density[d], checked: current.density === d, run: run(() => board.setDensity(current.id, d)) }))
 		},
 		refresh: {
 			id: 'refresh',
@@ -334,6 +353,8 @@
 		return [
 			...board.layout.pages.map((p) => ({ label: nameOf(p), checked: p.id === current.id, run: () => showPage(p.id) })),
 			{ separator: true },
+			{ label: m.commands.openHere, icon: 'icon-[material-symbols-light--home-outline]', checked: openPage === current.id, run: toggleOpenPage },
+			{ separator: true },
 			entry(c.newPage),
 			entry(c.renamePage),
 			entry(c.removePage),
@@ -350,7 +371,7 @@
 			groups: [
 				{ id: 'widgets', label: m.ribbon.groups.widgets, items: [commands.add] },
 				{ id: 'page', label: m.ribbon.groups.page, items: [commands.pages, commands.newPage] },
-				{ id: 'layout', label: m.ribbon.groups.layout, items: [commands.columns] },
+				{ id: 'layout', label: m.ribbon.groups.layout, items: [commands.density] },
 				{ id: 'feeds', label: m.ribbon.groups.feeds, items: [commands.refresh] }
 			]
 		},
@@ -385,6 +406,19 @@
 		};
 	}
 
+	/** A note's file: open it in its tool, show it in Files (links, so a middle click opens a new tab) */
+	function noteEntries(id: string): MenuEntry[] {
+		const w = board.widget(id);
+		const path = w?.type === 'note' && typeof w.config.path === 'string' ? w.config.path : null;
+		if (!path) return [];
+		const format = formatsOf(basename(path), 'file', { fallback: true })[0];
+		return [
+			{ separator: true },
+			...(format ? [{ label: m.note.openIn(toolName(format.tool)), icon: 'icon-[material-symbols-light--edit-note]', href: openUrl(format, path), run: () => navigate(openUrl(format, path)) }] : []),
+			{ label: m.note.showInFiles, icon: 'icon-[material-symbols-light--open-in-new]', href: filesUrl(path), run: () => navigate(filesUrl(path)) }
+		];
+	}
+
 	/** The complete menu of a widget */
 	function menu(id: string): MenuEntry[] {
 		board.selected = id;
@@ -394,6 +428,7 @@
 			entry(c.settings),
 			follow(c.view, viewMenu),
 			...(isFeed ? [entry(c.markRead)] : []),
+			...noteEntries(id),
 			{ separator: true },
 			...(stacked ? [] : [follow(c.width, widthMenu)]),
 			follow(c.height, heightMenu),
@@ -418,8 +453,7 @@
 		e.preventDefault();
 		const scroller = main;
 		const start = { x: e.clientX, y: e.clientY, scroll: scroller.scrollTop };
-		const columns = current.columns;
-		const pitchX = (grid.clientWidth - GAP_PX * (columns - 1)) / columns + GAP_PX;
+		const pitchX = (grid.clientWidth - GAP_PX * (GRID - 1)) / GRID + GAP_PX;
 		const pitchY = ROW_PX;
 		let moved = false;
 		let last = { columns: 0, rows: 0 };
@@ -472,9 +506,9 @@
 		const head = card?.querySelector<HTMLElement>('header');
 		const content = card?.querySelector<HTMLElement>('[data-content]');
 		if (!card || !head || !content) return;
-		// Head, content (as high as it needs: without filling the body), the body's padding below (12 px) and the border
+		// Head, content (as high as it needs: without filling the body), the body's padding below and the border
 		content.style.minHeight = '0';
-		const px = head.offsetHeight + content.offsetHeight + 12 + 2;
+		const px = head.offsetHeight + content.offsetHeight + CARD[current.density].bodyPad + 2;
 		content.style.minHeight = '';
 		const h = Math.min(MAX_ROWS, Math.max(MIN_ROWS, Math.ceil((px + GAP_PX) / ROW_PX)));
 		run(() => board.resize(id, { h }))();
@@ -542,7 +576,7 @@
 		{:else}
 			<div
 				class="grid gap-x-4"
-				style:grid-template-columns={stacked ? '1fr' : `repeat(${current.columns}, minmax(0, 1fr))`}
+				style:grid-template-columns={stacked ? '1fr' : `repeat(${GRID}, minmax(0, 1fr))`}
 				style:grid-auto-rows="{ROW_PX}px"
 				role="list"
 				bind:this={grid}
@@ -554,6 +588,7 @@
 						y={stacked ? null : item.y}
 						w={item.w}
 						h={item.h}
+						density={current.density}
 						active={gesture?.id === item.id}
 						menu={() => menu(item.id)}
 						onmovestart={(e) => startMove(e, item.id)}

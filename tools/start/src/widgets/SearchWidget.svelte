@@ -5,12 +5,11 @@
 	import { iconUrl } from '#lib/model/links.js';
 	import { searchesOf, searchUrl, type Search } from '#lib/model/search.js';
 	import { locale, m } from '#lib/i18n/index.js';
-	import { densityOf, viewOf, type WidgetProps } from './index.js';
+	import { viewOf, type WidgetProps } from './index.js';
 
-	let { widget }: WidgetProps = $props();
+	let { widget, density }: WidgetProps = $props();
 	const searches = $derived(searchesOf(widget.config, locale));
 	const view = $derived(viewOf(widget));
-	const density = $derived(densityOf(widget));
 	const field = $derived({ compact: 'input-sm', normal: '', roomy: 'input-lg' }[density]);
 
 	let term = $state('');

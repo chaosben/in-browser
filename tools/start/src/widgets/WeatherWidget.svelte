@@ -7,14 +7,13 @@
 	import type { Weather } from '@in-browser/jobs/kinds/weather.js';
 	import { placeOf, weatherEveryOf, weatherRequest } from '#lib/model/weather.js';
 	import { intlLocale, m } from '#lib/i18n/index.js';
-	import { densityOf, viewOf, type WidgetProps } from './index.js';
+	import { viewOf, type WidgetProps } from './index.js';
 
-	let { widget }: WidgetProps = $props();
+	let { widget, density }: WidgetProps = $props();
 
 	const place = $derived(placeOf(widget));
 	const request = $derived(place ? weatherRequest(place) : null);
 	const compact = $derived(viewOf(widget) === 'compact');
-	const density = $derived(densityOf(widget));
 
 	// The page keeps the job of the place it shows
 	$effect(() => {

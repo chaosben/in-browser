@@ -5,12 +5,11 @@
 	import { TOOL_ICONS } from '@in-browser/brand/tool-icons.js';
 	import { toolsOf } from '#lib/model/tools.js';
 	import { m } from '#lib/i18n/index.js';
-	import { densityOf, ROW_PAD, viewOf, type WidgetProps } from './index.js';
+	import { ROW_PAD, viewOf, type WidgetProps } from './index.js';
 
-	let { widget }: WidgetProps = $props();
+	let { widget, density }: WidgetProps = $props();
 	const tools = $derived(toolsOf(widget));
 	const tiles = $derived(viewOf(widget) === 'tiles');
-	const density = $derived(densityOf(widget));
 	/** The tile behind the icon and the icon, by view and density (classes written out in full) */
 	const box = $derived(tiles ? { compact: 'size-9', normal: 'size-11', roomy: 'size-14' }[density] : { compact: 'size-5', normal: 'size-6', roomy: 'size-8' }[density]);
 </script>

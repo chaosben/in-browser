@@ -3,12 +3,11 @@
 	// tiles (the symbol large, the name below). The density sets spacing and size.
 	import { iconUrl, linkLabel, linksOf } from '#lib/model/links.js';
 	import { m } from '#lib/i18n/index.js';
-	import { densityOf, ROW_PAD, viewOf, type WidgetProps } from './index.js';
+	import { ROW_PAD, viewOf, type WidgetProps } from './index.js';
 
-	let { widget }: WidgetProps = $props();
+	let { widget, density }: WidgetProps = $props();
 	const links = $derived(linksOf(widget.config));
 	const view = $derived(viewOf(widget));
-	const density = $derived(densityOf(widget));
 	const tiles = $derived(view === 'tiles');
 	/** The symbol's box, by view and density (classes written out in full) */
 	const box = $derived(tiles ? { compact: 'size-9', normal: 'size-11', roomy: 'size-14' }[density] : { compact: 'size-5', normal: 'size-6', roomy: 'size-8' }[density]);

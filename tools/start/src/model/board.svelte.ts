@@ -3,7 +3,7 @@ import { FilesError, list, readText as readFile, remove, watch, write } from '@i
 import {
 	addPageToLayout,
 	addToLayout,
-	columnsInLayout,
+	densityInLayout,
 	healLayout,
 	LAYOUT,
 	layoutText,
@@ -23,9 +23,11 @@ import {
 	WIDGET_ID,
 	widgetPath,
 	WIDGETS,
+	type Density,
 	type Item,
 	type Layout,
 	type Page,
+	type StoredLayout,
 	type Widget,
 	type WidgetFile
 } from './types.js';
@@ -51,7 +53,7 @@ export class LayoutLocked extends Error {}
 
 class Board {
 	readonly files = new SvelteMap<string, WidgetFile>();
-	private stored = $state.raw<Layout | null>(null);
+	private stored = $state.raw<StoredLayout | null>(null);
 	/** The stored layout comes from a newer version: changes of the arrangement are refused */
 	locked = $state(false);
 	loaded = $state(false);
@@ -62,7 +64,8 @@ class Board {
 	saving = $state(0);
 	saveError = $state<string | null>(null);
 
-	readonly layout = $derived(healLayout(this.stored, [...this.files.keys()]));
+	// A page of version 1 takes the density most of its widgets had (their former setting)
+	readonly layout = $derived(healLayout(this.stored, [...this.files.keys()], (id) => this.widget(id)?.config.density));
 	/**
 	 * Changes made here, per widget and for the layout, counted when they start and when their write ends: a read
 	 * that saw the count change overlapped one of them and may hold the file before it – it would undo the change
@@ -280,7 +283,7 @@ class Board {
 		await this.saveLayout(addToLayout(this.layout, id, page));
 	}
 
-	/** The page of `id` as it would be with `id` at column `x`, row `y` (shown while dragging) */
+	/** The page of `id` as it would be with `id` at unit `x`, row `y` (shown while dragging) */
 	placed(id: string, x: number, y: number): Page | null {
 		const page = pageOf(this.layout, id);
 		return page ? placeInPage(page, id, x, y) : null;
@@ -302,7 +305,7 @@ class Board {
 		if (page) await this.keepPage(page);
 	}
 
-	/** Up or down in its columns, or a column to the side (`stepInPage`) */
+	/** Up or down in its units, or a unit to the side (`stepInPage`) */
 	async step(id: string, direction: Step, stacked: boolean) {
 		const page = pageOf(this.layout, id);
 		const next = page && stepInPage(page, id, direction, stacked);
@@ -317,7 +320,7 @@ class Board {
 	/** A new, empty page after the others; returns its id */
 	async addPage(name: string): Promise<string> {
 		const id = newId();
-		await this.saveLayout(addPageToLayout(this.layout, id, name, this.layout.pages.at(-1)?.columns));
+		await this.saveLayout(addPageToLayout(this.layout, id, name, this.layout.pages.at(-1)?.density));
 		return id;
 	}
 
@@ -325,8 +328,8 @@ class Board {
 		await this.saveLayout(renamePageInLayout(this.layout, page, name));
 	}
 
-	async setColumns(page: string, columns: number) {
-		await this.saveLayout(columnsInLayout(this.layout, page, columns));
+	async setDensity(page: string, density: Density) {
+		await this.saveLayout(densityInLayout(this.layout, page, density));
 	}
 }
 

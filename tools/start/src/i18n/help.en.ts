@@ -14,7 +14,7 @@ const help = {
 			},
 			home: {
 				title: 'As the start page of your browser',
-				text: 'Open the start page, copy its address from the address bar and enter it in your browser’s settings: in Chrome and Edge under “On startup” → “Open a specific page” (and for the home button under “Appearance”), in Firefox under “Home” → “Homepage and new windows” → “Custom URLs”, in Safari under “General” → “Homepage”. A new tab keeps the browser’s own page – browsers let only extensions change it. Each page of your start page has its own address: open the page first, then copy the address. The ribbon starts collapsed here, so the widgets get the room; a click on a tab opens its commands, the arrow at the right keeps it open – on this device, for the start page only.'
+				text: 'Open the start page, copy its address from the address bar and enter it in your browser’s settings: in Chrome and Edge under “On startup” → “Open a specific page” (and for the home button under “Appearance”), in Firefox under “Home” → “Homepage and new windows” → “Custom URLs”, in Safari under “General” → “Homepage”. A new tab keeps the browser’s own page – browsers let only extensions change it. Each page of your start page has its own address: open the page first, then copy the address. Without one, the start page opens with the page chosen for this device (see “Pages”). The ribbon starts collapsed here, so the widgets get the room; a click on a tab opens its commands, the arrow at the right keeps it open – on this device, for the start page only.'
 			}
 		}
 	},
@@ -23,7 +23,7 @@ const help = {
 		items: {
 			add: {
 				title: 'Adding widgets',
-				text: '“Add widget” (tab “Start”) offers every kind. A new widget goes below the others, in the column with the most room; links, tools, searches, feeds, the weather and a folder open their settings right away. “Columns” sets how many columns the page has on a wide screen (1 to 6, default 3).'
+				text: '“Add widget” (tab “Start”) offers every kind. A new widget goes below the others, a third of the page wide, where there is the most room; links, tools, searches, feeds, the weather and a folder open their settings right away. A new note gets its file at once.'
 			},
 			select: {
 				title: 'Selecting',
@@ -32,12 +32,12 @@ const help = {
 			},
 			move: {
 				title: 'Moving',
-				text: 'Every widget has its place in a grid; nothing overlaps, and everything moves up as far as it can, so there are no gaps. With a mouse, drag a widget by its head: it moves along cell by cell, and the others make room right away – what you see when you let go is what is kept. Moved up, a widget passes another one once its top passes the other’s middle, moved down once its bottom does – so it reaches the very top too; dropped into the free space of a column, it moves up below the last widget there. Near the top or bottom edge the page scrolls along. Without a mouse: “Move up” and “Move down” pass the widget above or below in the same column, “Move left” and “Move right” take it a column to the side, “Move to page” onto another page.',
+				text: 'Every widget has its place in a grid; nothing overlaps, and everything moves up as far as it can, so there are no gaps. With a mouse, drag a widget by its head: it moves along cell by cell, and the others make room right away – what you see when you let go is what is kept. Moved up, a widget passes another one once its top passes the other’s middle, moved down once its bottom does – so it reaches the very top too; dropped into free space, it moves up below the last widget there. Near the top or bottom edge the page scrolls along. Without a mouse: “Move up” and “Move down” pass the widget above or below it, “Move left” and “Move right” take it a twelfth of the page to the side, “Move to page” onto another page.',
 				keys: [['Alt', '↑'], ['Alt', '↓'], ['Alt', '←'], ['Alt', '→']]
 			},
 			size: {
 				title: 'Width and height',
-				text: 'With a mouse, drag the corner at the bottom right: the width changes by columns and the height in fine steps of 8 pixels as you drag, and what is in the way moves down. A widget whose content doesn’t fit scrolls inside. In the tab “Widget” or the menu: “Width” (1 column up to all of them) and “Height”.',
+				text: 'With a mouse, drag the corner at the bottom right: the width changes in twelfths of the page and the height in fine steps of 8 pixels as you drag, and what is in the way moves down. A widget whose content doesn’t fit scrolls inside. In the tab “Widget” or the menu: “Width” (“A quarter”, “A third”, “Half”, “Two thirds”, “Three quarters”, “Full width”) and “Height”.',
 				options: {
 					fit: { label: '“Fit to content”', text: 'Measures what the widget shows now and makes it just as high. Content that grows later (new feed entries) scrolls.' },
 					steps: { label: '“Small”, “Medium”, “Large”, “Extra large”', text: 'Fixed heights, the same on every device – for widgets beside each other that should end at the same line.' }
@@ -50,7 +50,8 @@ const help = {
 			},
 			pages: {
 				title: 'Pages',
-				text: 'A start page can have several pages, for example “News” and “Work”, each with its own widgets and columns. “Pages” (tab “Start”) lists them and has “New page”, “Rename page …” and “Remove page”; removing takes its widgets along – “Undo” in the message brings everything back. With more than one page, its name stands in the header and in the footer, where a click opens the list too.',
+				text: 'A start page can have several pages, for example “News” and “Work”, each with its own widgets and density. “Pages” (tab “Start”) lists them and has “Show first on this device”, “New page”, “Rename page …” and “Remove page”; removing takes its widgets along – “Undo” in the message brings everything back. With more than one page, its name stands in the header and in the footer, where a click opens the list too.',
+				tip: '“Show first on this device” makes the page shown the one the start page opens with – on this device only, even when several devices share one browser profile; chosen again, the first page opens again. Use it for a work page on the office computer and a news page at home.',
 				keys: [['Ctrl', 'Page Up'], ['Ctrl', 'Page Down']]
 			},
 			remove: {
@@ -69,13 +70,13 @@ const help = {
 			},
 			density: {
 				title: 'Density',
-				text: 'Every widget with views also has a density.',
+				text: '“Density” (tab “Start”) sets for the whole page how close its widgets are: the padding inside each widget, the size of its head and the rows in it. Every page keeps its own, on all your devices.',
 				options: {
 					compact: { label: '“Compact”', text: 'Lower rows, smaller symbols; lists leave out second lines such as a document’s folder or a feed entry’s source. What the view is for stays: a feed’s text is shortened to one line, never left out.' },
 					normal: { label: '“Normal” (default)', text: 'Rows with their details.' },
 					roomy: { label: '“Roomy”', text: 'More space and larger symbols – easier to tap and to read from a distance.' }
 				},
-				tip: 'Compact for long lists in a small widget, roomy for a few links you tap on a tablet.'
+				tip: 'Compact for a page full of lists on a large screen, roomy for a page of a few links you tap on a tablet.'
 			}
 		}
 	},
@@ -110,7 +111,8 @@ const help = {
 			},
 			note: {
 				title: 'Note',
-				text: 'Plain text you type right into the widget; the field fills the widget. It is kept a moment after you stop typing and when you leave the field; the footer shows while it saves. A note changed on another device shows here once you aren’t typing in it.'
+				text: 'A note is a text file of your files – a new one goes to the folder “Notes” as “Note.md”, and the Text Editor opens it too (“Open with Text Editor” in the widget’s menu; “Show in Files” next to it). A Markdown file (.md) shows formatted: headings, lists, bold, links (they open in a new tab); a click into the text opens it for typing, leaving it or Esc shows it formatted again. A plain text file (.txt) is always the field. What you type is kept a moment after you stop and when you leave the field; a note changed elsewhere shows here once you aren’t typing in it. While the file is open in the Text Editor, the note only shows it. In the settings, “Choose file …” shows another file, “New file” starts an empty one; removing the widget keeps its file. HTML in the text shows as text, pictures as their description.',
+				tip: 'Markdown for notes with structure (a list of tasks, headings), plain text for a scratch pad. A note of an earlier version moved into a file in “Notes” on its own.'
 			},
 			status: {
 				title: 'State of the suite',

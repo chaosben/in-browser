@@ -22,14 +22,14 @@ const en = {
 	commands: {
 		add: 'Add widget',
 		addTip: 'Links, your tools, a search, feeds, the weather, recently opened, a folder, a note or the state of your devices',
-		columns: 'Columns',
-		columnsOption: (n: number) => (n === 1 ? '1 column' : `${n} columns`),
+		density: 'Density',
+		densityTip: 'How dense this page shows its widgets: padding, heads and rows',
 		refresh: 'Refresh',
 		refreshTip: 'Fetch the feeds and the weather now, not only at their next time',
 		settings: 'Settings …',
 		view: 'View',
 		width: 'Width',
-		widthOption: (n: number) => (n === 1 ? '1 column' : `${n} columns`),
+		widths: { quarter: 'A quarter', third: 'A third', half: 'Half', twoThirds: 'Two thirds', threeQuarters: 'Three quarters', full: 'Full width' },
 		height: 'Height',
 		fit: 'Fit to content',
 		heights: { s: 'Small', m: 'Medium', l: 'Large', xl: 'Extra large' },
@@ -44,6 +44,7 @@ const en = {
 		newPage: 'New page',
 		renamePage: 'Rename page …',
 		removePage: 'Remove page',
+		openHere: 'Show first on this device',
 		deselect: 'Clear selection',
 		previousPage: 'Previous page',
 		nextPage: 'Next page'
@@ -220,7 +221,20 @@ const en = {
 	},
 
 	note: {
-		placeholder: 'Write something …'
+		placeholder: 'Write something …',
+		file: 'File',
+		choose: 'Choose file …',
+		newFile: 'New file',
+		/** Folder and name of a new note's file (a number is added when taken) */
+		folder: 'Notes',
+		name: 'Note',
+		edit: 'Edit',
+		empty: 'Empty – click to write.',
+		missing: (path: string) => `The file “${path}” isn’t there any more.`,
+		locked: 'This file is open in another tab – it is shown here but not changed.',
+		openIn: (tool: string) => `Open with ${tool}`,
+		showInFiles: 'Show in Files',
+		failed: (error: string) => `The note could not be saved: ${error}`
 	},
 
 	status: {

@@ -240,12 +240,17 @@ test('Fonts: font files from the phone become one font with its faces, opened by
 test('Start Page: widgets added, moved and removed with “Undo”, all by tapping', async ({ page }) => {
 	await page.goto('/start');
 	await expect(page.getByText('Your start page has no widgets yet.')).toBeVisible();
+	// A note is a Markdown file: a tap opens the field, leaving it shows the text formatted
 	await page.getByRole('button', { name: 'Note' }).tap();
-	await page.getByRole('textbox', { name: 'Note' }).fill('Milk');
+	await page.getByRole('button', { name: 'Edit' }).tap();
+	await page.getByRole('textbox', { name: 'Note' }).fill('**Milk**');
+	await page.getByRole('textbox', { name: 'Note' }).blur();
+	const milk = page.getByRole('main').locator('strong', { hasText: 'Milk' });
+	await expect(milk).toBeVisible();
 	await page.getByRole('button', { name: 'Actions for “Note”' }).tap();
 	await page.getByRole('menuitem', { name: 'Remove' }).tap();
 	await page.getByRole('button', { name: 'Undo' }).tap();
-	await expect(page.getByRole('textbox', { name: 'Note' })).toHaveValue('Milk');
+	await expect(milk).toBeVisible();
 
 	// A second widget: the columns lie one below the other, and moving follows that order
 	await page.getByTestId('ribbon').getByRole('tab', { name: 'Start', exact: true }).tap();

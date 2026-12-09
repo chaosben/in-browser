@@ -10,11 +10,10 @@
 	import { allRecentDocuments, type OpenedDocument } from '@in-browser/files/sources/recent.js';
 	import { formatShort } from '#lib/format.js';
 	import { m } from '#lib/i18n/index.js';
-	import { densityOf, ROW_PAD, viewOf, type WidgetProps } from './index.js';
+	import { ROW_PAD, viewOf, type WidgetProps } from './index.js';
 
-	let { widget }: WidgetProps = $props();
+	let { widget, density }: WidgetProps = $props();
 	const tiles = $derived(viewOf(widget) === 'tiles');
-	const density = $derived(densityOf(widget));
 	const count = $derived(typeof widget.config.count === 'number' ? Math.min(30, Math.max(1, widget.config.count)) : 10);
 
 	const TOOLS = [...new Set(FORMATS.filter((f) => !f.fallback).map((f) => f.tool))];

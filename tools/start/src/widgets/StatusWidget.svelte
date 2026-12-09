@@ -8,11 +8,10 @@
 	import { listTrash } from '@in-browser/files/trash-browser.js';
 	import { formatBytes } from '#lib/format.js';
 	import { m } from '#lib/i18n/index.js';
-	import { densityOf, ROW_PAD, viewOf, type WidgetProps } from './index.js';
+	import { ROW_PAD, viewOf, type WidgetProps } from './index.js';
 
-	let { widget }: WidgetProps = $props();
+	let { widget, density }: WidgetProps = $props();
 	const compact = $derived(viewOf(widget) === 'compact');
-	const density = $derived(densityOf(widget));
 
 	const view = $derived(p2pStatus.view);
 	const others = $derived(view.devices.filter((d) => !d.self));

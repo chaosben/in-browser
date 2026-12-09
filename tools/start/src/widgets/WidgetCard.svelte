@@ -6,15 +6,18 @@
 	import { openContextMenu, type MenuEntry } from '@in-browser/brand/ui/context-menu.svelte.js';
 	import { board } from '#lib/model/board.svelte.js';
 	import { m } from '#lib/i18n/index.js';
-	import { widgetKind } from './index.js';
+	import type { Density } from '#lib/model/types.js';
+	import { CARD, widgetKind } from './index.js';
 
 	interface Props {
 		id: string;
-		/** Its first column and row (from 0; `null`: one column, in reading order), its width and height in cells */
+		/** Its first unit and row (from 0; `null`: one column, in reading order), its width and height in cells */
 		x: number | null;
 		y: number | null;
 		w: number;
 		h: number;
+		/** Its page's density */
+		density: Density;
 		/** It is being moved or sized */
 		active: boolean;
 		touch: boolean;
@@ -23,13 +26,14 @@
 		onsizestart: (e: PointerEvent) => void;
 	}
 
-	let { id, x, y, w, h, active, touch, menu, onmovestart, onsizestart }: Props = $props();
+	let { id, x, y, w, h, density, active, touch, menu, onmovestart, onsizestart }: Props = $props();
 
 	const file = $derived(board.files.get(id));
 	const widget = $derived(file && 'widget' in file ? file.widget : null);
 	const kind = $derived(widget ? widgetKind(widget.type) : undefined);
 	const title = $derived(widget?.title || (widget ? (m.types[widget.type] ?? widget.type) : ''));
 	const selected = $derived(board.selected === id);
+	const card = $derived(CARD[density]);
 </script>
 
 <div
@@ -48,7 +52,7 @@
 		}}
 	>
 		<header
-			class={['rounded-t-box flex shrink-0 items-center gap-2 px-3 py-1.5', selected ? 'bg-selection/20' : 'hover:bg-base-200', !touch && 'cursor-grab']}
+			class={['rounded-t-box flex shrink-0 items-center', card.head, selected ? 'bg-selection/20' : 'hover:bg-base-200', !touch && 'cursor-grab']}
 			title={touch ? undefined : m.home.drag}
 			onpointerdown={(e) => {
 				if (!touch && e.button === 0 && !(e.target as HTMLElement).closest('button')) onmovestart(e);
@@ -59,22 +63,22 @@
 			}}
 			role="presentation"
 		>
-			<span class={[kind?.icon ?? 'icon-[material-symbols-light--widgets-outline]', 'size-5 shrink-0 opacity-70']} aria-hidden="true"></span>
-			<h2 class="min-w-0 flex-1 truncate text-sm font-medium">{title}</h2>
+			<span class={[kind?.icon ?? 'icon-[material-symbols-light--widgets-outline]', card.icon, 'shrink-0 opacity-70']} aria-hidden="true"></span>
+			<h2 class={['min-w-0 flex-1 truncate font-medium', card.title]}>{title}</h2>
 			<MoreButton name={title} class={touch ? '' : 'opacity-60 hover:opacity-100'} entries={menu} />
 		</header>
-		<div class="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
+		<div class={['min-h-0 flex-1 overflow-y-auto', card.body]}>
 			<!-- At least as high as the body: a note's field fills it -->
 			<div data-content class="flex min-h-full flex-col pt-1">
 				{#if widget && kind}
-					<kind.component {id} {widget} />
+					<kind.component {id} {widget} {density} />
 				{:else}
 					<p class="text-sm opacity-70">{file && 'problem' in file && file.problem === 'newer' ? m.home.newer : m.home.unknown}</p>
 				{/if}
 			</div>
 		</div>
 		{#if !touch}
-			<!-- The corner: width in columns, height in fixed steps -->
+			<!-- The corner: width in units, height in fixed steps -->
 			<div
 				class={['absolute right-0 bottom-0 size-4 cursor-nwse-resize', selected ? 'opacity-70' : 'opacity-0 group-hover:opacity-50']}
 				title={m.home.resize}

@@ -1,6 +1,6 @@
 <script lang="ts">
 	// The settings of one widget: its title and what its kind has (links, feeds and how often they are fetched, a
-	// folder, how many entries), its view and density. “Done” keeps everything as one change, Esc and “Cancel” keep
+	// folder, how many entries, a note's file), its view (the density is the page's). “Done” keeps everything as one change, Esc and “Cancel” keep
 	// nothing.
 	import Modal from '@in-browser/brand/Modal.svelte';
 	import { chooseFiles } from '@in-browser/files/dialog.svelte.js';
@@ -19,11 +19,12 @@
 	import { iconUrl, LINK_COLORS, linksOf, webUrl, type Link } from '#lib/model/links.js';
 	import { PRESETS, searchesOf, storedSearch, templateProblem, type Search } from '#lib/model/search.js';
 	import { ALL_TOOLS, toolsOf } from '#lib/model/tools.js';
+	import { chooseNoteFile, newNoteFile } from '#lib/model/notes.js';
 	import { toolName } from '@in-browser/brand/i18n/index.svelte.js';
 	import { TOOL_ICONS } from '@in-browser/brand/tool-icons.js';
 	import { locale, m } from '#lib/i18n/index.js';
 	import { untrack } from 'svelte';
-	import { DENSITIES, densityOf, viewOf, widgetKind, type Density } from './index.js';
+	import { viewOf, widgetKind } from './index.js';
 
 	let { id, onclose }: { id: string; onclose: () => void } = $props();
 
@@ -41,12 +42,12 @@
 	let places = $state<Place[] | null>(null);
 	let placeNote = $state('');
 	let folder = $state(typeof widget?.config.path === 'string' ? widget.config.path : '/');
+	let notePath = $state(typeof widget?.config.path === 'string' ? widget.config.path : '');
 	let iconFor = $state<string | null>(null);
 	let newFeed = $state('');
 	let checks = $state<Record<string, string>>({});
 	let busy = $state(false);
 	let view = $state(widget ? viewOf(widget) : '');
-	let density = $state<Density>(widget ? densityOf(widget) : 'normal');
 
 	const kindName = m.types[type] ?? type;
 	const kind = widgetKind(type);
@@ -124,6 +125,19 @@
 		if (picked?.[0]) folder = picked[0];
 	}
 
+	async function chooseNote() {
+		const picked = await chooseNoteFile(notePath || null);
+		if (picked) notePath = picked;
+	}
+
+	async function newNote() {
+		try {
+			notePath = await newNoteFile();
+		} catch (e) {
+			console.error('[start] note', e);
+		}
+	}
+
 	async function done() {
 		if (!widget) return onclose();
 		busy = true;
@@ -138,7 +152,8 @@
 		else if (type === 'weather') config = { place: $state.snapshot(place), every };
 		else if (type === 'recent') config = { count };
 		else if (type === 'folder') config = { path: folder };
-		if (kind?.views.length) config = { ...config, view, density };
+		else if (type === 'note' && notePath) config = { path: notePath };
+		if (kind?.views.length) config = { ...config, view };
 		try {
 			await board.update(id, { title: title.trim(), config });
 			await dropUnused([widget], [...board.files.keys()].map((k) => board.widget(k)));
@@ -415,23 +430,24 @@
 						<button type="button" class="btn btn-sm" onclick={() => void chooseFolder()}>{m.folder.choose}</button>
 					</div>
 				</div>
+			{:else if type === 'note'}
+				<div class="flex flex-col gap-1">
+					<span class="text-sm">{m.note.file}</span>
+					<div class="flex flex-wrap items-center gap-2">
+						<span class="min-w-0 flex-1 truncate">{notePath ? displayPath(notePath, filesMessages().root) : '–'}</span>
+						<button type="button" class="btn btn-sm" onclick={() => void chooseNote()}>{m.note.choose}</button>
+						<button type="button" class="btn btn-sm" onclick={() => void newNote()}>{m.note.newFile}</button>
+					</div>
+				</div>
 			{/if}
 
 			{#if kind?.views.length}
-				<div class="flex flex-wrap gap-3">
-					<label class="flex flex-col gap-1">
-						<span class="text-sm">{m.views.label}</span>
-						<select class="select select-sm" bind:value={view}>
-							{#each kind.views as v (v)}<option value={v}>{viewLabels[v] ?? v}</option>{/each}
-						</select>
-					</label>
-					<label class="flex flex-col gap-1">
-						<span class="text-sm">{m.density.label}</span>
-						<select class="select select-sm" bind:value={density}>
-							{#each DENSITIES as d (d)}<option value={d}>{m.density[d]}</option>{/each}
-						</select>
-					</label>
-				</div>
+				<label class="flex flex-col gap-1">
+					<span class="text-sm">{m.views.label}</span>
+					<select class="select select-sm w-fit" bind:value={view}>
+						{#each kind.views as v (v)}<option value={v}>{viewLabels[v] ?? v}</option>{/each}
+					</select>
+				</label>
 			{/if}
 
 			<div class="modal-action mt-1">

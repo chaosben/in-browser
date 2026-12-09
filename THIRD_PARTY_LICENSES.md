@@ -22,7 +22,7 @@ the following third-party software. All of it is used unmodified. The full licen
 | [uqr](https://github.com/unjs/uqr) (`uqr`) | 0.1.3 | MIT | © Project Nayuki, © 2023 Anthony Fu | QR codes of pairing and sharing (`packages/files`) | https://github.com/unjs/uqr |
 | [bwip-js](https://github.com/metafloor/bwip-js) (`bwip-js`) | 4.11.4 | MIT | © 2011-2026 Mark Warren | Barcodes and QR codes (`packages/graphics`; PDF Editor, Screen Capture) | https://github.com/metafloor/bwip-js |
 | [CodeMirror](https://codemirror.net) (`@codemirror/*`, `@lezer/*`, `style-mod`, `crelt`, `w3c-keyname`, `@marijn/find-cluster-break`) | 6.x (exact versions in `package-lock.json`) | MIT | © 2016–2024 Marijn Haverbeke and others | Text Editor | https://github.com/codemirror |
-| [marked](https://marked.js.org) (`marked`) | 18.2.1 | MIT | © 2018+ MarkedJS, © 2011–2018 Christopher Jeffrey | Text Editor | https://github.com/markedjs/marked |
+| [marked](https://marked.js.org) (`marked`) | 18.2.1 | MIT | © 2018+ MarkedJS, © 2011–2018 Christopher Jeffrey | Text Editor, Start Page (notes, via `@in-browser/files`) | https://github.com/markedjs/marked |
 | [PDF.js](https://mozilla.github.io/pdf.js/) (`pdfjs-dist`) | 6.5.438 | Apache-2.0 | © Mozilla Foundation | PDF Editor | https://github.com/mozilla/pdf.js |
 | PDF.js resources: Foxit standard fonts, JBIG2 decoder | (with PDF.js) | BSD-3-Clause | © 2014 PDFium Authors | PDF Editor | https://github.com/mozilla/pdf.js/tree/master/external |
 | PDF.js resources: Liberation Sans fonts | (with PDF.js) | GPL-2.0 with font exception | © Red Hat, Inc. | PDF Editor | https://github.com/liberationfonts/liberation-fonts |

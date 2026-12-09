@@ -22,14 +22,14 @@ const de: Messages = {
 	commands: {
 		add: 'Widget hinzufügen',
 		addTip: 'Links, deine Tools, eine Suche, Feeds, das Wetter, zuletzt geöffnet, ein Ordner, eine Notiz oder der Zustand deiner Geräte',
-		columns: 'Spalten',
-		columnsOption: (n: number) => (n === 1 ? '1 Spalte' : `${n} Spalten`),
+		density: 'Dichte',
+		densityTip: 'Wie dicht diese Seite ihre Widgets zeigt: Abstände, Kopfzeilen und Zeilen',
 		refresh: 'Aktualisieren',
 		refreshTip: 'Die Feeds und das Wetter jetzt abholen, nicht erst zu ihrer nächsten Zeit',
 		settings: 'Einstellungen …',
 		view: 'Ansicht',
 		width: 'Breite',
-		widthOption: (n: number) => (n === 1 ? '1 Spalte' : `${n} Spalten`),
+		widths: { quarter: 'Ein Viertel', third: 'Ein Drittel', half: 'Die Hälfte', twoThirds: 'Zwei Drittel', threeQuarters: 'Drei Viertel', full: 'Ganze Breite' },
 		height: 'Höhe',
 		fit: 'An Inhalt anpassen',
 		heights: { s: 'Klein', m: 'Mittel', l: 'Groß', xl: 'Sehr groß' },
@@ -44,6 +44,7 @@ const de: Messages = {
 		newPage: 'Neue Seite',
 		renamePage: 'Seite umbenennen …',
 		removePage: 'Seite entfernen',
+		openHere: 'Beim Öffnen zeigen (dieses Gerät)',
 		deselect: 'Auswahl aufheben',
 		previousPage: 'Vorige Seite',
 		nextPage: 'Nächste Seite'
@@ -220,7 +221,19 @@ const de: Messages = {
 	},
 
 	note: {
-		placeholder: 'Schreib etwas …'
+		placeholder: 'Schreib etwas …',
+		file: 'Datei',
+		choose: 'Datei wählen …',
+		newFile: 'Neue Datei',
+		folder: 'Notizen',
+		name: 'Notiz',
+		edit: 'Bearbeiten',
+		empty: 'Leer – klicke zum Schreiben.',
+		missing: (path: string) => `Die Datei „${path}“ gibt es nicht mehr.`,
+		locked: 'Diese Datei ist in einem anderen Tab geöffnet – sie wird hier gezeigt, aber nicht geändert.',
+		openIn: (tool: string) => `Mit ${tool} öffnen`,
+		showInFiles: 'In Dateien zeigen',
+		failed: (error: string) => `Die Notiz konnte nicht gespeichert werden: ${error}`
 	},
 
 	status: {

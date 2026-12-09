@@ -14,7 +14,8 @@ export const READ = `${START_ROOT}/read`;
 export const WIDGET_FORMAT = 'start-widget';
 export const WIDGET_VERSION = 1;
 export const LAYOUT_FORMAT = 'start-layout';
-export const LAYOUT_VERSION = 1;
+/** 2: a grid of 12 units and a density per page (1: 1–6 columns per page, the density per widget) */
+export const LAYOUT_VERSION = 2;
 export const READ_FORMAT = 'start-read';
 export const READ_VERSION = 1;
 
@@ -49,9 +50,20 @@ export const newWidget = (type: string, title: string, config: Record<string, un
 
 // --- Layout ---
 
-export const MAX_COLUMNS = 6;
-export const DEFAULT_COLUMNS = 3;
+/** Every page is a grid of 12 units across (decided by the user: a page's own count of columns was a leftover of
+ *  the flowing grid); a widget is at least 2 wide, a new one a third */
+export const GRID = 12;
+export const MIN_W = 2;
+export const DEFAULT_W = 4;
+/** The widths the menu offers, in units */
+export const WIDTH_STEPS = { quarter: 3, third: 4, half: 6, twoThirds: 8, threeQuarters: 9, full: 12 } as const;
 export const PAGE_NAME_MAX = 60;
+
+/** How dense a page shows its widgets: the cards' padding and heads, the rows inside, details (dates, folders) */
+export type Density = 'compact' | 'normal' | 'roomy';
+export const DENSITIES: readonly Density[] = ['compact', 'normal', 'roomy'];
+export const DEFAULT_DENSITY: Density = 'normal';
+const isDensity = (v: unknown): v is Density => DENSITIES.includes(v as Density);
 
 /** Heights in rows of the grid (a row is 8 px, the gap below a widget included): the bounds, and the steps the menu
  *  offers */
@@ -60,7 +72,7 @@ export const MAX_ROWS = 168;
 export const DEFAULT_ROWS = 42;
 export const HEIGHT_STEPS = { s: 28, m: 42, l: 63, xl: 84 } as const;
 
-/** A widget's place in the grid: its first column and row (from 0), its width in columns and height in rows */
+/** A widget's place in the grid: its first unit and row (from 0), its width in units and height in rows */
 export interface Item {
 	id: string;
 	x: number;
@@ -70,14 +82,15 @@ export interface Item {
 }
 
 /**
- * A page of the start page: its own widgets in a grid of `columns` columns. Every widget has its cells; nothing
- * overlaps and everything has moved up as far as it can (`settle`). One column (phones): in reading order.
+ * A page of the start page: its own widgets in the grid of `GRID` units, and its density. Every widget has its
+ * cells; nothing overlaps and everything has moved up as far as it can (`settle`). One column (phones): in reading
+ * order.
  */
 export interface Page {
 	id: string;
 	/** Empty: the page is named by its number */
 	name: string;
-	columns: number;
+	density: Density;
 	items: Item[];
 }
 
@@ -85,46 +98,59 @@ export interface Layout {
 	pages: Page[];
 }
 
+/** A layout as read: a page of version 1 has no density yet (healing takes the one most of its widgets had) */
+export interface StoredLayout {
+	pages: (Omit<Page, 'density'> & { density: Density | null })[];
+}
+
 /** A layout written by a newer version: shown as healed, never written over */
 export const NEWER = 'newer';
 
 export const FIRST_PAGE = 'main';
-const emptyPage = (id = FIRST_PAGE): Page => ({ id, name: '', columns: DEFAULT_COLUMNS, items: [] });
+const emptyPage = (id = FIRST_PAGE): Page => ({ id, name: '', density: DEFAULT_DENSITY, items: [] });
 
 /** Heights of the first form, in rows */
 const OLD_HEIGHTS: Record<string, number> = { auto: DEFAULT_ROWS, s: 28, m: 42, l: 63 };
 
-/** A place left open (`NaN`) is given by healing */
-function parseItem(raw: unknown): Item | null {
-	if (typeof raw === 'string') return { id: raw, x: NaN, y: NaN, w: 1, h: DEFAULT_ROWS };
+/** A place left open (`NaN`) is given by healing; `scale`: units per column of version 1 */
+function parseItem(raw: unknown, scale: number): Item | null {
+	if (typeof raw === 'string') return { id: raw, x: NaN, y: NaN, w: DEFAULT_W, h: DEFAULT_ROWS };
 	if (!raw || typeof raw !== 'object') return null;
 	const { id, x, y, w, h } = raw as { id?: unknown; x?: unknown; y?: unknown; w?: unknown; h?: unknown };
 	if (typeof id !== 'string') return null;
 	const num = (v: unknown, or: number) => (typeof v === 'number' ? v : or);
-	return { id, x: num(x, NaN), y: num(y, NaN), w: num(w, 1), h: typeof h === 'string' ? (OLD_HEIGHTS[h] ?? DEFAULT_ROWS) : num(h, DEFAULT_ROWS) };
+	return { id, x: Math.round(num(x, NaN) * scale), y: num(y, NaN), w: Math.round(num(w, DEFAULT_W / scale) * scale), h: typeof h === 'string' ? (OLD_HEIGHTS[h] ?? DEFAULT_ROWS) : num(h, DEFAULT_ROWS) };
 }
 
-/** The stored layout: anything unreadable counts as none, a newer version as `NEWER` */
-export function parseLayout(text: string | null): Layout | typeof NEWER | null {
+/** Units per column of a page of version 1 (1 to 6 columns, 3 when unknown) */
+const scaleOf = (columns: unknown) => GRID / (typeof columns === 'number' ? Math.min(6, Math.max(1, Math.round(columns))) : 3);
+
+/** The stored layout: anything unreadable counts as none, a newer version as `NEWER`; version 1 (columns per page)
+ *  is read in units */
+export function parseLayout(text: string | null): StoredLayout | typeof NEWER | null {
 	if (text === null) return null;
 	try {
 		const raw = JSON.parse(text) as { format?: unknown; version?: unknown; pages?: unknown; columns?: unknown; order?: unknown };
 		if (raw?.format !== LAYOUT_FORMAT || typeof raw.version !== 'number') return null;
 		if (raw.version > LAYOUT_VERSION) return NEWER;
+		const v1 = raw.version < 2;
 		if (Array.isArray(raw.pages)) {
-			const pages = raw.pages.flatMap((p): Page[] => {
+			const pages = raw.pages.flatMap((p): StoredLayout['pages'] => {
 				if (!p || typeof p !== 'object' || typeof (p as Page).id !== 'string') return [];
-				const page = p as { id: string; name?: unknown; columns?: unknown; items?: unknown };
-				const items = Array.isArray(page.items) ? page.items.map(parseItem).filter((i): i is Item => !!i) : [];
-				return [{ id: page.id, name: typeof page.name === 'string' ? page.name : '', columns: typeof page.columns === 'number' ? page.columns : DEFAULT_COLUMNS, items }];
+				const page = p as { id: string; name?: unknown; columns?: unknown; density?: unknown; items?: unknown };
+				const scale = v1 ? scaleOf(page.columns) : 1;
+				const items = Array.isArray(page.items) ? page.items.map((i) => parseItem(i, scale)).filter((i): i is Item => !!i) : [];
+				const density = v1 ? null : isDensity(page.density) ? page.density : DEFAULT_DENSITY;
+				return [{ id: page.id, name: typeof page.name === 'string' ? page.name : '', density, items }];
 			});
 			return { pages };
 		}
 		// The first form (never released, but in browsers that tried it): ids per column
 		if (Array.isArray(raw.order)) {
+			const scale = scaleOf(raw.columns);
 			const columns = raw.order.map((c) => (Array.isArray(c) ? c.filter((id): id is string => typeof id === 'string') : []));
-			const items = columns.flatMap((ids, x) => ids.map((id, n): Item => ({ id, x, y: n * DEFAULT_ROWS, w: 1, h: DEFAULT_ROWS })));
-			return { pages: [{ ...emptyPage(), columns: typeof raw.columns === 'number' ? raw.columns : DEFAULT_COLUMNS, items }] };
+			const items = columns.flatMap((ids, x) => ids.map((id, n): Item => ({ id, x: x * scale, y: n * DEFAULT_ROWS, w: scale, h: DEFAULT_ROWS })));
+			return { pages: [{ ...emptyPage(), density: null, items }] };
 		}
 		return null;
 	} catch {
@@ -159,31 +185,38 @@ export function settle(items: readonly Item[], changed?: { id: string; key: numb
 	return placed.sort((a, b) => a.y - b.y || a.x - b.x);
 }
 
+/** The density most of `values` name (a page of version 1 takes it from its widgets); a tie goes to the default */
+function mostOf(values: readonly unknown[]): Density {
+	const count = (d: Density) => values.filter((v) => v === d).length;
+	return [DEFAULT_DENSITY, ...DENSITIES].reduce((best, d) => (count(d) > count(best) ? d : best), DEFAULT_DENSITY);
+}
+
 /**
- * The layout for the widgets there are: at least one page, columns, places and sizes held in bounds and settled,
- * ids without a file and second places of an id left out, widgets missing in it added below the others of the first
- * page (in id order, so every device shows the same). A widget without a place goes below, column by column in turn.
+ * The layout for the widgets there are: at least one page, places and sizes held in bounds and settled, ids without
+ * a file and second places of an id left out, widgets missing in it added below the others of the first page (in id
+ * order, so every device shows the same). A widget without a place goes below, a third of the width each in turn. A
+ * page without a density (version 1) takes the one most of its widgets had (`densityOf`, their former setting).
  */
-export function healLayout(layout: Layout | null, ids: readonly string[]): Layout {
+export function healLayout(layout: StoredLayout | null, ids: readonly string[], densityOf: (id: string) => unknown = () => undefined): Layout {
 	const known = new Set(ids);
 	const seen = new Set<string>();
 	const pageIds = new Set<string>();
 	const pages = (layout?.pages ?? [])
 		.filter((p) => !pageIds.has(p.id) && (pageIds.add(p.id), true))
-		.map((p) => {
-			const columns = clamp(p.columns, 1, MAX_COLUMNS);
+		.map((p): Page => {
 			const items = p.items
 				.filter((i) => known.has(i.id) && !seen.has(i.id) && (seen.add(i.id), true))
 				.map((i, n) => {
-					const w = clamp(i.w, 1, columns);
-					const x = clamp(Number.isFinite(i.x) ? i.x : n % columns, 0, columns - w);
+					const w = clamp(Number.isFinite(i.w) ? i.w : DEFAULT_W, MIN_W, GRID);
+					const x = clamp(Number.isFinite(i.x) ? i.x : (n % 3) * DEFAULT_W, 0, GRID - w);
 					return { id: i.id, x, y: Number.isFinite(i.y) ? Math.max(0, Math.round(i.y)) : 10_000 + n, w, h: clamp(i.h, MIN_ROWS, MAX_ROWS) };
 				});
-			return { id: p.id, name: p.name.slice(0, PAGE_NAME_MAX), columns, items };
+			const density = p.density ?? mostOf(items.map((i) => densityOf(i.id)));
+			return { id: p.id, name: p.name.slice(0, PAGE_NAME_MAX), density, items };
 		});
 	if (!pages.length) pages.push(emptyPage());
 	const first = pages[0];
-	for (const id of [...ids].sort()) if (!seen.has(id)) first.items.push({ id, x: first.items.length % first.columns, y: 10_000 + first.items.length, w: 1, h: DEFAULT_ROWS });
+	for (const id of [...ids].sort()) if (!seen.has(id)) first.items.push({ id, x: (first.items.length % 3) * DEFAULT_W, y: 10_000 + first.items.length, w: DEFAULT_W, h: DEFAULT_ROWS });
 	return { pages: pages.map((p) => ({ ...p, items: settle(p.items) })) };
 }
 
@@ -198,32 +231,39 @@ export function placeOf(layout: Layout, id: string): { page: string; index: numb
 
 const withPage = (layout: Layout, pageId: string, change: (page: Page) => Page): Layout => ({ pages: layout.pages.map((p) => (p.id === pageId ? change(p) : p)) });
 
-/** The column whose widgets end highest (a new widget goes there) */
-export function freeColumn(page: Page): number {
-	const ends = Array.from({ length: page.columns }, (_, x) => Math.max(0, ...page.items.filter((i) => i.x <= x && x < i.x + i.w).map((i) => i.y + i.h)));
-	return ends.indexOf(Math.min(...ends));
+/** The first unit where a widget `w` wide ends highest (a new widget goes there): at the left edge, the edges of the
+ *  others or a multiple of its width, so it lines up */
+export function freeColumn(page: Pick<Page, 'items'>, w: number): number {
+	const starts = new Set([0, ...page.items.flatMap((i) => [i.x, i.x + i.w]), ...Array.from({ length: GRID }, (_, n) => n * w)]);
+	let best = 0;
+	let bestEnd = Infinity;
+	for (const x of [...starts].filter((x) => x + w <= GRID).sort((a, b) => a - b)) {
+		const end = Math.max(0, ...page.items.filter((i) => i.x < x + w && x < i.x + i.w).map((i) => i.y + i.h));
+		if (end < bestEnd) [best, bestEnd] = [x, end];
+	}
+	return best;
 }
 
-/** `id` (or a new widget of `size`) below the others of `page`: in the column with the most room, or its own */
+/** `id` (or a new widget of `size`) below the others of `page`: where there is most room, or in its own units */
 export function addToLayout(layout: Layout, id: string, pageId: string, size?: { w?: number; h?: number }): Layout {
 	const old = placeOf(layout, id)?.item;
 	const pages = layout.pages.map((p) => ({ ...p, items: p.items.filter((i) => i.id !== id) }));
 	const target = pages.find((p) => p.id === pageId) ?? pages[0];
-	const w = clamp(size?.w ?? old?.w ?? 1, 1, target.columns);
-	const x = old && pageId !== placeOf(layout, id)?.page ? Math.min(freeColumn(target), target.columns - w) : clamp(old?.x ?? freeColumn(target), 0, target.columns - w);
+	const w = clamp(size?.w ?? old?.w ?? DEFAULT_W, MIN_W, GRID);
+	const x = old && pageId !== placeOf(layout, id)?.page ? freeColumn(target, w) : clamp(old?.x ?? freeColumn(target, w), 0, GRID - w);
 	target.items = settle([...target.items, { id, x, y: 100_000, w, h: clamp(size?.h ?? old?.h ?? DEFAULT_ROWS, MIN_ROWS, MAX_ROWS) }]);
 	return { pages };
 }
 
 /**
- * The page of `id` with it put at column `x`, row `y` (by its top left cell), and the rest making room. Moved up, it
+ * The page of `id` with it put at unit `x`, row `y` (by its top left cell), and the rest making room. Moved up, it
  * passes a widget once its top passes the other's middle; moved down, once its bottom does – so a tall widget gets
  * above a small one at the top too.
  */
 export function placeInPage(page: Page, id: string, x: number, y: number): Page {
 	const item = page.items.find((i) => i.id === id);
 	if (!item) return page;
-	const moved = { ...item, x: clamp(x, 0, page.columns - item.w), y: Math.max(0, Math.round(y)) };
+	const moved = { ...item, x: clamp(x, 0, GRID - item.w), y: Math.max(0, Math.round(y)) };
 	const key = moved.y < item.y ? moved.y : moved.y > item.y ? moved.y + moved.h : middle(moved);
 	return { ...page, items: settle([...page.items.filter((i) => i.id !== id), moved], { id, key }) };
 }
@@ -232,8 +272,8 @@ export function placeInPage(page: Page, id: string, x: number, y: number): Page 
 export function resizeInPage(page: Page, id: string, size: { w?: number; h?: number }): Page {
 	const item = page.items.find((i) => i.id === id);
 	if (!item) return page;
-	const w = clamp(size.w ?? item.w, 1, page.columns);
-	const sized = { ...item, x: Math.min(item.x, page.columns - w), w, h: clamp(size.h ?? item.h, MIN_ROWS, MAX_ROWS) };
+	const w = clamp(size.w ?? item.w, MIN_W, GRID);
+	const sized = { ...item, x: Math.min(item.x, GRID - w), w, h: clamp(size.h ?? item.h, MIN_ROWS, MAX_ROWS) };
 	// Laid down where it was: it keeps its place, others give way
 	return { ...page, items: settle([...page.items.filter((i) => i.id !== id), sized], { id, key: middle(item) }) };
 }
@@ -242,7 +282,7 @@ export const pageOf = (layout: Layout, id: string) => layout.pages.find((p) => p
 export const replacePage = (layout: Layout, page: Page): Layout => withPage(layout, page.id, () => page);
 
 /**
- * The page with `id` moved past the widget above it in its columns (`up`), the one below (`down`), or a column to the
+ * The page with `id` moved past the widget above it in its units (`up`), the one below (`down`), or a unit to the
  * side; in one column (`stacked`) up and down pass the neighbour in reading order. `null`: it can't.
  */
 export function stepInPage(page: Page, id: string, direction: 'up' | 'down' | 'left' | 'right', stacked = false): Page | null {
@@ -252,7 +292,7 @@ export function stepInPage(page: Page, id: string, direction: 'up' | 'down' | 'l
 	const rest = page.items.filter((i) => i.id !== id);
 	if (direction === 'left' || direction === 'right') {
 		const x = item.x + (direction === 'left' ? -1 : 1);
-		if (stacked || x < 0 || x + item.w > page.columns) return null;
+		if (stacked || x < 0 || x + item.w > GRID) return null;
 		return { ...page, items: settle([...rest, { ...item, x }], { id, key: middle(item) }) };
 	}
 	const up = direction === 'up';
@@ -260,22 +300,17 @@ export function stepInPage(page: Page, id: string, direction: 'up' | 'down' | 'l
 		? page.items[index + (up ? -1 : 1)]
 		: rest.filter((i) => sharesColumns(i, item) && (up ? middle(i) < middle(item) : middle(i) > middle(item))).sort((a, b) => (up ? middle(b) - middle(a) : middle(a) - middle(b)))[0];
 	if (!near) return null;
-	const moved = { ...item, x: stacked ? Math.min(near.x, page.columns - item.w) : item.x, y: near.y };
+	const moved = { ...item, x: stacked ? Math.min(near.x, GRID - item.w) : item.x, y: near.y };
 	return { ...page, items: settle([...rest, moved], { id, key: middle(near) + (up ? -0.5 : 0.5) }) };
 }
 
-export const addPageToLayout = (layout: Layout, id: string, name: string, columns = DEFAULT_COLUMNS): Layout => ({
-	pages: [...layout.pages, { id, name: name.slice(0, PAGE_NAME_MAX), columns, items: [] }]
+export const addPageToLayout = (layout: Layout, id: string, name: string, density: Density = DEFAULT_DENSITY): Layout => ({
+	pages: [...layout.pages, { id, name: name.slice(0, PAGE_NAME_MAX), density, items: [] }]
 });
 
 export const renamePageInLayout = (layout: Layout, id: string, name: string) => withPage(layout, id, (p) => ({ ...p, name: name.trim().slice(0, PAGE_NAME_MAX) }));
 
-/** A page's columns; wider widgets get narrower, those past the edge move in */
-export const columnsInLayout = (layout: Layout, id: string, columns: number) =>
-	withPage(layout, id, (p) => {
-		const n = clamp(columns, 1, MAX_COLUMNS);
-		return { ...p, columns: n, items: settle(p.items.map((i) => ({ ...i, w: Math.min(i.w, n), x: Math.min(i.x, n - Math.min(i.w, n)) }))) };
-	});
+export const densityInLayout = (layout: Layout, id: string, density: Density) => withPage(layout, id, (p) => ({ ...p, density }));
 
 /** Without the page (the last one left stays) */
 export const removePageFromLayout = (layout: Layout, id: string): Layout => (layout.pages.length > 1 ? { pages: layout.pages.filter((p) => p.id !== id) } : layout);

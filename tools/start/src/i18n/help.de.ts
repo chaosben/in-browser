@@ -11,7 +11,7 @@ const help: typeof enHelp = {
 			},
 			home: {
 				title: 'Als Startseite deines Browsers',
-				text: 'Öffne die Startseite, kopiere ihre Adresse aus der Adressleiste und trage sie in den Einstellungen deines Browsers ein: in Chrome und Edge unter „Beim Start“ → „Bestimmte Seite öffnen“ (und für die Startseiten-Schaltfläche unter „Darstellung“), in Firefox unter „Startseite“ → „Startseite und neue Fenster“ → „Benutzerdefinierte Adressen“, in Safari unter „Allgemein“ → „Homepage“. Ein neuer Tab behält die Seite des Browsers – die dürfen nur Erweiterungen ändern. Jede Seite deiner Startseite hat ihre eigene Adresse: Öffne erst die Seite, dann kopiere die Adresse. Das Menüband ist hier eingeklappt, damit die Widgets den Platz bekommen; ein Klick auf einen Tab öffnet seine Befehle, der Pfeil rechts hält es offen – auf diesem Gerät, nur für die Startseite.'
+				text: 'Öffne die Startseite, kopiere ihre Adresse aus der Adressleiste und trage sie in den Einstellungen deines Browsers ein: in Chrome und Edge unter „Beim Start“ → „Bestimmte Seite öffnen“ (und für die Startseiten-Schaltfläche unter „Darstellung“), in Firefox unter „Startseite“ → „Startseite und neue Fenster“ → „Benutzerdefinierte Adressen“, in Safari unter „Allgemein“ → „Homepage“. Ein neuer Tab behält die Seite des Browsers – die dürfen nur Erweiterungen ändern. Jede Seite deiner Startseite hat ihre eigene Adresse: Öffne erst die Seite, dann kopiere die Adresse. Ohne sie öffnet die Startseite die Seite, die für dieses Gerät gewählt ist (siehe „Seiten“). Das Menüband ist hier eingeklappt, damit die Widgets den Platz bekommen; ein Klick auf einen Tab öffnet seine Befehle, der Pfeil rechts hält es offen – auf diesem Gerät, nur für die Startseite.'
 			}
 		}
 	},
@@ -20,7 +20,7 @@ const help: typeof enHelp = {
 		items: {
 			add: {
 				title: 'Widgets hinzufügen',
-				text: '„Widget hinzufügen“ (Tab „Start“) bietet jede Art an. Ein neues Widget kommt unter die anderen, in die Spalte mit dem meisten Platz; Links, Tools, Suchen, Feeds, das Wetter und ein Ordner öffnen gleich ihre Einstellungen. „Spalten“ legt fest, wie viele Spalten die Seite auf einem breiten Bildschirm hat (1 bis 6, Standard 3).'
+				text: '„Widget hinzufügen“ (Tab „Start“) bietet jede Art an. Ein neues Widget kommt unter die anderen, ein Drittel der Seite breit, dorthin, wo am meisten Platz ist; Links, Tools, Suchen, Feeds, das Wetter und ein Ordner öffnen gleich ihre Einstellungen. Eine neue Notiz bekommt sofort ihre Datei.'
 			},
 			select: {
 				title: 'Auswählen',
@@ -29,12 +29,12 @@ const help: typeof enHelp = {
 			},
 			move: {
 				title: 'Verschieben',
-				text: 'Jedes Widget hat seinen Platz in einem Raster; nichts überlappt, und alles rückt so weit nach oben, wie es geht – es bleiben keine Lücken. Mit der Maus ziehst du ein Widget an seinem Kopf: Es wandert Zelle für Zelle mit, und die anderen machen sofort Platz – was du beim Loslassen siehst, bleibt so. Nach oben gezogen, kommt ein Widget an einem anderen vorbei, sobald seine Oberkante dessen Mitte überquert, nach unten gezogen, sobald seine Unterkante es tut – so kommt es auch ganz nach oben; in die freie Fläche einer Spalte gezogen, rückt es unter das letzte Widget dort. Am oberen und unteren Rand scrollt die Seite mit. Ohne Maus: „Nach oben“ und „Nach unten“ ziehen am Widget darüber oder darunter in derselben Spalte vorbei, „Nach links“ und „Nach rechts“ setzen es eine Spalte weiter, „Auf Seite verschieben“ auf eine andere Seite.',
+				text: 'Jedes Widget hat seinen Platz in einem Raster; nichts überlappt, und alles rückt so weit nach oben, wie es geht – es bleiben keine Lücken. Mit der Maus ziehst du ein Widget an seinem Kopf: Es wandert Zelle für Zelle mit, und die anderen machen sofort Platz – was du beim Loslassen siehst, bleibt so. Nach oben gezogen, kommt ein Widget an einem anderen vorbei, sobald seine Oberkante dessen Mitte überquert, nach unten gezogen, sobald seine Unterkante es tut – so kommt es auch ganz nach oben; in freie Fläche gezogen, rückt es unter das letzte Widget dort. Am oberen und unteren Rand scrollt die Seite mit. Ohne Maus: „Nach oben“ und „Nach unten“ ziehen am Widget darüber oder darunter vorbei, „Nach links“ und „Nach rechts“ setzen es um ein Zwölftel der Seite weiter, „Auf Seite verschieben“ auf eine andere Seite.',
 				keys: [['Alt', '↑'], ['Alt', '↓'], ['Alt', '←'], ['Alt', '→']]
 			},
 			size: {
 				title: 'Breite und Höhe',
-				text: 'Mit der Maus ziehst du an der Ecke unten rechts: Die Breite ändert sich beim Ziehen um ganze Spalten, die Höhe in feinen Schritten von 8 Pixeln, und was im Weg ist, rückt nach unten. Passt der Inhalt nicht hinein, scrollt er im Widget. Im Tab „Widget“ oder im Menü: „Breite“ (1 Spalte bis alle) und „Höhe“.',
+				text: 'Mit der Maus ziehst du an der Ecke unten rechts: Die Breite ändert sich beim Ziehen in Zwölfteln der Seite, die Höhe in feinen Schritten von 8 Pixeln, und was im Weg ist, rückt nach unten. Passt der Inhalt nicht hinein, scrollt er im Widget. Im Tab „Widget“ oder im Menü: „Breite“ („Ein Viertel“, „Ein Drittel“, „Die Hälfte“, „Zwei Drittel“, „Drei Viertel“, „Ganze Breite“) und „Höhe“.',
 				options: {
 					fit: { label: '„An Inhalt anpassen“', text: 'Misst, was das Widget gerade zeigt, und macht es genau so hoch. Inhalt, der später wächst (neue Feed-Einträge), scrollt.' },
 					steps: { label: '„Klein“, „Mittel“, „Groß“, „Sehr groß“', text: 'Feste Höhen, auf jedem Gerät gleich – für Widgets nebeneinander, die auf einer Linie enden sollen.' }
@@ -47,7 +47,8 @@ const help: typeof enHelp = {
 			},
 			pages: {
 				title: 'Seiten',
-				text: 'Eine Startseite kann mehrere Seiten haben, etwa „Nachrichten“ und „Arbeit“, jede mit eigenen Widgets und Spalten. „Seiten“ (Tab „Start“) listet sie auf und hat „Neue Seite“, „Seite umbenennen …“ und „Seite entfernen“; Entfernen nimmt ihre Widgets mit – „Rückgängig“ in der Meldung holt alles zurück. Bei mehr als einer Seite steht ihr Name in der Kopfzeile und in der Fußzeile, wo ein Klick die Liste ebenfalls öffnet.',
+				text: 'Eine Startseite kann mehrere Seiten haben, etwa „Nachrichten“ und „Arbeit“, jede mit eigenen Widgets und eigener Dichte. „Seiten“ (Tab „Start“) listet sie auf und hat „Beim Öffnen zeigen (dieses Gerät)“, „Neue Seite“, „Seite umbenennen …“ und „Seite entfernen“; Entfernen nimmt ihre Widgets mit – „Rückgängig“ in der Meldung holt alles zurück. Bei mehr als einer Seite steht ihr Name in der Kopfzeile und in der Fußzeile, wo ein Klick die Liste ebenfalls öffnet.',
+				tip: '„Beim Öffnen zeigen (dieses Gerät)“ macht die gezeigte Seite zu der, mit der die Startseite öffnet – nur auf diesem Gerät, auch wenn sich mehrere Geräte ein Browserprofil teilen; noch einmal gewählt, öffnet wieder die erste Seite. Nimm es für eine Arbeitsseite am Bürorechner und eine Nachrichtenseite zu Hause.',
 				keys: [['Strg', 'Bild↑'], ['Strg', 'Bild↓']]
 			},
 			remove: {
@@ -66,13 +67,13 @@ const help: typeof enHelp = {
 			},
 			density: {
 				title: 'Dichte',
-				text: 'Jedes Widget mit Ansichten hat auch eine Dichte.',
+				text: '„Dichte“ (Tab „Start“) legt für die ganze Seite fest, wie dicht ihre Widgets sind: den Innenabstand jedes Widgets, die Größe seiner Kopfzeile und die Zeilen darin. Jede Seite behält ihre eigene, auf allen deinen Geräten.',
 				options: {
 					compact: { label: '„Kompakt“', text: 'Niedrigere Zeilen, kleinere Symbole; Listen lassen zweite Zeilen weg, etwa den Ordner eines Dokuments oder die Quelle eines Feed-Eintrags. Wofür die Ansicht da ist, bleibt: Der Text eines Feeds wird auf eine Zeile gekürzt, nie weggelassen.' },
 					normal: { label: '„Normal“ (Standard)', text: 'Zeilen mit ihren Details.' },
 					roomy: { label: '„Großzügig“', text: 'Mehr Abstand und größere Symbole – leichter zu tippen und aus der Entfernung zu lesen.' }
 				},
-				tip: 'Kompakt für lange Listen in einem kleinen Widget, großzügig für wenige Links, die du auf einem Tablet tippst.'
+				tip: 'Kompakt für eine Seite voller Listen auf einem großen Bildschirm, großzügig für eine Seite mit wenigen Links, die du auf einem Tablet tippst.'
 			}
 		}
 	},
@@ -107,7 +108,8 @@ const help: typeof enHelp = {
 			},
 			note: {
 				title: 'Notiz',
-				text: 'Reiner Text, den du direkt ins Widget tippst; das Feld füllt das Widget. Er wird kurz nach dem letzten Tastendruck gespeichert und wenn du das Feld verlässt; die Fußzeile zeigt, wann gespeichert wird. Eine auf einem anderen Gerät geänderte Notiz erscheint hier, sobald du nicht darin tippst.'
+				text: 'Eine Notiz ist eine Textdatei deiner Dateien – eine neue kommt in den Ordner „Notizen“ als „Notiz.md“, und der Texteditor öffnet sie auch („Mit Texteditor öffnen“ im Menü des Widgets; daneben „In Dateien zeigen“). Eine Markdown-Datei (.md) erscheint formatiert: Überschriften, Listen, Fett, Links (sie öffnen in einem neuen Tab); ein Klick in den Text öffnet ihn zum Tippen, Verlassen oder Esc zeigt ihn wieder formatiert. Eine reine Textdatei (.txt) ist immer das Feld. Was du tippst, wird kurz nach dem letzten Tastendruck gespeichert und wenn du das Feld verlässt; eine anderswo geänderte Notiz erscheint hier, sobald du nicht darin tippst. Solange die Datei im Texteditor offen ist, zeigt die Notiz sie nur an. In den Einstellungen zeigt „Datei wählen …“ eine andere Datei, „Neue Datei“ beginnt eine leere; wenn du das Widget entfernst, bleibt seine Datei. HTML im Text erscheint als Text, Bilder als ihre Beschreibung.',
+				tip: 'Markdown für Notizen mit Gliederung (eine Aufgabenliste, Überschriften), reiner Text für einen Notizzettel. Eine Notiz einer früheren Version ist von selbst in eine Datei in „Notizen“ umgezogen.'
 			},
 			status: {
 				title: 'Zustand der Suite',

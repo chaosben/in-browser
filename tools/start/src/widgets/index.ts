@@ -1,5 +1,5 @@
 import type { Component } from 'svelte';
-import type { Widget } from '#lib/model/types.js';
+import type { Density, Widget } from '#lib/model/types.js';
 import { DEFAULT_COUNT, DEFAULT_EVERY } from '#lib/model/feeds.js';
 import { firstTools } from '#lib/model/tools.js';
 import FeedWidget from './FeedWidget.svelte';
@@ -18,6 +18,8 @@ import WeatherWidget from './WeatherWidget.svelte';
 export interface WidgetProps {
 	id: string;
 	widget: Widget;
+	/** Its page's density: spacing, sizes and second lines – never what the view is for */
+	density: Density;
 }
 
 export interface WidgetKind {
@@ -41,17 +43,11 @@ export const WIDGET_KINDS: readonly WidgetKind[] = [
 	{ type: 'feed', icon: 'icon-[material-symbols-light--rss-feed]', defaults: () => ({ feeds: [], count: DEFAULT_COUNT, every: DEFAULT_EVERY }), component: FeedWidget, setUp: true, views: ['text', 'titles', 'images', 'tiles'], rows: 63 },
 	{ type: 'recent', icon: 'icon-[material-symbols-light--history]', defaults: () => ({ count: 10 }), component: RecentWidget, setUp: false, views: ['list', 'tiles'], rows: 42 },
 	{ type: 'folder', icon: 'icon-[material-symbols-light--folder-outline]', defaults: () => ({ path: '/' }), component: FolderWidget, setUp: true, views: ['list', 'tiles'], rows: 49 },
-	{ type: 'note', icon: 'icon-[material-symbols-light--sticky-note-2-outline]', defaults: () => ({ text: '' }), component: NoteWidget, setUp: false, views: [], rows: 28 },
+	{ type: 'note', icon: 'icon-[material-symbols-light--sticky-note-2-outline]', defaults: () => ({}), component: NoteWidget, setUp: false, views: [], rows: 28 },
 	{ type: 'status', icon: 'icon-[material-symbols-light--monitor-heart-outline]', defaults: () => ({}), component: StatusWidget, setUp: false, views: ['detailed', 'compact'], rows: 35 }
 ];
 
 export const widgetKind = (type: string) => WIDGET_KINDS.find((k) => k.type === type);
-
-/** How dense every widget shows its rows: spacing, row height and whether details (dates, folders) show */
-export type Density = 'compact' | 'normal' | 'roomy';
-export const DENSITIES: readonly Density[] = ['compact', 'normal', 'roomy'];
-
-export const densityOf = (widget: Widget): Density => DENSITIES.find((d) => d === widget.config.density) ?? 'normal';
 
 /** The widget's view: the one chosen, if its kind still has it, else the kind's default */
 export function viewOf(widget: Widget): string {
@@ -67,3 +63,11 @@ export const GAP_PX = 16;
 /** Row spacing per density (Tailwind classes, written out in full) */
 export const ROW_GAP: Record<Density, string> = { compact: 'gap-0', normal: 'gap-1', roomy: 'gap-2' };
 export const ROW_PAD: Record<Density, string> = { compact: 'py-0.5', normal: 'py-1', roomy: 'py-2' };
+
+/** The card per density: its head (padding, title, symbol) and body (padding; `bodyPad` the padding below in px,
+ *  for “Fit to content”) – classes written out in full */
+export const CARD: Record<Density, { head: string; title: string; icon: string; body: string; bodyPad: number }> = {
+	compact: { head: 'gap-1.5 px-2 py-1', title: 'text-xs', icon: 'size-4', body: 'px-2 pb-2', bodyPad: 8 },
+	normal: { head: 'gap-2 px-3 py-1.5', title: 'text-sm', icon: 'size-5', body: 'px-3 pb-3', bodyPad: 12 },
+	roomy: { head: 'gap-2.5 px-4 py-2.5', title: 'text-base', icon: 'size-6', body: 'px-4 pb-4', bodyPad: 16 }
+};
