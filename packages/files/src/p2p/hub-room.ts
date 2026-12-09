@@ -14,13 +14,15 @@ export class HubRoom implements NetworkRoom {
 	private relays: NetworkRoom | null = null;
 	private hub: Link | null = null;
 	private left = false;
+	/** Settles once the hub was dialed (reached or not) */
+	dialing: Promise<void>;
 
 	/** `dial` reaches the hub (null: no ticket, or not reached), `fallback` enters the room on the relays */
 	constructor(
 		private dial: () => Promise<Link | null>,
 		private fallback: () => NetworkRoom
 	) {
-		void this.reach();
+		this.dialing = this.reach();
 	}
 
 	/** The hub was reached directly, the relays aren't used */
@@ -39,7 +41,7 @@ export class HubRoom implements NetworkRoom {
 			this.hub = null;
 			if (this.left) return;
 			if (Date.now() - since < STEADY) this.toRelays();
-			else void this.reach();
+			else this.dialing = this.reach();
 		});
 		this.linkHandlers.forEach((handler) => handler(link, 'hub'));
 	}

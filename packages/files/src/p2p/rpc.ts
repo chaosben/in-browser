@@ -130,6 +130,13 @@ export class Rpc {
 		this.link.close();
 	}
 
+	/** Ends the calls here but leaves the connection idle (`Link.idle`) */
+	drop() {
+		this.shutDown(new Error('Connection closed'));
+		if (this.link.idle) this.link.idle();
+		else this.link.close();
+	}
+
 	private shutDown(error: Error) {
 		if (this.closed) return;
 		this.closed = true;

@@ -7,6 +7,9 @@ export interface Link {
 	onFrame(handler: (frame: Uint8Array<ArrayBuffer>) => void): () => void;
 	onClose(handler: () => void): () => void;
 	close(): void;
+	/** Stops using the connection without ending it (a sign-in both sides refuse): the other side isn't told, and the
+	 * room doesn't meet the device anew every few seconds. Without it: `close` */
+	idle?(): void;
 	/** DTLS fingerprints of both ends, the same string on both sides (binds the sign-in to this connection) */
 	fingerprints(): string;
 	/** How the connection runs (diagnostics) */

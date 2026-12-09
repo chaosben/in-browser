@@ -94,6 +94,31 @@ describe('P2P devices', { timeout: 30_000 }, () => {
 		expect(known).not.toContain('/secret.txt');
 	});
 
+	// Regression (2026-12-09): after a removal devices meet in the old and the new room – each new connection closed
+	// the one in use (also mid-session), and a device stayed away for minutes
+	it('uses one connection per device and keeps the other as a spare that takes over', async () => {
+		const network = hub();
+		const [a, b, c] = await pairedGroup(network, 'A', 'B', 'C');
+		await until(() => online(a, 'B') && online(b, 'A') && online(a, 'C'), 15_000, 'all online');
+		c.device.stop();
+		await a.device.remove(c.device.identity.id);
+		const room = a.device.group!.room!;
+		type Inside = { peers: Map<string, { link: { close(): void } }>; spares: Map<string, unknown[]> };
+		const inside = (d: TestDevice) => d.device as unknown as Inside;
+		const [aId, bId] = [a.device.identity.id, b.device.identity.id];
+		await until(
+			() => b.device.group?.room === room && inside(a).spares.get(bId)?.length === 1 && inside(b).spares.get(aId)?.length === 1,
+			15_000,
+			'one connection used, one spare'
+		);
+		// The used one goes: the spare takes over, nothing else is needed to sync
+		inside(a).peers.get(bId)!.link.close();
+		await writeText(a.tree, '/after.txt', 'over the spare');
+		await a.device.localChange(['/after.txt']);
+		await until(async () => (await readText(b.tree, '/after.txt').catch(() => '')) === 'over the spare', 15_000, 'synced over the spare');
+		expect(online(a, 'B') && online(b, 'A')).toBe(true);
+	});
+
 	it('tells the others when it leaves', async () => {
 		const network = hub();
 		const [a, b] = await pairedGroup(network, 'A', 'B');

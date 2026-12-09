@@ -52,11 +52,20 @@ export const createTrysteroNetwork = ({ rtcPolyfill, relays = RELAYS }: Trystero
 		const unreachableHandlers: ((peerId: string) => void)[] = [];
 		const peers = new Map<string, { frames: Set<(frame: Uint8Array<ArrayBuffer>) => void>; closes: Set<() => void>; closed: boolean }>();
 
-		const close = (peerId: string) => {
+		// `end`: the connection itself goes too, so the other side notices and the room can meet the device again
+		// (marked closed here only, Trystero kept it and never reported the device anew – nor did the other side)
+		const close = (peerId: string, end = false) => {
 			const peer = peers.get(peerId);
 			if (!peer || peer.closed) return;
 			peer.closed = true;
 			peers.delete(peerId);
+			if (end) {
+				try {
+					room.getPeers()[peerId]?.connection?.close();
+				} catch {
+					// gone already
+				}
+			}
 			peer.closes.forEach((handler) => handler());
 		};
 
@@ -77,7 +86,8 @@ export const createTrysteroNetwork = ({ rtcPolyfill, relays = RELAYS }: Trystero
 						peer.closes.add(handler);
 						return () => peer.closes.delete(handler);
 					},
-					close: () => close(peerId),
+					close: () => close(peerId, true),
+					idle: () => close(peerId),
 					fingerprints: () => {
 						const connection = room.getPeers()[peerId]?.connection;
 						return connection ? connectionFingerprints(connection) : '';
