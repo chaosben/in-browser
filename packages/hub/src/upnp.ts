@@ -199,8 +199,9 @@ export function isPrivateIpv4(address: string): boolean {
 	return a === 10 || (a === 172 && b >= 16 && b < 32) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b < 128) || (a === 169 && b === 254);
 }
 
-/** One line on the forwarding of `range` (for the log) */
-export async function forward([from, to]: [number, number], find: () => Promise<Gateway | undefined> = discover): Promise<string> {
+/** One line on the forwarding of `range` (for the log); `onPublic` learns the router's public IPv4 when it forwards
+ * the range to this computer */
+export async function forward([from, to]: [number, number], find: () => Promise<Gateway | undefined> = discover, onPublic?: (address: string | undefined) => void): Promise<string> {
 	const ports = Array.from({ length: to - from + 1 }, (_, i) => from + i);
 	const range = `UDP ${from}-${to}`;
 	const gateway = await find();
@@ -216,6 +217,7 @@ export async function forward([from, to]: [number, number], find: () => Promise<
 	}
 	if (!result.mapped.length) return `Router: ${range} is forwarded to another computer already – forward it to ${client} instead`;
 	const external = await externalAddress(gateway).catch(() => undefined);
+	onPublic?.(external && !isPrivateIpv4(external) ? external : undefined);
 	return [
 		`Router: ${range} forwarded to ${client} via UPnP`,
 		external ? ` (public ${external})` : '',
@@ -228,10 +230,10 @@ export async function forward([from, to]: [number, number], find: () => Promise<
 }
 
 /** Forwards `range` now and every half lease (the router may allow it later); logs when the outcome changes */
-export function keepForwarded(range: [number, number], log: (line: string) => void): () => void {
+export function keepForwarded(range: [number, number], log: (line: string) => void, onPublic?: (address: string | undefined) => void): () => void {
 	let last = '';
 	const once = async () => {
-		const line = await forward(range).catch((e: unknown) => `Router: port forwarding failed (${e instanceof Error ? e.message : e})`);
+		const line = await forward(range, discover, onPublic).catch((e: unknown) => `Router: port forwarding failed (${e instanceof Error ? e.message : e})`);
 		if (line !== last) log(line);
 		last = line;
 	};

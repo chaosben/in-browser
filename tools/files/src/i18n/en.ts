@@ -403,7 +403,7 @@ const en = {
 		diagram: 'Three devices connected directly with each other, no server in between',
 		expertSections: [
 			['Transport', 'WebRTC data channels (SCTP over DTLS), directly between the devices, each with each. STUN via stun.cloudflare.com and stun.l.google.com, no TURN – so strict NATs (symmetric NAT, CGNAT on mobile networks) often prevent a connection. A hub uses the fixed UDP ports 29400–29449 and has the router forward them (UPnP), so it is reachable from anywhere.'],
-			['Signaling', 'Trystero over public Nostr relays. They see IP addresses, timing and a hash of the room; offers and ICE candidates are encrypted with a key derived from the room secret. Every removal brings a new room secret.'],
+			['Signaling', 'Through the hub first: on every sign-in a device leaves the fingerprint of a certificate it keeps with the hub and gets a ticket (addresses, port, ICE credentials, the hub’s fingerprint) valid once. Next time it puts the hub’s offer together from it and connects to an ICE lite connection waiting for it alone; through the hub it learns which devices are there, and their offers and answers pass through it. Otherwise, and after a restart of the hub once, Trystero over public Nostr relays. They see IP addresses, timing and a hash of the room; offers and ICE candidates are encrypted with a key derived from the room secret. Every removal brings a new room secret.'],
 			['Identity', 'Ed25519 key pair per device (WebCrypto, not extractable, IndexedDB). The device ID is the fingerprint of the public key. Signing in signs a nonce together with the DTLS fingerprints of the connection, so no relay can sit in between.'],
 			['Members', 'Hash-chained log of signed entries (create, add, remove, rename), merged on every contact. A removal beats concurrent entries of the removed device; mutual concurrent removals remove both. A device that was offline learns about a removal from any member – if it meets the removed device first, that one can still sync with it until then.'],
 			['One-time key', '100 bits, valid once and for 24 hours, only while the issuing device is online. Proven by HMAC over the DTLS fingerprints in both directions.'],
@@ -418,6 +418,7 @@ const en = {
 		diagnostics: 'Diagnostics',
 		ownFingerprint: 'This device',
 		connection: { host: 'directly in the local network', srflx: 'through NAT (STUN)', prflx: 'through NAT', relay: 'relayed (TURN)', unknown: 'unknown' } as Record<string, string>,
+		found: { relays: 'found through the relays', hub: 'found through the hub', ticket: 'reached the hub directly' } as Record<string, string>,
 		rtt: (ms: number) => `${ms} ms`,
 		relays: 'Relays',
 		relayConnected: 'connected',

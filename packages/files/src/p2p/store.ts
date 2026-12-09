@@ -1,4 +1,5 @@
 import type { Share } from './shares.js';
+import type { HubTicket } from './meet.js';
 import { idbDelete, idbGet, idbSet } from '../sync/idb.js';
 import type { Base, BaseEntry } from '../sync/plan.js';
 import { identityOf, createIdentity, type Identity } from './identity.js';
@@ -54,6 +55,8 @@ export interface P2pState {
 	removed?: true;
 	/** Just joined: waits for the user's folder choice before anything is transferred */
 	setupPending?: true;
+	/** How this device reaches the hub directly next time (`meet.ts`; only this device's own, never passed on) */
+	hub?: HubTicket;
 }
 
 export const emptyState = (): P2pState => ({ v: STATE_VERSION, ops: [], scope: [], log: [], vector: {}, devices: {}, invites: [] });

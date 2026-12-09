@@ -12,7 +12,8 @@ import { fakeRelay } from './relay.js';
 // The hub (the built sync process, run in its sandbox like the starter does) keeps the files while the
 // browsers are closed: the laptop adds a folder and goes offline, the phone gets it later from the hub – together
 // with a file written into the hub's folder by hand. It also fetches a feed the browser may not read (jobs): through
-// the job file, and at once when asked on the live channel.
+// the job file, and at once when asked on the live channel. Without relays, the browsers then reach the hub directly
+// and find each other through it (meeting point, `meet.ts`).
 
 const bundleDir = join(import.meta.dirname, '..', 'build', 'hub');
 
@@ -54,7 +55,7 @@ test('a hub passes changes on while the other devices are offline', async ({ bro
 	const contextB = await browser.newContext({ locale: 'en-US' });
 	await relay.attach(contextA);
 	await relay.attach(contextB);
-	const a = await contextA.newPage();
+	let a = await contextA.newPage();
 	let b = await contextB.newPage();
 	const problems = [watchProblems(a), watchProblems(b)];
 
@@ -116,13 +117,20 @@ test('a hub passes changes on while the other devices are offline', async ({ bro
 		// Edited by hand in the hub's folder while both browsers are closed
 		await writeFile(join(folder, 'Projects', 'Notes.txt'), 'from the hub');
 
-		// The phone comes back and gets both from the hub
+		// No relay passes anything on now: the phone reaches the hub with its ticket and gets both from it
+		relay.silence();
 		b = await contextB.newPage();
 		problems.push(watchProblems(b));
 		await b.goto('/files');
 		await expect(b.getByRole('main').getByText('Projects', { exact: true })).toBeVisible({ timeout: 60_000 });
 		await b.getByRole('main').getByText('Projects', { exact: true }).dblclick();
 		await expect(b.getByRole('main').getByText('Notes.txt', { exact: true })).toBeVisible({ timeout: 60_000 });
+
+		// The laptop comes back too and finds the phone through the hub
+		a = await contextA.newPage();
+		problems.push(watchProblems(a));
+		await a.goto('/files');
+		await expect(a.getByRole('contentinfo').getByRole('button', { name: 'Sync status: 2 of 2 devices connected' })).toBeVisible({ timeout: 30_000 });
 
 		expect(problems.flat()).toEqual([]);
 	} catch (e) {

@@ -2,6 +2,7 @@ import { mkdir, readdir, stat, statfs } from 'node:fs/promises';
 import { join } from 'node:path';
 import { hostname } from 'node:os';
 import { createPolyfillRTCPeerConnection } from 'werift/polyfill';
+import type { MeetingPoint } from '@in-browser/files/p2p/meet.js';
 import { parseInviteCode } from '@in-browser/files/p2p/auth.js';
 import { normalize } from '@in-browser/files/path.js';
 import { Device } from '@in-browser/files/p2p/device.js';
@@ -20,6 +21,7 @@ import { keepForwarded } from './upnp.js';
 import { watchTree } from './watch.js';
 import { startJobs } from './jobs.js';
 import { nodeNet } from './net.js';
+import { defaultAddresses, meetingPoint } from './direct.js';
 
 // The sync process of one hub instance (the bundle the site serves as `/hub/peer-<commit>.js`). The
 // starter runs it with Node's permission model: it may read and write only its instance folder and the synced
@@ -42,15 +44,32 @@ const DISK_RESERVE = 512 * 1024 * 1024;
 /** Fixed WebRTC ports forwarded by the router (`IN_BROWSER_ICE_PORTS=off`: random ports, no forwarding – tests) */
 const icePorts = process.env.IN_BROWSER_ICE_PORTS === 'off' ? undefined : ICE_PORTS;
 
-async function device(onChange?: (view: P2pView) => void) {
+/** This computer's address per family towards the internet, looked up again every minute (the network may change) */
+let interfaces: { udp4?: string; udp6?: string } = {};
+async function lookUpInterfaces() {
+	interfaces = await defaultAddresses().catch(() => interfaces);
+}
+
+async function device(onChange?: (view: P2pView) => void, meeting?: MeetingPoint) {
 	await mkdir(folder, { recursive: true });
 	const relays = process.env.IN_BROWSER_RELAYS?.split(',').filter(Boolean);
+	await lookUpInterfaces();
+	setInterval(() => void lookUpInterfaces(), 60_000).unref();
+	// One socket per address family and connection (werift takes one per address of the computer otherwise, and
+	// `ICE_PORTS` would run out – decided by the user, 2026-12-09)
+	const Base = createPolyfillRTCPeerConnection(icePorts ? { icePortRange: icePorts } : {});
+	class Rtc extends Base {
+		constructor(config: ConstructorParameters<typeof Base>[0] = {}) {
+			super({ ...config, ...(interfaces.udp4 || interfaces.udp6 ? { iceInterfaceAddresses: interfaces } : {}), iceUseIpv6: !!interfaces.udp6 || !interfaces.udp4 });
+		}
+	}
 	// werift's polyfill implements what Trystero uses, not every static member of the DOM type
-	const rtcPolyfill = createPolyfillRTCPeerConnection(icePorts ? { icePortRange: icePorts } : undefined) as unknown as typeof RTCPeerConnection;
+	const rtcPolyfill = Rtc as unknown as typeof RTCPeerConnection;
 	return new Device({
 		store: await fileStore(instanceDir),
 		tree,
 		network: createTrysteroNetwork({ rtcPolyfill, relays }),
+		meeting,
 		conflictLabel: (name) => messages.p2p.conflictLabel(name),
 		onChange,
 		onEvent: (event) => {
@@ -92,7 +111,10 @@ function reporter() {
 }
 
 async function run() {
-	const d = await device(reporter());
+	// The devices reach the hub directly next time (`direct.ts`); the router's public address goes on their tickets
+	let publicAddress: string | undefined;
+	const meeting = meetingPoint({ portRange: icePorts, publicAddress: () => publicAddress, log });
+	const d = await device(reporter(), meeting);
 	await d.start();
 	if (!d.group) {
 		log('Not paired yet: run "pair" first.');
@@ -104,7 +126,7 @@ async function run() {
 		void d.localChange(paths);
 		jobs.changed(paths);
 	});
-	if (icePorts) keepForwarded(icePorts, (line) => log(line));
+	if (icePorts) keepForwarded(icePorts, (line) => log(line), (address) => (publicAddress = address));
 	const clean = async () => {
 		await cleanTrash(tree);
 		const retention = await retentionOf(tree).catch(() => DEFAULT_RETENTION);
@@ -121,6 +143,7 @@ async function run() {
 		// Let a running sync finish (transfers are atomic, so cutting one off after a while is safe too)
 		for (let waited = 0; d.busy && waited < 60_000; waited += 500) await new Promise((r) => setTimeout(r, 500));
 		d.stop();
+		meeting.stop();
 		process.exit(0);
 	};
 	process.on('message', (message: ToPeer) => message.type === 'stop' && void stop());

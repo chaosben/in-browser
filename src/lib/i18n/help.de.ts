@@ -115,7 +115,7 @@ const help: typeof enHelp = {
 						},
 						hub: {
 							title: 'Immer an: der Hub',
-							text: 'Ein kleines Programm für einen Rechner oder Heimserver, das sich wie ein Browser zu deinen Geräten gesellt und die Dateien in einem gewöhnlichen Ordner hält. Änderungen kommen dann auch an, wenn deine anderen Geräte nie gleichzeitig online sind.',
+							text: 'Ein kleines Programm für einen Rechner oder Heimserver, das sich wie ein Browser zu deinen Geräten gesellt und die Dateien in einem gewöhnlichen Ordner hält. Änderungen kommen dann auch an, wenn deine anderen Geräte nie gleichzeitig online sind. Über ihn finden sich deine Geräte auch untereinander – schneller und ohne die öffentlichen Relays.',
 							link: { href: '/help/hub', label: 'Hub einrichten' }
 						},
 						browsers: {
@@ -248,7 +248,7 @@ const help: typeof enHelp = {
 						},
 						relays: {
 							title: 'Was Dritte sehen',
-							text: 'Um sich zu finden, legen die Geräte verschlüsselte Verbindungsangebote auf öffentlichen Nostr-Relays ab. Die Relays sehen IP-Adressen und Zeitpunkte, aber weder deine Dateien noch Datei- oder Gerätenamen. STUN-Server von Cloudflare und Google nennen jedem Gerät seine öffentliche Adresse (es fragt beide, damit ein ausgefallener deine Geräte nicht trennt); sie sehen die Adresse, sonst nichts.'
+							text: 'Mit einem Hub suchen deine Geräte ihn dort, wo sie ihn zuletzt erreicht haben, und finden sich über ihn; niemand sonst ist beteiligt. Ohne Hub, oder wenn er nicht erreichbar ist, legen die Geräte verschlüsselte Verbindungsangebote auf öffentlichen Nostr-Relays ab, um sich zu finden. Die Relays sehen IP-Adressen und Zeitpunkte, aber weder deine Dateien noch Datei- oder Gerätenamen. STUN-Server von Cloudflare und Google nennen jedem Gerät seine öffentliche Adresse (es fragt beide, damit ein ausgefallener deine Geräte nicht trennt); sie sehen die Adresse, sonst nichts.'
 						}
 					}
 				},
@@ -265,7 +265,7 @@ const help: typeof enHelp = {
 						},
 						diagnostics: {
 							title: 'Diagnose',
-							text: 'In Dateien zeigt „Deine Geräte“ → „So funktioniert’s“ → „Für Experten“, wie jedes Gerät verbunden ist und ob die Relays erreichbar sind. „Diagnose kopieren“ kopiert das für eine Fehlermeldung.'
+							text: 'In Dateien zeigt „Deine Geräte“ → „So funktioniert’s“ → „Für Experten“, wie jedes Gerät verbunden ist, ob es über den Hub oder die Relays gefunden wurde und ob die Relays erreichbar sind. „Diagnose kopieren“ kopiert das für eine Fehlermeldung.'
 						}
 					}
 				}
@@ -452,6 +452,10 @@ const help: typeof enHelp = {
 							title: 'Ein Gerät, das immer läuft',
 							text: 'Deine Geräte synchronisieren sich nur, solange auf mindestens zweien in-browser offen ist. Der Hub ist ein kleines Programm für einen Rechner oder Heimserver, der immer an ist: Er gesellt sich wie ein Browser zu deinen Geräten und hält die Dateien in einem gewöhnlichen Ordner. Änderungen kommen dann auch an, wenn deine anderen Geräte nie gleichzeitig online sind, und du kannst in dem Ordner mit jedem Programm arbeiten.'
 						},
+						meeting: {
+							title: 'Wo sich deine Geräte treffen',
+							text: 'Jedes Gerät merkt sich, wo es den Hub zuletzt erreicht hat, und sucht ihn dort zuerst, sobald die Seite aufgeht – direkt, meist in einem Bruchteil einer Sekunde. Über den Hub findet es deine anderen Geräte, die online sind, sodass sie sich ohne die öffentlichen Relays verbinden. Ist der Hub dort nicht erreichbar – ausgeschaltet, neu gestartet oder unter einer neuen Adresse –, finden sich die Geräte wie bisher über die öffentlichen Relays und lernen dort den neuen Weg zum Hub; nach einem Neustart des Hubs passiert das einmal. Ein Gerät hinzufügen und Freigaben für Gäste laufen immer über die Relays. Der Hub hat so Platz für etwa 12 Geräte; weitere finden ihn über die Relays.'
+						},
 						needs: {
 							title: 'Was du brauchst',
 							text: 'Einen Rechner mit Linux, macOS oder Windows, der an bleibt, mit Node.js 26 oder neuer. Root- oder Administratorrechte brauchst du nicht.',
@@ -556,7 +560,7 @@ const help: typeof enHelp = {
 						},
 						upnp: {
 							title: 'Automatisch: UPnP',
-							text: 'Der Hub nutzt immer die UDP-Ports 29400–29449 und bittet deinen Router, sie an ihn weiterzuleiten. Sein Protokoll sagt, ob das geklappt hat, z. B. „Router: UDP 29400-29449 forwarded to 192.168.178.20 via UPnP“.'
+							text: 'Der Hub nutzt immer die UDP-Ports 29400–29449 und bittet deinen Router, sie an ihn weiterzuleiten. Klappt das, erreichen ihn deine Geräte unterwegs auch an der öffentlichen Adresse des Routers. Sein Protokoll sagt, ob das geklappt hat, z. B. „Router: UDP 29400-29449 forwarded to 192.168.178.20 via UPnP“.'
 						},
 						fritzbox: {
 							title: 'FRITZ!Box und andere Router',
@@ -600,6 +604,10 @@ const help: typeof enHelp = {
 						router: {
 							title: 'Router',
 							text: 'Der Hub leitet nur seinen eigenen UDP-Bereich an sich selbst weiter, jeweils für eine Stunde und erneuert, solange er läuft.'
+						},
+						meeting: {
+							title: 'Dort treffen sich nur deine Geräte',
+							text: 'Jedes deiner Geräte bekommt seinen eigenen Zugang zum Hub, einmal gültig und an einen Schlüssel gebunden, den nur sein Browser hat; ein entferntes Gerät verliert ihn. Der Hub verbindet nur deine Geräte miteinander, und sie prüfen sich gegenseitig wie überall, sodass der Hub die Verbindungen, die er vermittelt, nicht mitlesen kann.'
 						},
 						unencrypted: {
 							title: 'Dateien auf der Festplatte',

@@ -385,7 +385,7 @@ const de: Messages = {
 		diagram: 'Drei Geräte, direkt miteinander verbunden, kein Server dazwischen',
 		expertSections: [
 			['Transport', 'WebRTC-DataChannels (SCTP über DTLS), direkt zwischen den Geräten, jedes mit jedem. STUN über stun.cloudflare.com und stun.l.google.com, kein TURN – strenge NATs (symmetrisches NAT, CGNAT im Mobilfunk) verhindern deshalb oft eine Verbindung. Ein Hub nutzt die festen UDP-Ports 29400–29449 und lässt sie vom Router weiterleiten (UPnP), damit er von überall erreichbar ist.'],
-			['Signaling', 'Trystero über öffentliche Nostr-Relays. Sie sehen IP-Adressen, Zeitpunkte und einen Hash des Raums; Angebote und ICE-Kandidaten sind mit einem Schlüssel aus dem Raumgeheimnis verschlüsselt. Jedes Entfernen bringt ein neues Raumgeheimnis.'],
+			['Signaling', 'Zuerst über den Hub: Bei jeder Anmeldung hinterlässt ein Gerät dort den Fingerabdruck eines Zertifikats, das es aufbewahrt, und bekommt einen Zettel (Adressen, Port, ICE-Zugangsdaten, Fingerabdruck des Hubs), der einmal gilt. Beim nächsten Mal setzt es daraus das Angebot des Hubs zusammen und verbindet sich mit einer ICE-lite-Verbindung, die nur auf dieses Gerät wartet; über den Hub erfährt es, welche Geräte da sind, und deren Angebote und Antworten laufen über ihn. Sonst, und nach einem Neustart des Hubs einmal, Trystero über öffentliche Nostr-Relays. Sie sehen IP-Adressen, Zeitpunkte und einen Hash des Raums; Angebote und ICE-Kandidaten sind mit einem Schlüssel aus dem Raumgeheimnis verschlüsselt. Jedes Entfernen bringt ein neues Raumgeheimnis.'],
 			['Identität', 'Ed25519-Schlüsselpaar pro Gerät (WebCrypto, nicht exportierbar, IndexedDB). Die Geräte-ID ist der Fingerabdruck des öffentlichen Schlüssels. Die Anmeldung signiert eine Zufallszahl zusammen mit den DTLS-Fingerabdrücken der Verbindung, damit kein Relay dazwischen sitzen kann.'],
 			['Mitglieder', 'Hash-verkettetes Protokoll signierter Einträge (create, add, remove, rename), bei jedem Kontakt zusammengeführt. Entfernen schlägt gleichzeitige Einträge des entfernten Geräts; gegenseitiges gleichzeitiges Entfernen entfernt beide. Ein Gerät, das offline war, erfährt vom Entfernen über jedes Mitglied – trifft es zuerst das entfernte Gerät, kann dieses bis dahin noch mit ihm synchronisieren.'],
 			['Einmal-Schlüssel', '100 Bit, einmal und 24 Stunden gültig, nur solange das ausstellende Gerät online ist. Nachweis per HMAC über die DTLS-Fingerabdrücke in beide Richtungen.'],
@@ -399,6 +399,7 @@ const de: Messages = {
 		source: 'Quellcode des P2P-Moduls',
 		diagnostics: 'Diagnose',
 		ownFingerprint: 'Dieses Gerät',
+		found: { relays: 'über die Relays gefunden', hub: 'über den Hub gefunden', ticket: 'den Hub direkt erreicht' },
 		connection: { host: 'direkt im lokalen Netz', srflx: 'über NAT (STUN)', prflx: 'über NAT', relay: 'weitergeleitet (TURN)', unknown: 'unbekannt' },
 		rtt: (ms) => `${ms} ms`,
 		relays: 'Relays',

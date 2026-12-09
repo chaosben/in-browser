@@ -44,7 +44,7 @@
 	function diagnosticsText(d: Diagnostics): string {
 		return [
 			`${m.explain.ownFingerprint}: ${groupBase32(d.self)}`,
-			...d.peers.map((p) => `${p.name} (${groupBase32(p.id)}): ${m.explain.connection[p.connection] ?? p.connection}${p.rtt === null ? '' : `, ${m.explain.rtt(p.rtt)}`}`),
+			...d.peers.map((p) => `${p.name} (${groupBase32(p.id)}): ${m.explain.connection[p.connection] ?? p.connection}${p.rtt === null ? '' : `, ${m.explain.rtt(p.rtt)}`}, ${m.explain.found[p.found] ?? p.found}`),
 			`STUN: ${d.stun}`,
 			`${m.explain.relays}: ${d.relays.map((r) => `${r.url} ${r.connected ? m.explain.relayConnected : m.explain.relayDisconnected}`).join(', ')}`
 		].join('\n');
@@ -113,7 +113,7 @@
 								{#each info.peers as peer (peer.id)}
 									<li>
 										{names.get(peer.id) ?? peer.name}: <code class="font-mono">{groupBase32(peer.id)}</code> –
-										{m.explain.connection[peer.connection] ?? peer.connection}{#if peer.rtt !== null}, {m.explain.rtt(peer.rtt)}{/if}
+										{m.explain.connection[peer.connection] ?? peer.connection}{#if peer.rtt !== null}, {m.explain.rtt(peer.rtt)}{/if}, {m.explain.found[peer.found] ?? peer.found}
 									</li>
 								{/each}
 							</ul>

@@ -29,8 +29,9 @@ consumed as source.
 User help is on the site, not here: https://in-browser.org/help (pages in `src/routes/help/`, texts of the suite in
 `src/lib/i18n/help.*.ts`, each tool's in its `src/i18n/help.*.ts`, also shown in the tool's help window).
 
-Your devices sync their files directly with each other over WebRTC; only encrypted connection offers pass through
-public Nostr relays. Both syncs (devices and a folder on disk) share one way of applying changes
+Your devices sync their files directly with each other over WebRTC. They find each other through the user's hub
+where one is reached (each device keeps a one-time ticket to it, `packages/files/src/p2p/meet.ts`), otherwise through
+public Nostr relays, which only see encrypted connection offers. Both syncs (devices and a folder on disk) share one way of applying changes
 (`packages/files/src/sync/apply.ts`): the newer version wins, the other one becomes a conflict copy, and what the user
 deletes goes into the synced trash `/.in-browser-trash/` (`packages/files/src/trash.ts`); what a sync replaces or
 deletes is kept per device as an earlier version (`packages/files/src/sync/versions.ts`). Folders a device doesn't

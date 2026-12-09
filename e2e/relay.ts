@@ -23,6 +23,8 @@ export function fakeRelay() {
 	const connections = new Set<Connection>();
 	const published: RelayEvent[] = [];
 	let server: WebSocketServer | null = null;
+	/** Passes nothing on (as if no relay could be reached), while the connections stay open */
+	let silent = false;
 
 	function connect(send: (text: string) => void, relay = 'local') {
 		const connection: Connection = { send, subs: new Map() };
@@ -41,6 +43,7 @@ export function fakeRelay() {
 					const event = message[1] as { id: string; pubkey: string; tags: string[][] };
 					published.push({ relay, pubkey: event.pubkey, at: Date.now() });
 					send(JSON.stringify(['OK', event.id, true, '']));
+					if (silent) return;
 					const topics = event.tags.filter((t) => t[0] === 'x').map((t) => t[1]);
 					for (const other of connections) {
 						for (const [subId, wanted] of other.subs) {
@@ -73,6 +76,8 @@ export function fakeRelay() {
 		},
 		/** Everything published so far (public relays limit it per key and per IP, e.g. 60 and 120 a minute) */
 		events: () => [...published],
+		/** From now on nothing passes through the relay (devices must find each other some other way) */
+		silence: () => void (silent = true),
 		close: () => server?.close()
 	};
 }

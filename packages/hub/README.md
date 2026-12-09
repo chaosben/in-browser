@@ -14,7 +14,9 @@ The package is consumed as source like the others, but Node can't run it that wa
 
 - `src/peer.ts`: the sync process: `Device` from `@in-browser/files` with a folder (`tree.ts`), JSON state
   (`store.ts`) and Trystero with [werift](https://github.com/shinyoshiaki/werift-webrtc) as WebRTC (pure JavaScript, no
-  native modules); `upnp.ts` keeps its fixed UDP range (`ports.ts`) forwarded by the router.
+  native modules); `upnp.ts` keeps its fixed UDP range (`ports.ts`) forwarded by the router. `direct.ts` is the
+  meeting point: one waiting ICE lite connection per device, which reaches it with its ticket, one socket per address
+  family.
 - `src/jobs.ts`, `src/net.ts`: jobs of `@in-browser/jobs` (today: feeds and weather of the Start Page) – job files in the synced
   tree and live asks of the user's devices, fetched over https with a lookup that refuses non-public addresses.
   `IN_BROWSER_JOBS_LOCAL=on` lifts that check for tests only.

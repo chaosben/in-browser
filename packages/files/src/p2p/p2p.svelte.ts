@@ -246,16 +246,18 @@ let watching = false;
 async function lead(mine: number) {
 	const log = await journal('p2p');
 	// Loaded only in the leading tab (Trystero and its Nostr crypto are not needed elsewhere)
-	const [{ Device }, { idbStore }, { trysteroNetwork }] = await Promise.all([
+	const [{ Device }, { idbStore }, { trysteroNetwork }, { browserDirect }] = await Promise.all([
 		import('./device.js'),
 		import('./store.js'),
-		import('./trystero.js')
+		import('./trystero.js'),
+		import('./direct.js')
 	]);
 	if (mine !== generation) return;
 	const made = (device = new Device({
 		store: idbStore,
 		tree: opfsTree,
 		network: trysteroNetwork,
+		direct: browserDirect,
 		conflictLabel: (name) => filesMessages().p2p.conflictLabel(name),
 		log: log.add,
 		holdLarge: true,
@@ -482,7 +484,7 @@ export interface Diagnostics {
 	self: string;
 	stun: string;
 	relays: { url: string; connected: boolean }[];
-	peers: { id: string; name: string; connection: string; rtt: number | null }[];
+	peers: { id: string; name: string; connection: string; rtt: number | null; found: 'relays' | 'hub' | 'ticket' }[];
 }
 
 async function diagnosticsHere(): Promise<Diagnostics> {

@@ -119,7 +119,7 @@ const help = {
 						},
 						hub: {
 							title: 'Always on: the hub',
-							text: 'A small program for a computer or home server that joins your devices like a browser and keeps the files in an ordinary folder. Changes then travel even when your other devices are never online at the same time.',
+							text: 'A small program for a computer or home server that joins your devices like a browser and keeps the files in an ordinary folder. Changes then travel even when your other devices are never online at the same time. Your devices also find each other through it – faster and without the public relays.',
 							link: { href: '/help/hub', label: 'Set up a hub' }
 						},
 						browsers: {
@@ -252,7 +252,7 @@ const help = {
 						},
 						relays: {
 							title: 'What third parties see',
-							text: 'To find each other, devices post encrypted connection offers on public Nostr relays. The relays see IP addresses and timing, but not your files, file names or device names. STUN servers of Cloudflare and Google tell each device its public address (it asks both, so one failing doesn’t keep your devices apart); they see the address, nothing else.'
+							text: 'With a hub, your devices look for it where they last reached it and find each other through it; nobody else takes part. Without a hub, or when it can’t be reached, devices post encrypted connection offers on public Nostr relays to find each other. The relays see IP addresses and timing, but not your files, file names or device names. STUN servers of Cloudflare and Google tell each device its public address (it asks both, so one failing doesn’t keep your devices apart); they see the address, nothing else.'
 						}
 					}
 				},
@@ -269,7 +269,7 @@ const help = {
 						},
 						diagnostics: {
 							title: 'Diagnostics',
-							text: 'In Files, “Your devices” → “How it works” → “For experts” shows how each device is connected and whether the relays are reachable. “Copy diagnostics” copies it for a bug report.'
+							text: 'In Files, “Your devices” → “How it works” → “For experts” shows how each device is connected, whether it was found through the hub or the relays, and whether the relays are reachable. “Copy diagnostics” copies it for a bug report.'
 						}
 					}
 				}
@@ -456,6 +456,10 @@ const help = {
 							title: 'An always-on device',
 							text: 'Your devices only sync while at least two of them have in-browser open. The hub is a small program for a computer or home server that is always on: it joins your devices like a browser and keeps the files in an ordinary folder. Changes then reach your other devices even when they are never online at the same time, and you can work in that folder with any program.'
 						},
+						meeting: {
+							title: 'Where your devices meet',
+							text: 'Each device remembers where it last reached the hub and looks for it there first when the page opens – directly, usually within a fraction of a second. Through the hub it finds your other devices that are online, so they connect without the public relays. If the hub can’t be reached there – switched off, restarted, or at a new address – devices find each other through the public relays as before and learn the new way to the hub there; after a restart of the hub that happens once. Adding a device and sharing with guests always go through the relays. The hub has room for about 12 devices this way; further ones find it through the relays.'
+						},
 						needs: {
 							title: 'What you need',
 							text: 'A computer with Linux, macOS or Windows that stays on, with Node.js 26 or newer. No root or admin rights are needed.',
@@ -560,7 +564,7 @@ const help = {
 						},
 						upnp: {
 							title: 'Automatic: UPnP',
-							text: 'The hub always uses the UDP ports 29400–29449 and asks your router to forward them to itself. Its log says whether that worked, e.g. “Router: UDP 29400-29449 forwarded to 192.168.178.20 via UPnP”.'
+							text: 'The hub always uses the UDP ports 29400–29449 and asks your router to forward them to itself. When that works, your devices also reach it at the router’s public address when they are out. Its log says whether that worked, e.g. “Router: UDP 29400-29449 forwarded to 192.168.178.20 via UPnP”.'
 						},
 						fritzbox: {
 							title: 'FRITZ!Box and other routers',
@@ -604,6 +608,10 @@ const help = {
 						router: {
 							title: 'Router',
 							text: 'The hub only forwards its own UDP range to itself, for an hour at a time and renewed while it runs.'
+						},
+						meeting: {
+							title: 'Only your devices meet there',
+							text: 'Each of your devices gets its own way in to the hub, valid once and bound to a key that only its browser keeps; a removed device loses it. The hub connects only your devices with each other, and they check each other as everywhere else, so the hub can’t listen in on the connections it arranges.'
 						},
 						unencrypted: {
 							title: 'Files on disk',
