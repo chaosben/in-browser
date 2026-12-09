@@ -454,7 +454,8 @@ const help: typeof enHelp = {
 						},
 						needs: {
 							title: 'Was du brauchst',
-							text: 'Einen Rechner mit Linux, macOS oder Windows, der an bleibt, mit Node.js 26 oder neuer. Root- oder Administratorrechte brauchst du nicht.'
+							text: 'Einen Rechner mit Linux, macOS oder Windows, der an bleibt, mit Node.js 26 oder neuer. Root- oder Administratorrechte brauchst du nicht.',
+							tip: 'Aktualisierst oder entfernst du eine Node.js-Version, läuft der Hub weiter: Er nimmt bei jedem Start die neueste installierte – auch eine von nvm, fnm, Volta, asdf, mise oder Homebrew.'
 						}
 					}
 				},
@@ -473,7 +474,7 @@ const help: typeof enHelp = {
 						},
 						where: {
 							title: 'Was installiert wird',
-							text: 'Der Starter nur für deinen Benutzer – in „~/.local/share/in-browser-hub“, unter Windows in „%LOCALAPPDATA%\\in-browser-hub“ – und der Befehl „in-browser-hub“. Das Sync-Programm selbst lädt der Starter und hält ihn aktuell.'
+							text: 'Der Starter nur für deinen Benutzer – in „~/.local/share/in-browser-hub“, unter Windows in „%LOCALAPPDATA%\\in-browser-hub“ – und der Befehl „in-browser-hub“ (unter Linux und macOS eine Verknüpfung in „~/.local/bin“). Das Sync-Programm selbst lädt der Starter und hält ihn aktuell.'
 						}
 					}
 				},
@@ -503,6 +504,7 @@ const help: typeof enHelp = {
 								pair: { label: 'pair <name>', text: 'Fügt eine neue Instanz als Gerät hinzu und fragt nach dem Link aus „Gerät hinzufügen“. „--folder <dir>“ wählt den synchronisierten Ordner (Standard: im Datenordner), „--name <device name>“ den Namen, den deine Geräte sehen, „--exclude <ordner>“ lässt einen Ordner von Meine Dateien aus (für mehrere wiederholen, z. B. „--exclude Videos --exclude Fotos/2019“). Ohne „--exclude“ bekommt der Rechner alles.' },
 								run: { label: 'run <name>', text: 'Startet eine Instanz im Vordergrund, z. B. um zuzusehen.' },
 								install: { label: 'install <name>', text: 'Lässt sie im Hintergrund und bei jedem Start laufen und gibt ihre Ports in der Firewall frei. „uninstall <name>“ beendet das und behält die Daten und die Firewall-Regel (andere Instanzen nutzen dieselben Ports); es nennt den Befehl, der die Regel entfernt.' },
+								remove: { label: 'remove', text: 'Nimmt den Hub vom Rechner: die Hintergrunddienste aller Instanzen, die Firewall-Regel, den Befehl und den Datenordner mit dem Schlüssel jeder Instanz. Es fragt vorher und dann für jeden synchronisierten Ordner, ob er mitgehen soll – ohne „y“ bleibt er. Node.js bleibt installiert.' },
 								status: { label: 'status [<name>]', text: 'Zeigt Geräte, Ordner, Papierkorb und frühere Versionen einer oder aller Instanzen.' },
 								update: { label: 'update', text: 'Sucht jetzt nach einer neuen Version statt innerhalb der Stunde.' }
 							}
@@ -517,7 +519,8 @@ const help: typeof enHelp = {
 						},
 						remove: {
 							title: 'Entfernen',
-							text: 'Entferne den Rechner in Dateien unter „Deine Geräte“ wie jedes andere Gerät; die Instanz beendet sich dann von selbst.'
+							text: 'Entferne den Rechner in Dateien unter „Deine Geräte“ wie jedes andere Gerät; die Instanz beendet sich dann von selbst. Um den Hub auch vom Rechner zu nehmen, führe „in-browser-hub remove“ aus.',
+							code: 'in-browser-hub remove'
 						},
 						trash: {
 							title: 'Papierkorb im Ordner',
@@ -566,6 +569,7 @@ const help: typeof enHelp = {
 						firewall: {
 							title: 'Firewall',
 							text: '„install“ gibt UDP 29400–29449 in ufw, firewalld und der Windows-Firewall selbst frei (Regel „in-browser hub“). Hast du das abgelehnt oder nutzt du eine andere Firewall, erlaube den Bereich selbst, z. B. mit ufw:',
+							tip: 'Die Regel unter Windows gilt für ein Node.js-Programm. Ist Node.js umgezogen (anderswo neu installiert), sagt es das Protokoll: Führe „in-browser-hub install <Name>“ noch einmal aus, dann ersetzt es die Regel.',
 							code: 'sudo ufw allow 29400:29449/udp'
 						},
 						cgnat: {
@@ -587,7 +591,7 @@ const help: typeof enHelp = {
 						},
 						signed: {
 							title: 'Signiert',
-							text: 'Eine Version wird nur mit gültiger Signatur des Release-Schlüssels übernommen, jede Datei nur mit ihrer signierten Prüfsumme. Wer allein die Website kontrolliert, kann keinen Code auf deinem Rechner ausführen – und auch keine alte Version zurückbringen: Der Knoten übernimmt nie eine, die vor seiner jetzigen gebaut wurde. Dem Installer selbst vertraust du beim ersten Mal, wie jedem Installer, den du herunterlädst.'
+							text: 'Eine Version wird nur mit gültiger Signatur des Release-Schlüssels übernommen, jede Datei nur mit ihrer signierten Prüfsumme. Wer allein die Website kontrolliert, kann keinen Code auf deinem Rechner ausführen – und auch keine alte Version zurückbringen: Der Hub übernimmt nie eine, die vor seiner jetzigen gebaut wurde. Dem Installer selbst vertraust du beim ersten Mal, wie jedem Installer, den du herunterlädst.'
 						},
 						sandbox: {
 							title: 'Abgeschottet',

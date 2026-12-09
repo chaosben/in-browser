@@ -81,7 +81,7 @@ export function updater(options: UpdaterOptions) {
 			return 'refused';
 		}
 		if (manifest.node > nodeMajor) {
-			log(`Version ${manifest.commit} needs Node ${manifest.node} or newer (this is Node ${nodeMajor}). Please update Node.`);
+			log(`Version ${manifest.commit} needs Node ${manifest.node} or newer (this is Node ${nodeMajor}). Please install a newer Node.js; the hub takes the newest one when it starts next.`);
 			return 'refused';
 		}
 		try {

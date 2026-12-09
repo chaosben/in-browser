@@ -458,7 +458,8 @@ const help = {
 						},
 						needs: {
 							title: 'What you need',
-							text: 'A computer with Linux, macOS or Windows that stays on, with Node.js 26 or newer. No root or admin rights are needed.'
+							text: 'A computer with Linux, macOS or Windows that stays on, with Node.js 26 or newer. No root or admin rights are needed.',
+							tip: 'Updating or removing a Node.js version doesn’t stop the hub: it takes the newest one installed every time it starts – also one of nvm, fnm, Volta, asdf, mise or Homebrew.'
 						}
 					}
 				},
@@ -477,7 +478,7 @@ const help = {
 						},
 						where: {
 							title: 'What it installs',
-							text: 'The starter for your user only – in “~/.local/share/in-browser-hub”, on Windows in “%LOCALAPPDATA%\\in-browser-hub” – and the command “in-browser-hub”. The sync itself is loaded and kept up to date by the starter.'
+							text: 'The starter for your user only – in “~/.local/share/in-browser-hub”, on Windows in “%LOCALAPPDATA%\\in-browser-hub” – and the command “in-browser-hub” (on Linux and macOS a link in “~/.local/bin”). The sync itself is loaded and kept up to date by the starter.'
 						}
 					}
 				},
@@ -507,6 +508,7 @@ const help = {
 								pair: { label: 'pair <name>', text: 'Adds a new instance as a device and asks for the link from “Add device”. “--folder <dir>” picks the synced folder (default: inside the data folder), “--name <device name>” the name your devices see, “--exclude <folder>” leaves a folder of My files out (repeat it for more, e.g. “--exclude Videos --exclude Photos/2019”). Without “--exclude” the computer gets everything.' },
 								run: { label: 'run <name>', text: 'Runs an instance in the foreground, e.g. to watch it.' },
 								install: { label: 'install <name>', text: 'Runs it in the background and at every start, and allows its ports in the firewall. “uninstall <name>” stops that and keeps the data and the firewall rule (other instances use the same ports); it names the command that removes the rule.' },
+								remove: { label: 'remove', text: 'Takes the hub off this computer: the background services of all instances, the firewall rule, the command and the data folder with each instance’s key. It asks first, and then for each synced folder whether it goes too – without a “y” it stays. Node.js stays installed.' },
 								status: { label: 'status [<name>]', text: 'Shows devices, folder, trash and earlier versions of one or all instances.' },
 								update: { label: 'update', text: 'Looks for a new version now instead of within the hour.' }
 							}
@@ -521,7 +523,8 @@ const help = {
 						},
 						remove: {
 							title: 'Removing it',
-							text: 'Remove the computer in Files under “Your devices” like any other device; the instance then stops by itself.'
+							text: 'Remove the computer in Files under “Your devices” like any other device; the instance then stops by itself. To take the hub off the computer as well, run “in-browser-hub remove”.',
+							code: 'in-browser-hub remove'
 						},
 						trash: {
 							title: 'Trash in the folder',
@@ -570,6 +573,7 @@ const help = {
 						firewall: {
 							title: 'Firewall',
 							text: '“install” allows UDP 29400–29449 in ufw, firewalld and the Windows firewall by itself (rule “in-browser hub”). If that was declined, or for another firewall, allow the range yourself, e.g. with ufw:',
+							tip: 'The Windows rule is for one Node.js program. After Node.js moved (installed anew elsewhere), the log says so: run “in-browser-hub install <name>” once more and it replaces the rule.',
 							code: 'sudo ufw allow 29400:29449/udp'
 						},
 						cgnat: {

@@ -1,13 +1,15 @@
-import { spawn, type ChildProcess } from 'node:child_process';
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { appendFileSync, existsSync, renameSync, statSync } from 'node:fs';
-import { mkdir, readdir } from 'node:fs/promises';
+import { lstat, mkdir, readdir, readFile, readlink, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { createInterface } from 'node:readline/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EXIT_REMOVED, PAIR_LINK, type FromPeer, type ToPeer } from './ipc.js';
 import { sandboxArgs } from './sandbox.js';
-import { install, uninstall } from './service.js';
+import { firewallNote, install, removeServices, uninstall } from './service.js';
+import { launcherFiles, writeLauncher } from './launcher.js';
+import { removeExcept } from './remove.js';
 import { readJson, writeAtomic } from './json.js';
 import { updater } from './updates.js';
 
@@ -16,8 +18,9 @@ import { updater } from './updates.js';
 // model (only its own folders, network) and swaps it for a new version when the site was updated.
 //
 // Data folder (`IN_BROWSER_HUB_HOME`, else ~/.local/share/in-browser-hub or %LOCALAPPDATA%\…):
-//   config.json                  { origin }
+//   config.json                  { origin, bin? } – bin: the folder of the link to the command (Linux, macOS)
 //   starter.js                   this program
+//   in-browser-hub               the command (`launcher.ts`; Windows: in-browser-hub.cmd and launch.ps1)
 //   bundles/current.json         version to run (see updates.ts)
 //   bundles/peer-<commit>.js     sync processes (the current one and the one before)
 //   instances/<name>/config.json { folder }
@@ -172,6 +175,8 @@ async function run(name: string) {
 	}, 60_000).unref();
 
 	say(`Starting "${name}" (folder ${folder}).`);
+	const note = firewallNote(name);
+	if (note) say(note);
 	while (!stopping) {
 		const now = await updates.ensure();
 		running = now.commit;
@@ -215,6 +220,72 @@ async function status(name?: string) {
 	}
 }
 
+async function ask(question: string): Promise<boolean> {
+	const input = createInterface({ input: process.stdin, output: process.stdout });
+	const answer = (await input.question(question)).trim().toLowerCase();
+	input.close();
+	return answer === 'y' || answer === 'yes';
+}
+
+/** Bytes in a folder (links not followed, unreadable parts left out) */
+async function folderSize(dir: string): Promise<number> {
+	let total = 0;
+	for (const entry of await readdir(dir, { withFileTypes: true }).catch(() => [])) {
+		const path = join(dir, entry.name);
+		if (entry.isDirectory()) total += await folderSize(path);
+		else if (entry.isFile()) total += (await lstat(path).catch(() => null))?.size ?? 0;
+	}
+	return total;
+}
+
+const sizeText = (bytes: number) =>
+	bytes < 1e6 ? `${Math.ceil(bytes / 1e3)} KB` : bytes < 1e9 ? `${(bytes / 1e6).toFixed(1)} MB` : `${(bytes / 1e9).toFixed(1)} GB`;
+
+/** The link (or older script) the installer put into the PATH, if it is ours */
+async function commandLink(): Promise<string | null> {
+	const bin = (await readJson<{ bin?: string }>(join(home, 'config.json')))?.bin;
+	if (!bin) return null;
+	const path = join(bin, 'in-browser-hub');
+	const info = await lstat(path).catch(() => null);
+	if (!info) return null;
+	if (info.isSymbolicLink()) return resolve(bin, await readlink(path)).startsWith(resolve(home)) ? path : null;
+	return (await readFile(path, 'utf8').catch(() => '')).includes(resolve(home)) ? path : null;
+}
+
+/** Takes the hub off this computer: services, command, firewall rule, data folder; synced folders only when confirmed */
+async function removeAll(confirmed: boolean) {
+	const interactive = Boolean(process.stdin.isTTY);
+	const names = await readdir(join(home, 'instances')).catch(() => [] as string[]);
+	const link = await commandLink();
+	console.log('This removes the hub from this computer:');
+	console.log(`  the background services and the firewall rule${names.length ? ` of ${names.join(', ')}` : ''}`);
+	if (link) console.log(`  the command ${link}`);
+	console.log(`  ${home} – the starter, the versions and each instance's key and state`);
+	if (!confirmed) {
+		if (!interactive) throw new Error('Confirm with: remove --yes');
+		if (!(await ask('Remove it? [y/N] '))) return console.log('Nothing removed.');
+	}
+	const keep: string[] = [];
+	const drop: string[] = [];
+	for (const name of names) {
+		const folder = (await readJson<InstanceConfig>(join(instanceDir(name), 'config.json')))?.folder;
+		if (!folder || !existsSync(folder)) continue;
+		const question = `Delete the synced folder of "${name}", ${folder} (${sizeText(await folderSize(folder))}), too? Your other devices keep their copy. [y/N] `;
+		(interactive && (await ask(question)) ? drop : keep).push(resolve(folder));
+	}
+	await removeServices(names);
+	if (link) await rm(link, { force: true });
+	if (process.platform === 'win32') {
+		const script = `$p = [Environment]::GetEnvironmentVariable('Path', 'User'); [Environment]::SetEnvironmentVariable('Path', ((($p -split ';') | Where-Object { $_ -and $_ -ne '${home.replace(/'/g, "''")}' }) -join ';'), 'User')`;
+		spawnSync('powershell.exe', ['-NoProfile', '-Command', script], { stdio: 'ignore', windowsHide: true });
+	}
+	for (const folder of drop) await rm(folder, { recursive: true, force: true });
+	await removeExcept(resolve(home), keep);
+	console.log('\nThe hub is removed.');
+	for (const folder of keep) console.log(`Kept: ${folder}`);
+	console.log('Remove this computer in Files under "Your devices" too, so your devices stop waiting for it. Node.js stays installed.');
+}
+
 const HELP = `in-browser hub: keeps your files syncing with your devices while no browser is open.
 
   pair <name> [--folder <dir>] [--name <device name>] [--exclude <folder>]…
@@ -224,6 +295,8 @@ const HELP = `in-browser hub: keeps your files syncing with your devices while n
   run <name>            run an instance in the foreground
   install <name>        run it in the background (systemd user service / Windows task)
   uninstall <name>      stop running it in the background (keeps its data)
+  remove [--yes]        take the hub off this computer: all services, the command and the data;
+                        asks for each synced folder whether it goes too (without an answer it stays)
   status [<name>]       devices and folder of one or all instances
   update                look for a new version now
 
@@ -236,6 +309,9 @@ async function main() {
 	rest.forEach((arg, i) => arg.startsWith('--') && (options[arg.slice(2)] = rest[i + 1] ?? ''));
 	const excluded = rest.filter((arg, i) => rest[i - 1] === '--exclude');
 	if (Number(process.versions.node.split('.')[0]) < NODE_MIN) throw new Error(`Needs Node ${NODE_MIN} or newer (this is ${process.versions.node}).`);
+	// The command follows the installed starter (and knows this Node as the way out); not written by `remove`
+	const installed = self === join(home, 'starter.js') && command !== 'remove';
+	const launcher = installed ? await writeLauncher(home, self, process.execPath, NODE_MIN) : launcherFiles(home, self, process.execPath, NODE_MIN);
 	switch (command) {
 		case 'pair':
 			if (!positional[0]) throw new Error('Usage: pair <name>');
@@ -244,9 +320,11 @@ async function main() {
 			return run(positional[0]);
 		case 'install':
 			await instance(checkName(positional[0]));
-			return install(positional[0], self);
+			return install(positional[0], launcher.service);
 		case 'uninstall':
 			return uninstall(checkName(positional[0]));
+		case 'remove':
+			return removeAll('yes' in options);
 		case 'status':
 			return status(positional[0]);
 		case 'update': {
