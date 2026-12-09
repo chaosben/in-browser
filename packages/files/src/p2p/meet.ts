@@ -46,7 +46,8 @@ export interface HubTicket {
 }
 
 const FINGERPRINT = /^sha-256 ([0-9A-F]{2}:){31}[0-9A-F]{2}$/;
-const ICE_CHARS = /^[A-Za-z0-9+/]{4,256}$/;
+/** An ICE user name or password */
+export const ICE_CHARS = /^[A-Za-z0-9+/]{4,256}$/;
 
 /** A certificate fingerprint as the SDP writes it, normalized; null when it isn't one */
 export function fingerprintOf(value: unknown): string | null {
@@ -102,6 +103,8 @@ export function hubOffer(ticket: Ticket): string {
 /** The device's answer as the hub puts it together: its own offer with the device's ICE user (from the first
  * connection check) and certificate; the device takes the client role of DTLS */
 export function deviceAnswer(hubSdp: string, ufrag: string, fingerprint: string): string {
+	// Both come from outside and become lines of the description
+	if (!ICE_CHARS.test(ufrag) || !fingerprintOf(fingerprint)) throw new Error('Refused');
 	return hubSdp
 		.split(/\r?\n/)
 		.filter((line) => !/^a=(candidate|end-of-candidates|ice-lite|ice-options|fingerprint)/.test(line))

@@ -216,6 +216,7 @@ const de: FilesMessages = {
 		selfBehind: 'Dieses Gerät ist nicht aktuell',
 		removed: 'Dieses Gerät wurde aus deinen Geräten entfernt',
 		online: 'verbunden',
+		throughHub: 'über den Hub verbunden',
 		lastSeen: (ago) => `zuletzt gesehen ${ago}`,
 		lastSeenVia: (ago, via) => `zuletzt ${ago} von ${via} gesehen`,
 		never: 'noch nicht gesehen',

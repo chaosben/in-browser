@@ -484,7 +484,7 @@ export interface Diagnostics {
 	self: string;
 	stun: string;
 	relays: { url: string; connected: boolean }[];
-	peers: { id: string; name: string; connection: string; rtt: number | null; found: 'relays' | 'hub' | 'ticket' }[];
+	peers: { id: string; name: string; connection: string; rtt: number | null; found: 'relays' | 'hub' | 'ticket' | 'pass' }[];
 }
 
 async function diagnosticsHere(): Promise<Diagnostics> {

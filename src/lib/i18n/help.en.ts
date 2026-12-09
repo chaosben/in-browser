@@ -261,7 +261,8 @@ const help = {
 					items: {
 						unreachable: {
 							title: '“Online, but can’t be reached”',
-							text: 'Both devices are online, but the network blocks direct connections – often mobile data, company or hotel networks. There is no relay server for files. Try the same Wi-Fi, or set up a hub at home with forwarded ports: devices can reach it from almost anywhere.'
+							text: 'Both devices are online, but the network blocks direct connections – often mobile data, company or hotel networks. There is no relay server of ours for files. With a hub that both devices reach, they connect through it instead: the device list then says “connected through the hub”. That is slower than a direct connection, and the files pass through your hub encrypted, so it can’t read them. Without a hub, try the same Wi-Fi, or set up a hub at home with forwarded ports: devices can reach it from almost anywhere.',
+							tip: 'Seeing “connected through the hub” often? Everything works, only slower. Put both devices into the same Wi-Fi when you move large files.'
 						},
 						outdated: {
 							title: '“Needs an update” or “Runs a newer version”',
@@ -458,7 +459,7 @@ const help = {
 						},
 						meeting: {
 							title: 'Where your devices meet',
-							text: 'Each device remembers where it last reached the hub and looks for it there first when the page opens – directly, usually within a fraction of a second. Through the hub it finds your other devices that are online, so they connect without the public relays. If the hub can’t be reached there – switched off, restarted, or at a new address – devices find each other through the public relays as before and learn the new way to the hub there; after a restart of the hub that happens once. Adding a device and sharing with guests always go through the relays. The hub has room for about 12 devices this way; further ones find it through the relays.'
+							text: 'Each device remembers where it last reached the hub and looks for it there first when the page opens – directly, usually within a fraction of a second. Through the hub it finds your other devices that are online, so they connect without the public relays. If the hub can’t be reached there – switched off, restarted, or at a new address – devices find each other through the public relays as before and learn the new way to the hub there; after a restart of the hub that happens once. Adding a device and sharing with guests always go through the relays. The hub has room for about 12 devices this way; further ones find it through the relays. When two of your devices can’t connect directly – a network that blocks it –, the hub passes their data on, encrypted so that only they can read it; a direct connection takes over as soon as one works.'
 						},
 						needs: {
 							title: 'What you need',
@@ -611,7 +612,7 @@ const help = {
 						},
 						meeting: {
 							title: 'Only your devices meet there',
-							text: 'Each of your devices gets its own way in to the hub, valid once and bound to a key that only its browser keeps; a removed device loses it. The hub connects only your devices with each other, and they check each other as everywhere else, so the hub can’t listen in on the connections it arranges.'
+							text: 'Each of your devices gets its own way in to the hub, valid once and bound to a key that only its browser keeps; a removed device loses it. The hub connects only your devices with each other, and they check each other as everywhere else, so the hub can’t listen in on the connections it arranges – also not on those it passes on: they are encrypted with keys only the two devices have.'
 						},
 						unencrypted: {
 							title: 'Files on disk',

@@ -12,6 +12,8 @@ export interface DeviceView {
 	online: boolean;
 	/** In the room, but no direct connection came about */
 	unreachable: boolean;
+	/** Connected, but not directly: the hub passes the frames on */
+	throughHub?: boolean;
 	/** Has an older protocol version: it needs the update */
 	outdated: boolean;
 	/** Has a newer protocol version: this device needs the update */

@@ -5,7 +5,7 @@ import type { Link } from './link.js';
 import type { Direct, MeetingPoint, Ticket } from './meet.js';
 import type { Network } from './network.js';
 import { memoryStore, type Store } from './store.js';
-import { folderTree, hub as relays, linkedPair, until } from './testing.js';
+import { folderTree, hub as relays, linkedPair, readText, until, writeText } from './testing.js';
 import type { P2pView } from './view.js';
 
 // The hub as meeting point (`meet.ts`): devices reach it with their ticket and find each other through it; without
@@ -59,7 +59,7 @@ function meetingPoint() {
 	return point;
 }
 
-async function device(network: Network, name: string, options: { meeting?: MeetingPoint; direct?: Direct } = {}, store = memoryStore(), tree?: TestDevice['tree']): Promise<TestDevice> {
+async function device(network: Network, name: string, options: { meeting?: MeetingPoint; direct?: Direct; now?: () => number } = {}, store = memoryStore(), tree?: TestDevice['tree']): Promise<TestDevice> {
 	tree ??= await folderTree(`meet-${name}`);
 	let view: P2pView | null = null;
 	const device = new Device({ store, tree, network, conflictLabel: (n) => `conflict ${n}`, onChange: (v) => (view = v), ...options });
@@ -71,6 +71,10 @@ async function device(network: Network, name: string, options: { meeting?: Meeti
 
 const online = (d: TestDevice, name: string) => d.view().devices.some((x) => x.name === name && x.online && !x.self);
 const foundAs = async (d: TestDevice, name: string) => (await d.device.connectionStats()).find((p) => p.name === name)?.found;
+
+/** What a device does every minute by itself: looks whom the hub can connect it with */
+const meetNow = (d: TestDevice) => (d.device as unknown as { meetOthers(): void }).meetOthers();
+const linkTo = (d: TestDevice, other: TestDevice) => (d.device as unknown as { peers: Map<string, { link: Link }> }).peers.get(other.device.identity.id)!.link;
 
 describe('the hub as meeting point', { timeout: 60_000 }, () => {
 	it('connects members through the hub without relays; a removed device no longer reaches it', async () => {
@@ -104,6 +108,54 @@ describe('the hub as meeting point', { timeout: 60_000 }, () => {
 		const b3 = await device(none, 'B', { direct }, b2.store, b2.tree);
 		await new Promise((r) => setTimeout(r, 3000));
 		expect(b3.view().devices.filter((d) => d.online && !d.self)).toEqual([]);
+	});
+
+	it('passes the frames on while two members can’t connect directly; a member that was removed gets none', async () => {
+		const network = relays();
+		const meeting = meetingPoint();
+		// The network between A and B blocks direct connections
+		let blocked = true;
+		let later = 0;
+		const now = () => Date.now() + later;
+		const call: Direct['call'] = (answer, timeout) => (blocked ? Promise.reject(new Error('blocked')) : browserDirect.call(answer, timeout));
+		const direct: Direct = { ...browserDirect, dial: (ticket) => meeting.dial(ticket), call };
+		const h = await device(network, 'H', { meeting });
+		const a = await device(network, 'A', { direct });
+		const b = await device(network, 'B', { direct });
+		await h.device.createGroup('H');
+		await a.device.join((await h.device.invite()).code, 'A');
+		await b.device.join((await h.device.invite()).code, 'B');
+		await until(() => !!a.device.state.hub && !!b.device.state.hub, 20_000, 'tickets');
+		a.device.stop();
+		b.device.stop();
+		const none = relays();
+		const a2 = await device(none, 'A', { direct, now }, a.store, a.tree);
+		const b2 = await device(none, 'B', { direct, now }, b.store, b.tree);
+		await until(() => online(a2, 'B') && online(b2, 'A'), 30_000, 'A and B through the hub');
+		expect(await foundAs(a2, 'B')).toBe('pass');
+		expect(a2.view().devices.find((d) => d.name === 'B')?.throughHub).toBe(true);
+
+		// Files travel through it (encrypted end to end – the hub only passes the frames on)
+		await writeText(a2.tree, '/passed.txt', 'through the hub');
+		await a2.device.localChange(['/passed.txt']);
+		await until(async () => (await readText(b2.tree, '/passed.txt').catch(() => '')) === 'through the hub', 20_000, 'file on B');
+
+		// The network lets them through again: the next direct try (every 10 minutes) takes the pass's place and stays
+		blocked = false;
+		later = 11 * 60_000;
+		meetNow(a2);
+		meetNow(b2);
+		await until(async () => (await foundAs(a2, 'B')) === 'hub' && (await foundAs(b2, 'A')) === 'hub', 20_000, 'directly again');
+		expect(a2.view().devices.find((d) => d.name === 'B')?.throughHub).toBe(false);
+
+		// Blocked anew and the direct connection lost: the pass is back. Then B is removed – the hub drops it, and with
+		// it the pass
+		blocked = true;
+		later = 0;
+		linkTo(a2, b2).close();
+		await until(async () => (await foundAs(a2, 'B')) === 'pass' && (await foundAs(b2, 'A')) === 'pass', 30_000, 'through the hub again');
+		await a2.device.remove(b2.device.identity.id);
+		await until(() => !online(a2, 'B') && !online(h, 'B'), 15_000, 'the pass ends');
 	});
 
 	it('uses the relays when the ticket no longer works, and gets a new one there', async () => {

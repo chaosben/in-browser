@@ -108,7 +108,9 @@
 			: d.newer
 				? p.newer
 				: d.online
-				? p.online
+				? d.throughHub
+					? p.throughHub
+					: p.online
 				: d.unreachable
 					? p.unreachable
 					: d.lastSeen

@@ -25,6 +25,7 @@ import { advance, mergeDevices, mergeLogs, record, type Change, type DeviceInfo,
 import type { Link } from './link.js';
 import { HubRoom } from './hub-room.js';
 import { fingerprintOf, ticketOf, type Direct, type MeetingPoint } from './meet.js';
+import { PASS_HELD, PASS_TYPES, PassEnd, passSupported, type PassType } from './pass.js';
 import type { LogFn } from '../sync/log.js';
 import type { HeldFolder } from '../sync/plan.js';
 import { askAboveOf, profileNameOf } from '../settings.js';
@@ -69,6 +70,14 @@ const DIAL_WAIT = 4000;
 const CALL_WAIT = 20_000;
 /** A device the hub couldn't connect this one with is tried again after this long */
 const CALL_AGAIN = 60_000;
+/** A device connected only through the hub's pass is tried directly again after this long */
+const CALL_AGAIN_PASSED = 10 * 60_000;
+/** Two devices on the relays that haven't met there after this long get a pass through the hub */
+const RELAYS_GRACE = 30_000;
+/** A key of a pass's exchange is at most this long (X25519: 32 bytes) */
+const PASS_KEY = 64;
+/** Passes the hub keeps per device at most */
+const MAX_PASSES = 8;
 /** The hub waits for devices seen within this time (`MeetingPoint.keep`) */
 const MEET_FOR = 30 * 24 * 60 * 60 * 1000;
 
@@ -118,20 +127,25 @@ interface Peer {
 	again?: boolean;
 	/** Answers live requests (`live.ts`) */
 	live?: boolean;
-	/** How it was found: through the relays, through the hub, or it came with its ticket to the hub (`ticket`) */
+	/** How it was found: through the relays, through the hub, or it came with its ticket to the hub (`ticket`); `pass`:
+	 * no direct connection, the hub passes its frames on (`pass.ts`) */
 	found: Found;
+	/** It takes part in passes (an end, or the hub passing them on) */
+	pass?: boolean;
 	/** The other device is a hub that meets devices (its knowledge says so) */
 	hub?: boolean;
 	/** It asked this hub for a ticket: it reaches others through it */
 	meets?: boolean;
 }
 
-export type Found = 'relays' | 'hub' | 'ticket';
+export type Found = 'relays' | 'hub' | 'ticket' | 'pass';
 
-/** A device the hub can connect this one with: `direct` – it reached the hub directly (not on the relays) */
+/** A device the hub can connect this one with: `direct` – it reached the hub directly (not on the relays); `pass` – it
+ * can be connected through the hub when nothing direct works */
 interface HubPeer {
 	id: string;
 	direct: boolean;
+	pass: boolean;
 }
 
 export class Device {
@@ -179,6 +193,15 @@ export class Device {
 	private calling = new Set<string>();
 	private callFailed = new Map<string, number>();
 	private tellTimer?: ReturnType<typeof setTimeout>;
+	/** Since when the hub lists a device (two on the relays get a pass after `RELAYS_GRACE`) */
+	private listedSince = new Map<string, number>();
+	private graceTimer?: ReturnType<typeof setTimeout>;
+	/** This device takes part in passes (`pass.ts`): a hub always, a browser with X25519 */
+	private canPass = false;
+	/** Ends of passes of this device, by pass id */
+	private passEnds = new Map<string, { end: PassEnd; peer: string; via: Peer }>();
+	/** The hub: passes it passes on, by id, with the bytes it holds for them */
+	private passes = new Map<string, { ends: [string, string]; held: number }>();
 
 	constructor(private options: DeviceOptions) {}
 
@@ -202,6 +225,7 @@ export class Device {
 
 	async start() {
 		this.identity = await this.options.store.identity();
+		this.canPass = !!this.options.meeting || (!!this.options.direct && (await passSupported()));
 		this.state = await this.options.store.load();
 		this.state.invites = this.state.invites.filter((invite) => invite.expires > this.now());
 		this.group = resolve(this.state.ops, this.state.rooms);
@@ -239,6 +263,7 @@ export class Device {
 		this.reannounce.forEach(clearTimeout);
 		clearInterval(this.interval);
 		clearTimeout(this.tellTimer);
+		clearTimeout(this.graceTimer);
 		this.leaveDevices();
 		for (const room of this.shareRooms.values()) room.leave();
 		this.shareRooms.clear();
@@ -825,6 +850,7 @@ export class Device {
 		const epoch = this.epoch;
 		const current = () => epoch === this.epoch && !this.state.removed;
 		let peerId: string | null = null;
+		let signed = false;
 		let verified!: (ok: boolean) => void;
 		const signedIn = new Promise<boolean>((resolveSignIn) => (verified = resolveSignIn));
 		const guarded = (handler: Handler): Handler => async (params, upload) => {
@@ -887,7 +913,11 @@ export class Device {
 			return { value: this.knowledge() as unknown as Json };
 		});
 		handle('sizes', async (params) => ({ value: (await this.folderSizes(params as string)) as unknown as Json }));
-		this.handleMeeting(handle, () => (peerId ? this.peers.get(peerId) : undefined));
+		this.handleMeeting(
+			handle,
+			(method, handler) => rpc.handleNotice(method, (params, body) => void (signed && current() && handler(params, body))),
+			() => (peerId ? this.peers.get(peerId) : undefined)
+		);
 
 		const fail = () => {
 			verified(false);
@@ -902,6 +932,8 @@ export class Device {
 				const check = await checkHello(answer, myNonce, link.fingerprints(), this.state.ops);
 				clearTimeout(timer);
 				if (epoch !== this.epoch) return fail();
+				// Never this device itself (a pass bent back to where it came from)
+				if (answer.id === this.identity.id) return fail();
 				if (check.ok && expected && answer.id !== expected) {
 					this.log('signIn.rejected', { peer: this.nameOf(answer.id), reason: 'not the ticket’s device' });
 					return fail();
@@ -920,6 +952,8 @@ export class Device {
 				this.outdated.delete(peerId);
 				this.newer.delete(peerId);
 				this.unreachable.delete(peerId);
+				// A pass never takes the place of a direct connection (both can come about at the same moment)
+				if (found === 'pass' && this.connectedDirectly(peerId)) return fail();
 				this.peers.get(peerId)?.rpc.close();
 				const peer: Peer = { id: peerId, rpc, link, syncing: null, found };
 				this.peers.set(peerId, peer);
@@ -928,6 +962,7 @@ export class Device {
 					if (this.peers.get(peer.id) === peer) this.peers.delete(peer.id);
 					clearTimeout(peer.timer);
 					if (peer.meets) this.tellMeeting();
+					this.endPasses(peer);
 					// Lost a device the hub can bring back (it is still there)
 					if (!peer.hub && this.hubPeers.some((p) => p.id === peer.id)) setTimeout(() => this.meetOthers(), 2000);
 					this.emit();
@@ -935,6 +970,7 @@ export class Device {
 				await this.mergeMembers(check.ops);
 				if (!this.group?.members.has(peerId)) return fail();
 				verified(true);
+				signed = true;
 				const signedPeer = peerId;
 				this.bindEnd(`device:${signedPeer}`, () => ({ kind: 'device', name: this.group?.members.get(signedPeer)?.name ?? '' }), rpc, link, handle);
 				// Only now, and only once the partner has signed us in too (its handlers wait for that): the room secrets,
@@ -990,7 +1026,11 @@ export class Device {
 
 	/** The requests of the meeting point on a signed-in connection: a hub hands out tickets and passes offers on, a
 	 * browser hears who else is there and answers offers – only ever between members of the group */
-	private handleMeeting(handle: (method: string, handler: Handler) => void, peerOf: () => Peer | undefined) {
+	private handleMeeting(
+		handle: (method: string, handler: Handler) => void,
+		notice: (method: string, handler: (params: Json, body: Uint8Array) => void) => void,
+		peerOf: () => Peer | undefined
+	) {
 		const { meeting, direct } = this.options;
 		const refused = () => new Error('Refused');
 		if (meeting) {
@@ -1010,6 +1050,10 @@ export class Device {
 				if (!this.group?.members.has(peer.id) || !this.group.members.has(target.id)) throw refused();
 				return { value: await target.rpc.call('meet.offer', { from: peer.id, offer }) };
 			});
+			notice('meet.pass', (params, body) => {
+				const peer = peerOf();
+				if (peer) this.passOn(peer, params, body);
+			});
 		}
 		if (direct) {
 			handle('meet.online', async (params) => {
@@ -1017,16 +1061,21 @@ export class Device {
 				if (!hub?.hub) throw refused();
 				this.hubVia = hub;
 				this.hubPeers = (Array.isArray(params) ? params : []).flatMap((p) => {
-					const { id, direct } = (p ?? {}) as { id?: unknown; direct?: unknown };
-					return typeof id === 'string' ? [{ id, direct: direct === true }] : [];
+					const { id, direct, pass } = (p ?? {}) as { id?: unknown; direct?: unknown; pass?: unknown };
+					return typeof id === 'string' ? [{ id, direct: direct === true, pass: pass === true }] : [];
 				});
+				const now = this.now();
+				for (const id of [...this.listedSince.keys()]) if (!this.hubPeers.some((p) => p.id === id)) this.listedSince.delete(id);
+				for (const p of this.hubPeers) if (!this.listedSince.has(p.id)) this.listedSince.set(p.id, now);
+				clearTimeout(this.graceTimer);
+				this.graceTimer = setTimeout(() => this.meetOthers(), RELAYS_GRACE + 500);
 				this.meetOthers();
 			});
 			handle('meet.offer', async (params) => {
 				const hub = peerOf();
 				const { from, offer } = (params ?? {}) as { from?: unknown; offer?: unknown };
 				if (!hub?.hub || typeof from !== 'string' || typeof offer !== 'string' || from === this.identity.id || !this.group?.members.has(from)) throw refused();
-				if (this.peers.has(from)) throw new Error('Connected already');
+				if (this.connectedDirectly(from)) throw new Error('Connected already');
 				const { answer, link } = await direct.accept(offer, CALL_WAIT);
 				link.then(
 					(made) => this.attach(made, 'hub'),
@@ -1034,19 +1083,37 @@ export class Device {
 				);
 				return { value: answer };
 			});
+			notice('meet.pass', (params, body) => {
+				const hub = peerOf();
+				if (hub?.hub) this.passReceived(hub, params, body);
+			});
 		}
 	}
 
+	/** Connected to `id` other than through a pass */
+	private connectedDirectly(id: string) {
+		const peer = this.peers.get(id);
+		return !!peer && peer.found !== 'pass';
+	}
+
 	/** Connects this device through the hub with those there it has no connection to. Who starts: a device that reached
-	 * the hub directly, towards one on the relays, or the smaller ID of two direct ones (two on the relays meet there) */
+	 * the hub directly, towards one on the relays, or the smaller ID of two direct ones. Two on the relays meet there –
+	 * when they haven't after `RELAYS_GRACE`, the smaller ID opens a pass. A device connected through a pass only is
+	 * tried directly again now and then (a direct connection replaces the pass). */
 	private meetOthers() {
 		const { direct } = this.options;
 		const via = this.hubVia;
-		if (!direct || !via || this.peers.get(via.id) !== via || !this.hubRoom?.direct) return;
+		if (!direct || !via || this.peers.get(via.id) !== via) return;
+		const mine = !!this.hubRoom?.direct;
 		for (const other of this.hubPeers) {
-			if (other.id === this.identity.id || this.peers.has(other.id) || this.calling.has(other.id) || !this.group?.members.has(other.id)) continue;
-			if (other.direct && this.identity.id > other.id) continue;
-			if ((this.callFailed.get(other.id) ?? -Infinity) > this.now() - CALL_AGAIN) continue;
+			if (other.id === this.identity.id || this.connectedDirectly(other.id) || this.calling.has(other.id) || !this.group?.members.has(other.id)) continue;
+			if (!mine && !other.direct) {
+				if (this.identity.id < other.id && this.now() - (this.listedSince.get(other.id) ?? this.now()) >= RELAYS_GRACE) this.openPass(other.id);
+				continue;
+			}
+			if (!mine || (other.direct && this.identity.id > other.id)) continue;
+			const passed = this.peers.get(other.id)?.found === 'pass';
+			if ((this.callFailed.get(other.id) ?? -Infinity) > this.now() - (passed ? CALL_AGAIN_PASSED : CALL_AGAIN)) continue;
 			this.calling.add(other.id);
 			this.log('meet.call', { peer: this.nameOf(other.id) });
 			direct
@@ -1056,19 +1123,118 @@ export class Device {
 						this.callFailed.delete(other.id);
 						this.attach(link, 'hub');
 					},
-					(e: unknown) => this.notMet(other.id, e)
+					(e: unknown) => this.notMet(other.id, e, true)
 				)
 				.finally(() => this.calling.delete(other.id));
 		}
 	}
 
-	/** No connection came about through the hub */
-	private notMet(id: string, e: unknown) {
+	/** No direct connection came about through the hub; the side that called opens a pass instead (it alone surely
+	 * knows: the offer may not have reached the other side) */
+	private notMet(id: string, e: unknown, called = false) {
 		this.log('meet.failed', { peer: this.nameOf(id), error: e instanceof Error ? e.message : String(e) });
 		this.callFailed.set(id, this.now());
 		if (this.peers.has(id)) return;
 		this.unreachable.add(id);
 		this.emit();
+		if (called) this.openPass(id);
+	}
+
+	/** Sends towards `to` through the hub `via`, for pass `s` */
+	private passWire(via: Peer, to: string, s: string) {
+		return (type: PassType, body?: Uint8Array, count?: number) => via.rpc.notice('meet.pass', { to, s, t: type, ...(count !== undefined && { n: count }) }, body);
+	}
+
+	/** Opens a pass to `id` through the hub (both ends take part, no connection to it yet) */
+	private openPass(id: string) {
+		const via = this.hubVia;
+		if (!this.canPass || !via?.pass || this.peers.get(via.id) !== via || this.peers.has(id)) return;
+		if (!this.hubPeers.some((p) => p.id === id && p.pass) || [...this.passEnds.values()].some((p) => p.peer === id)) return;
+		const s = crypto.randomUUID();
+		const end = new PassEnd(this.passWire(via, id, s));
+		this.passEnds.set(s, { end, peer: id, via });
+		this.log('pass.open', { peer: this.nameOf(id) });
+		end.start().then(
+			(link) => this.attachPass(s, link),
+			(e: unknown) => {
+				this.passEnds.delete(s);
+				end.close();
+				this.log('pass.failed', { peer: this.nameOf(id), error: e instanceof Error ? e.message : String(e) });
+			}
+		);
+	}
+
+	private attachPass(s: string, link: Link) {
+		link.onClose(() => this.passEnds.delete(s));
+		this.attach(link, 'pass');
+	}
+
+	/** A browser: what the hub passed on for one of its passes, or the opening of a new one */
+	private passReceived(hub: Peer, params: Json, body: Uint8Array) {
+		const { from, s, t, n } = (params ?? {}) as { from?: unknown; s?: unknown; t?: unknown; n?: unknown };
+		if (typeof from !== 'string' || typeof s !== 'string' || !PASS_TYPES.includes(t as PassType)) return;
+		const count = typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 ? n : undefined;
+		const known = this.passEnds.get(s);
+		if (t !== 'open') {
+			if (known && known.peer === from && known.via === hub) known.end.receive(t as PassType, body, count);
+			return;
+		}
+		const wire = this.passWire(hub, from, s);
+		if (known || !this.canPass || from === this.identity.id || !this.group?.members.has(from) || this.connectedDirectly(from)) return void wire('close').catch(() => {});
+		const end = new PassEnd(wire);
+		this.passEnds.set(s, { end, peer: from, via: hub });
+		end.accept(body).then(
+			(link) => this.attachPass(s, link),
+			() => {
+				this.passEnds.delete(s);
+				end.close();
+			}
+		);
+	}
+
+	/** The hub: passes a frame of a pass on to its other end – only between signed-in members that take part, with at
+	 * most `PASS_HELD` bytes held per pass (an end that sends more than it may loses the pass) */
+	private passOn(peer: Peer, params: Json, body: Uint8Array) {
+		const { to, s, t, n } = (params ?? {}) as { to?: unknown; s?: unknown; t?: unknown; n?: unknown };
+		if (typeof s !== 'string' || s.length > 64 || !PASS_TYPES.includes(t as PassType)) return;
+		const forward = (target: Peer, type: PassType, data?: Uint8Array) =>
+			target.rpc.notice('meet.pass', { from: peer.id, s, t: type, ...(typeof n === 'number' && { n }) }, data);
+		const refuse = () => void peer.rpc.notice('meet.pass', { from: typeof to === 'string' ? to : '', s, t: 'close' }).catch(() => {});
+		const member = (id: string) => !!this.group?.members.has(id);
+		if (t === 'open') {
+			const target = typeof to === 'string' ? this.peers.get(to) : undefined;
+			const count = (id: string) => [...this.passes.values()].filter((p) => p.ends.includes(id)).length;
+			if (!peer.meets || !peer.pass || !target?.meets || !target.pass || target === peer || !member(peer.id) || !member(target.id)) return refuse();
+			if (body.length > PASS_KEY || this.passes.has(s) || count(peer.id) >= MAX_PASSES || count(target.id) >= MAX_PASSES) return refuse();
+			this.passes.set(s, { ends: [peer.id, target.id], held: 0 });
+			this.log('pass.on', { from: this.nameOf(peer.id), to: this.nameOf(target.id) });
+			void forward(target, 'open', body).catch(() => {});
+			return;
+		}
+		const pass = this.passes.get(s);
+		// A pass that is gone (or never was this device's): its end hears so
+		if (!pass || !pass.ends.includes(peer.id)) return t === 'close' ? undefined : refuse();
+		const target = this.peers.get(pass.ends[0] === peer.id ? pass.ends[1] : pass.ends[0]);
+		if (t === 'close' || !target || (t === 'accept' && body.length > PASS_KEY) || pass.held + body.length > PASS_HELD) {
+			this.passes.delete(s);
+			if (target) void forward(target, 'close').catch(() => {});
+			if (t !== 'close') refuse();
+			return;
+		}
+		pass.held += body.length;
+		const done = () => void (pass.held -= body.length);
+		forward(target, t as PassType, body).then(done, done);
+	}
+
+	/** A connection went: the passes through it end (the hub tells the other ends) */
+	private endPasses(peer: Peer) {
+		for (const p of this.passEnds.values()) if (p.via === peer) p.end.close();
+		for (const [s, pass] of this.passes) {
+			if (!pass.ends.includes(peer.id)) continue;
+			this.passes.delete(s);
+			const other = this.peers.get(pass.ends[0] === peer.id ? pass.ends[1] : pass.ends[0]);
+			void other?.rpc.notice('meet.pass', { from: peer.id, s, t: 'close' }).catch(() => {});
+		}
 	}
 
 	/** The hub tells every device that meets through it who else does (shortly after a change, once for several) */
@@ -1078,7 +1244,7 @@ export class Device {
 		this.tellTimer = setTimeout(() => {
 			const meeting = [...this.peers.values()].filter((peer) => peer.meets);
 			for (const peer of meeting) {
-				const others = meeting.filter((other) => other !== peer).map((other) => ({ id: other.id, direct: other.found === 'ticket' }));
+				const others = meeting.filter((other) => other !== peer).map((other) => ({ id: other.id, direct: other.found === 'ticket', pass: !!other.pass }));
 				peer.rpc.call('meet.online', others).catch(() => {});
 			}
 		}, 300);
@@ -1245,7 +1411,7 @@ export class Device {
 	// --- What devices know ---
 
 	private knowledge(): Knowledge {
-		return { log: this.state.log, vector: this.state.vector, scope: this.state.scope, devices: this.state.devices, live: true, ...(this.options.meeting && { meet: true }) };
+		return { log: this.state.log, vector: this.state.vector, scope: this.state.scope, devices: this.state.devices, live: true, ...(this.options.meeting && { meet: true }), ...(this.canPass && { pass: true }) };
 	}
 
 	/** Merges what another device knows; `synced`: right after a sync without failures with it */
@@ -1255,6 +1421,7 @@ export class Device {
 		if (connected) {
 			connected.live = !!theirs.live;
 			connected.hub = !!theirs.meet;
+			connected.pass = !!theirs.pass;
 		}
 		const log = mergeLogs(this.state.log, theirs.log ?? []);
 		this.state.log = log;
@@ -1434,6 +1601,7 @@ export class Device {
 				self,
 				online: self || !!peer,
 				unreachable: !peer && this.unreachable.has(id),
+				throughHub: peer?.found === 'pass',
 				outdated: this.outdated.has(id),
 				newer: this.newer.has(id),
 				syncing: peer?.syncing ?? null,
@@ -1516,4 +1684,6 @@ export interface Knowledge {
 	live?: boolean;
 	/** A hub that meets devices (`meet.ts`): it hands out tickets and connects devices with each other */
 	meet?: boolean;
+	/** Takes part in passes through the hub (`pass.ts`) */
+	pass?: boolean;
 }

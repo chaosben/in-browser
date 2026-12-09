@@ -241,6 +241,7 @@ const en = {
 		selfBehind: 'This device is not up to date',
 		removed: 'This device was removed from your devices',
 		online: 'connected',
+		throughHub: 'connected through the hub',
 		lastSeen: (ago: string) => `last seen ${ago}`,
 		/** Seen by another device, not by this one */
 		lastSeenVia: (ago: string, via: string) => `last seen ${ago} by ${via}`,

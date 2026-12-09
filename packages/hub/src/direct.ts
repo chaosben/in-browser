@@ -2,7 +2,7 @@ import { createSocket } from 'node:dgram';
 import { networkInterfaces } from 'node:os';
 import { RTCPeerConnection, type RTCDataChannel } from 'werift';
 import type { Link } from '@in-browser/files/p2p/link.js';
-import { deviceAnswer, pairFingerprints, pieceLink, type MeetingPoint, type Ticket } from '@in-browser/files/p2p/meet.js';
+import { deviceAnswer, ICE_CHARS, pairFingerprints, pieceLink, type MeetingPoint, type Ticket } from '@in-browser/files/p2p/meet.js';
 
 // The hub's side of the meeting point (`meet.ts` of `@in-browser/files`): per device of the group one waiting ICE lite
 // connection. Its credentials are random and live in this process only – after a restart the devices find the hub
@@ -27,10 +27,12 @@ export interface MeetingOptions {
 	portRange?: [number, number];
 	/** The router's public IPv4, when it forwards `portRange` to this computer */
 	publicAddress?: () => string | undefined;
+	/** Tests: how long a connection a device started on may take to open (`OPEN_WAIT`) */
+	openWait?: number;
 	log?: (line: string) => void;
 }
 
-export function meetingPoint({ portRange, publicAddress, log = () => {} }: MeetingOptions = {}): MeetingPoint {
+export function meetingPoint({ portRange, publicAddress, openWait = OPEN_WAIT, log = () => {} }: MeetingOptions = {}): MeetingPoint {
 	const waiting = new Map<string, Waiting>();
 	const handlers: ((link: Link, device: string) => void)[] = [];
 
@@ -46,7 +48,7 @@ export function meetingPoint({ portRange, publicAddress, log = () => {} }: Meeti
 			if (waiting.size >= MAX_WAITING) return null;
 			let made: Waiting;
 			try {
-				made = await wait(fingerprint, portRange, (link) => {
+				made = await wait(fingerprint, portRange, openWait, (link) => {
 					if (waiting.get(device) === made) waiting.delete(device);
 					handlers.forEach((handler) => handler(link, device));
 				}, () => drop(device, made));
@@ -73,10 +75,11 @@ export function meetingPoint({ portRange, publicAddress, log = () => {} }: Meeti
 
 /** One waiting connection for the device whose certificate has `fingerprint`; `hosts` of its ticket name the ports per
  * family (address `0.0.0.0` / `::`), `hostsOf` puts in the addresses */
-async function wait(fingerprint: string, portRange: [number, number] | undefined, opened: (link: Link) => void, failed: () => void): Promise<Waiting> {
+async function wait(fingerprint: string, portRange: [number, number] | undefined, openWait: number, opened: (link: Link) => void, failed: () => void): Promise<Waiting> {
 	let answered = false;
 	let ready = false;
 	let local = '';
+	let name = '';
 	const connection: RTCPeerConnection = new RTCPeerConnection({
 		iceLite: true,
 		iceServers: [],
@@ -85,17 +88,21 @@ async function wait(fingerprint: string, portRange: [number, number] | undefined
 		iceUseIpv6: true,
 		iceInterfaceAddresses: { udp4: '0.0.0.0', udp6: '::' },
 		...(portRange && { icePortRange: portRange }),
-		// The device's answer is put together from its first connection check, which carries its ICE user name
+		// The device's answer is put together from its first connection check, which carries its ICE user name.
+		// Anybody can send to the open port, and the library doesn't check a check's signature: only one that names this
+		// connection counts (the name is on the ticket alone), everything else stays unanswered and uses nothing up.
+		// What keeps strangers out is the certificate and the sign-in.
 		iceFilterStunResponse: (message) => {
 			if (ready) return true;
 			if (!answered) {
+				const [to, ufrag, ...more] = String(message.getAttributeValue('USERNAME') ?? '').split(':');
+				if (!name || to !== name || more.length || !ICE_CHARS.test(ufrag ?? '')) return false;
 				answered = true;
-				const ufrag = String(message.getAttributeValue('USERNAME') ?? '').split(':')[1] ?? '';
 				connection.setRemoteDescription({ type: 'answer', sdp: deviceAnswer(local, ufrag, fingerprint) }).then(
 					() => (ready = true),
 					() => failed()
 				);
-				setTimeout(() => channel.readyState !== 'open' && failed(), OPEN_WAIT);
+				setTimeout(() => channel.readyState !== 'open' && failed(), openWait);
 			}
 			// Unanswered: the device asks again, and is answered once the description is set
 			return false;
@@ -120,11 +127,12 @@ async function wait(fingerprint: string, portRange: [number, number] | undefined
 		throw new Error('no address bound');
 	}
 	const hub = `sha-256 ${own.toUpperCase()}`;
+	name = /^a=ice-ufrag:(\S+)/m.exec(local)![1];
 	channel.stateChanged.subscribe((state) => state === 'open' && opened(channelLink(channel, connection, () => pairFingerprints(hub, fingerprint))));
 	return {
 		connection,
 		ticket: {
-			ufrag: /^a=ice-ufrag:(\S+)/m.exec(local)![1],
+			ufrag: name,
 			pwd: /^a=ice-pwd:(\S+)/m.exec(local)![1],
 			fingerprint: hub,
 			hosts

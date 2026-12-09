@@ -5,11 +5,12 @@ import type { Link } from './link.js';
 // A frame is `[4 bytes header length][header JSON][body]`. Header kinds:
 //   q request {i, m, p, up}   u upload chunk {i}   U upload end {i}
 //   r response {i, v, down}   d download chunk {i} D download end {i}   x error {i, e}
+//   n notice {m, p} with a body, no answer (frames the hub passes on, `pass.ts`; an older end ignores it)
 
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 
 interface Header {
-	k: 'q' | 'u' | 'U' | 'r' | 'd' | 'D' | 'x';
+	k: 'q' | 'u' | 'U' | 'r' | 'd' | 'D' | 'x' | 'n';
 	i: number;
 	m?: string;
 	p?: Json;
@@ -75,6 +76,7 @@ export class Rpc {
 	private pending = new Map<number, Pending>();
 	private uploads = new Map<number, ReadableStreamDefaultController<Uint8Array>>();
 	private handlers = new Map<string, Handler>();
+	private noticeHandlers = new Map<string, (params: Json, body: Uint8Array<ArrayBuffer>) => void>();
 	private sending: Promise<void> = Promise.resolve();
 	private closed = false;
 
@@ -85,6 +87,16 @@ export class Rpc {
 
 	handle(method: string, handler: Handler) {
 		this.handlers.set(method, handler);
+	}
+
+	handleNotice(method: string, handler: (params: Json, body: Uint8Array<ArrayBuffer>) => void) {
+		this.noticeHandlers.set(method, handler);
+	}
+
+	/** Sends a notice with a body (no answer); resolves once it is handed over (backpressure) */
+	notice(method: string, params: Json, body?: Uint8Array): Promise<void> {
+		if (this.closed) return Promise.reject(new Error('Connection closed'));
+		return this.send({ k: 'n', i: 0, m: method, p: params }, body);
 	}
 
 	/**
@@ -165,6 +177,7 @@ export class Rpc {
 		const { header, body } = decodeFrame<Header>(frame);
 		const { k, i } = header;
 		if (k === 'q') this.serve(header, body);
+		else if (k === 'n') this.noticeHandlers.get(header.m ?? '')?.(header.p ?? null, body.slice());
 		else if (k === 'u') this.uploads.get(i)?.enqueue(body.slice());
 		else if (k === 'U') {
 			this.uploads.get(i)?.close();

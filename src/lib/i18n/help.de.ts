@@ -257,7 +257,8 @@ const help: typeof enHelp = {
 					items: {
 						unreachable: {
 							title: '„Online, aber nicht erreichbar“',
-							text: 'Beide Geräte sind online, aber das Netz blockiert direkte Verbindungen – oft Mobilfunk, Firmen- oder Hotel-WLAN. Einen Umweg-Server für Dateien gibt es nicht. Versuch es im selben WLAN, oder richte zu Hause einen Hub mit freigegebenen Ports ein: Den erreichen deine Geräte fast überall.'
+							text: 'Beide Geräte sind online, aber das Netz blockiert direkte Verbindungen – oft Mobilfunk, Firmen- oder Hotel-WLAN. Einen Umweg-Server von uns für Dateien gibt es nicht. Mit einem Hub, den beide Geräte erreichen, verbinden sie sich stattdessen über ihn: In der Geräteliste steht dann „über den Hub verbunden“. Das ist langsamer als eine direkte Verbindung, und die Dateien laufen verschlüsselt durch deinen Hub, sodass er sie nicht lesen kann. Ohne Hub versuch es im selben WLAN, oder richte zu Hause einen Hub mit freigegebenen Ports ein: Den erreichen deine Geräte fast überall.',
+							tip: 'Siehst du oft „über den Hub verbunden“? Alles funktioniert, nur langsamer. Bring beide Geräte ins selbe WLAN, wenn du große Dateien bewegst.'
 						},
 						outdated: {
 							title: '„Braucht ein Update“ oder „Hat eine neuere Version“',
@@ -454,7 +455,7 @@ const help: typeof enHelp = {
 						},
 						meeting: {
 							title: 'Wo sich deine Geräte treffen',
-							text: 'Jedes Gerät merkt sich, wo es den Hub zuletzt erreicht hat, und sucht ihn dort zuerst, sobald die Seite aufgeht – direkt, meist in einem Bruchteil einer Sekunde. Über den Hub findet es deine anderen Geräte, die online sind, sodass sie sich ohne die öffentlichen Relays verbinden. Ist der Hub dort nicht erreichbar – ausgeschaltet, neu gestartet oder unter einer neuen Adresse –, finden sich die Geräte wie bisher über die öffentlichen Relays und lernen dort den neuen Weg zum Hub; nach einem Neustart des Hubs passiert das einmal. Ein Gerät hinzufügen und Freigaben für Gäste laufen immer über die Relays. Der Hub hat so Platz für etwa 12 Geräte; weitere finden ihn über die Relays.'
+							text: 'Jedes Gerät merkt sich, wo es den Hub zuletzt erreicht hat, und sucht ihn dort zuerst, sobald die Seite aufgeht – direkt, meist in einem Bruchteil einer Sekunde. Über den Hub findet es deine anderen Geräte, die online sind, sodass sie sich ohne die öffentlichen Relays verbinden. Ist der Hub dort nicht erreichbar – ausgeschaltet, neu gestartet oder unter einer neuen Adresse –, finden sich die Geräte wie bisher über die öffentlichen Relays und lernen dort den neuen Weg zum Hub; nach einem Neustart des Hubs passiert das einmal. Ein Gerät hinzufügen und Freigaben für Gäste laufen immer über die Relays. Der Hub hat so Platz für etwa 12 Geräte; weitere finden ihn über die Relays. Können sich zwei deiner Geräte nicht direkt verbinden – ein Netz, das es verhindert –, reicht der Hub ihre Daten durch, so verschlüsselt, dass nur sie sie lesen können; sobald eine direkte Verbindung klappt, übernimmt sie.'
 						},
 						needs: {
 							title: 'Was du brauchst',
@@ -607,7 +608,7 @@ const help: typeof enHelp = {
 						},
 						meeting: {
 							title: 'Dort treffen sich nur deine Geräte',
-							text: 'Jedes deiner Geräte bekommt seinen eigenen Zugang zum Hub, einmal gültig und an einen Schlüssel gebunden, den nur sein Browser hat; ein entferntes Gerät verliert ihn. Der Hub verbindet nur deine Geräte miteinander, und sie prüfen sich gegenseitig wie überall, sodass der Hub die Verbindungen, die er vermittelt, nicht mitlesen kann.'
+							text: 'Jedes deiner Geräte bekommt seinen eigenen Zugang zum Hub, einmal gültig und an einen Schlüssel gebunden, den nur sein Browser hat; ein entferntes Gerät verliert ihn. Der Hub verbindet nur deine Geräte miteinander, und sie prüfen sich gegenseitig wie überall, sodass der Hub die Verbindungen, die er vermittelt, nicht mitlesen kann – auch nicht die, die er durchreicht: Sie sind mit Schlüsseln verschlüsselt, die nur die beiden Geräte haben.'
 						},
 						unencrypted: {
 							title: 'Dateien auf der Festplatte',

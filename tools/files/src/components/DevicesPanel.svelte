@@ -88,7 +88,7 @@
 		if (d.outdated) return m.devices.outdated;
 		if (d.newer) return m.devices.newer;
 		if (d.syncing) return m.devices.syncing(d.syncing.done, d.syncing.total);
-		if (d.online) return m.devices.online;
+		if (d.online) return d.throughHub ? m.devices.throughHub : m.devices.online;
 		if (d.unreachable) return m.devices.unreachable;
 		if (!d.lastSeen) return m.devices.never;
 		return d.via ? m.devices.lastSeenVia(ago(d.lastSeen), d.via) : m.devices.lastSeen(ago(d.lastSeen));
