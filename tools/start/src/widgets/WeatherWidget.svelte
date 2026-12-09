@@ -1,6 +1,6 @@
 <script lang="ts">
 	// The weather of one place: now and today (compact), or with the next hours and seven days (detailed). The
-	// forecast is a job (`@in-browser/jobs`, kind `weather`): fetched by this browser or the user's p2p-node, from
+	// forecast is a job (`@in-browser/jobs`, kind `weather`): fetched by this browser or the user's hub, from
 	// Open-Meteo, whose data needs its name beside it.
 	import { untrack } from 'svelte';
 	import { jobs } from '@in-browser/jobs/client.svelte.js';

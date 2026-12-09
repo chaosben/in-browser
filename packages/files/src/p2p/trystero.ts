@@ -12,7 +12,7 @@ const APP_ID = 'in-browser/files';
  * (its default is picked from a list that changes with its versions – devices on different versions of the site
  * would then wait in different places, online and without an error). The first five are what every version before
  * used; the rest is reserve for failures and rate limits of single relays.
- * Changing it: keep the relays of the versions still in use (open tabs, installed apps, p2p-nodes before their
+ * Changing it: keep the relays of the versions still in use (open tabs, installed apps, hubs before their
  * update) for a while, and only ever drop a few at a time.
  */
 export const RELAYS: readonly string[] = [
@@ -28,9 +28,9 @@ export const RELAYS: readonly string[] = [
 export const STUN: readonly string[] = ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'];
 
 export interface TrysteroOptions {
-	/** WebRTC outside the browser (the p2p-node in Node) */
+	/** WebRTC outside the browser (the hub in Node) */
 	rtcPolyfill?: typeof RTCPeerConnection;
-	/** Other relays than `RELAYS` (tests; the p2p-node's `IN_BROWSER_RELAYS`) */
+	/** Other relays than `RELAYS` (tests; the hub's `IN_BROWSER_RELAYS`) */
 	relays?: readonly string[];
 }
 

@@ -2,7 +2,7 @@ import { decodeFeed, MAX_FEED_BYTES, NotAFeed, parseFeed, webLink, type Feed } f
 import { JobFailure, type Kind } from './kind.js';
 
 // A news feed (RSS, Atom): most servers keep web pages from reading theirs (measured 2026-12-08: 49 of 62), so the
-// user's p2p-node fetches it – or the browser, where the server allows it. The result is text only, about 10 KB.
+// user's hub fetches it – or the browser, where the server allows it. The result is text only, about 10 KB.
 
 export interface FeedRequest {
 	url: string;

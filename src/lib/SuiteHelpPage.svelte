@@ -8,5 +8,5 @@
 	const path = $derived(SUITE_PAGES.find((p) => p.id === page)?.path ?? '/help');
 </script>
 
-<!-- A help page of the whole suite (storage, sync, p2p-node, install) -->
+<!-- A help page of the whole suite (storage, sync, hub, install) -->
 <HelpPage title={m.help.pages[page].title} summary={m.help.pages[page].summary} {path} content={m.help.pages[page].topics} />

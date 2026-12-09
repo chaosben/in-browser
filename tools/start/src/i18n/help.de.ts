@@ -95,7 +95,7 @@ const help: typeof enHelp = {
 			weather: {
 				title: 'Wetter',
 				text: 'Das Wetter eines Orts: jetzt, die höchste und tiefste Temperatur von heute, die nächsten 24 Stunden und sieben Tage. Tippe in den Einstellungen einen Ort oder eine Postleitzahl, wähle „Suchen“ und dann den Ort; „Aktualisieren“ legt fest, wie oft die Vorhersage abgeholt wird (alle 30 Minuten, stündlich – der Standard –, alle 3 oder 6 Stunden). „Aktualisieren“ im Tab „Start“ holt sie sofort. Temperaturen in °C, Wind in km/h.',
-				link: { href: '/help/p2p-node#jobs', label: 'Wer sie abholt' }
+				link: { href: '/help/hub#jobs', label: 'Wer sie abholt' }
 			},
 			recent: {
 				title: 'Zuletzt geöffnet',
@@ -123,17 +123,17 @@ const help: typeof enHelp = {
 				text: 'Gib in den Einstellungen eines Feed-Widgets die Adresse eines RSS- oder Atom-Feeds ein (https://…) und wähle „Hinzufügen“. Er wird sofort probiert: Der Dialog nennt den Namen des Feeds und die Zahl seiner Einträge, oder warum er nicht gelesen werden kann. Ein Widget kann mehrere Feeds zeigen, gemischt und das Neueste zuerst; „Angezeigte Einträge“ legt fest, wie viele.',
 				options: {
 					browser: { label: 'Von diesem Browser abgeholt', text: 'Manche Feed-Server lassen Webseiten ihre Feeds lesen – die gehen überall, ohne alles Weitere, solange die Startseite offen ist.' },
-					node: { label: 'Von deinem p2p-node abgeholt', text: 'Die meisten Server lassen Webseiten ihre Feeds nicht lesen (etwa vier von fünf). Die holt dein p2p-node ab, und die Einträge erreichen mit dem Sync alle deine Geräte – auch während kein Browser offen ist.' },
-					none: { label: 'Keins von beiden', text: 'Ohne p2p-node bleibt so ein Feed leer, und das Widget sagt es, mit einem Link zur Hilfe zum p2p-node.' }
+					hub: { label: 'Von deinem Hub abgeholt', text: 'Die meisten Server lassen Webseiten ihre Feeds nicht lesen (etwa vier von fünf). Die holt dein Hub ab, und die Einträge erreichen mit dem Sync alle deine Geräte – auch während kein Browser offen ist.' },
+					none: { label: 'Keins von beiden', text: 'Ohne Hub bleibt so ein Feed leer, und das Widget sagt es, mit einem Link zur Hilfe zum Hub.' }
 				},
-				tip: 'Sagt das Widget „Diesen Feed kann nur ein p2p-node abholen“, richte einen p2p-node auf einem Rechner ein, der immer läuft – er hält auch deine Dateien synchron, während deine Browser geschlossen sind.',
-				link: { href: '/help/p2p-node', label: 'Der p2p-node' }
+				tip: 'Sagt das Widget „Diesen Feed kann nur ein Hub abholen“, richte einen Hub auf einem Rechner ein, der immer läuft – er hält auch deine Dateien synchron, während deine Browser geschlossen sind.',
+				link: { href: '/help/hub', label: 'Der Hub' }
 			},
 			refresh: {
 				title: 'Wie oft Feeds abgeholt werden',
 				text: '„Aktualisieren“ in den Einstellungen legt fest, wie oft die Feeds eines Widgets neu abgeholt werden; das gilt auf allen deinen Geräten. Zeigen zwei Widgets denselben Feed, zählt die kürzere Zeit. „Aktualisieren“ im Tab „Start“ holt alle Feeds sofort.',
 				options: {
-					quarter: { label: 'Alle 15 Minuten', text: 'Nachrichten, die sich stündlich ändern. Mehr Anfragen an den Feed-Server, mehr Verkehr für deinen p2p-node.' },
+					quarter: { label: 'Alle 15 Minuten', text: 'Nachrichten, die sich stündlich ändern. Mehr Anfragen an den Feed-Server, mehr Verkehr für deinen Hub.' },
 					half: { label: 'Alle 30 Minuten (Standard)', text: 'Die meisten Nachrichtenseiten und Blogs.' },
 					rare: { label: 'Stündlich, alle 3 oder 12 Stunden, täglich', text: 'Blogs und Seiten, die ab und zu etwas veröffentlichen – die wenigsten Anfragen.' }
 				},
@@ -145,7 +145,7 @@ const help: typeof enHelp = {
 			},
 			privacy: {
 				title: 'Was Feed-Server sehen',
-				text: 'Bevor du einen Feed hinzufügst, wird nichts abgeholt. Der Server des Feeds sieht die IP-Adresse dessen, der ihn abholt – dieses Browsers oder deines p2p-node – und wann. Einträge werden als reiner Text gezeigt, Formatierung aus Feeds bleibt weg. Die Ansichten „Mit Bildern“ und „Kacheln“ zeigen die Bilder der Einträge: Dein Browser lädt sie von den Servern des Feeds, die dann auch deine IP-Adresse sehen. „Mit Text“ und „Nur Titel“ laden keine Bilder.',
+				text: 'Bevor du einen Feed hinzufügst, wird nichts abgeholt. Der Server des Feeds sieht die IP-Adresse dessen, der ihn abholt – dieses Browsers oder deines Hub – und wann. Einträge werden als reiner Text gezeigt, Formatierung aus Feeds bleibt weg. Die Ansichten „Mit Bildern“ und „Kacheln“ zeigen die Bilder der Einträge: Dein Browser lädt sie von den Servern des Feeds, die dann auch deine IP-Adresse sehen. „Mit Text“ und „Nur Titel“ laden keine Bilder.',
 				tip: 'Sollen die Server des Feeds deinen Browser nicht sehen, wähle „Mit Text“ oder „Nur Titel“.'
 			}
 		}

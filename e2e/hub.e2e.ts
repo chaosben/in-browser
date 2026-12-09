@@ -5,28 +5,28 @@ import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promis
 import { createServer } from 'node:https';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { sandboxArgs } from '../packages/p2p-node/src/sandbox.js';
+import { sandboxArgs } from '../packages/hub/src/sandbox.js';
 import { watchProblems } from './fixtures.js';
 import { fakeRelay } from './relay.js';
 
-// The p2p-node (the built sync process, run in its sandbox like the starter does) keeps the files while the
-// browsers are closed: the laptop adds a folder and goes offline, the phone gets it later from the node – together
-// with a file written into the node's folder by hand. It also fetches a feed the browser may not read (jobs): through
+// The hub (the built sync process, run in its sandbox like the starter does) keeps the files while the
+// browsers are closed: the laptop adds a folder and goes offline, the phone gets it later from the hub – together
+// with a file written into the hub's folder by hand. It also fetches a feed the browser may not read (jobs): through
 // the job file, and at once when asked on the live channel.
 
-const bundleDir = join(import.meta.dirname, '..', 'build', 'p2p-node');
+const bundleDir = join(import.meta.dirname, '..', 'build', 'hub');
 
-test('a p2p-node passes changes on while the other devices are offline', async ({ browser }) => {
+test('a hub passes changes on while the other devices are offline', async ({ browser }) => {
 	test.setTimeout(150_000);
 	const bundle = join(bundleDir, (await readdir(bundleDir)).find((name) => /^peer-.*\.js$/.test(name))!);
-	const dir = await mkdtemp(join(tmpdir(), 'p2p-node-e2e-'));
+	const dir = await mkdtemp(join(tmpdir(), 'hub-e2e-'));
 	const sync = join(dir, 'sync');
 	const folder = join(dir, 'files');
 	await mkdir(sync);
 	await mkdir(folder);
 
-	// A feed on this computer whose server keeps web pages out (no CORS header, a certificate only the node is told to
-	// accept): only the node can fetch it
+	// A feed on this computer whose server keeps web pages out (no CORS header, a certificate only the hub is told to
+	// accept): only the hub can fetch it
 	execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-subj', '/CN=localhost', '-days', '1', '-keyout', join(dir, 'key.pem'), '-out', join(dir, 'cert.pem')], { stdio: 'ignore' });
 	let feedTitle = 'First news';
 	const feedServer = createServer({ key: await readFile(join(dir, 'key.pem')), cert: await readFile(join(dir, 'cert.pem')) }, (_req, res) => {
@@ -40,7 +40,7 @@ test('a p2p-node passes changes on while the other devices are offline', async (
 	const relayUrl = await relay.listen();
 	const children: ChildProcess[] = [];
 	const output: string[] = [];
-	const node = (...args: string[]) => {
+	const hub = (...args: string[]) => {
 		const child = spawn(process.execPath, [...sandboxArgs(bundle, sync, folder), bundle, args[0], sync, folder, ...args.slice(1)], {
 			env: { ...process.env, IN_BROWSER_RELAYS: relayUrl, IN_BROWSER_ICE_PORTS: 'off', IN_BROWSER_JOBS_LOCAL: 'on', NODE_TLS_REJECT_UNAUTHORIZED: '0' }
 		});
@@ -74,29 +74,29 @@ test('a p2p-node passes changes on while the other devices are offline', async (
 		// The phone looks first, then syncs everything
 		await b.getByRole('dialog', { name: 'Choose what this device syncs' }).getByRole('button', { name: 'Start syncing' }).click();
 
-		// …and the node, with a new key
+		// …and the hub, with a new key
 		await a.getByRole('button', { name: 'Add another device' }).click();
 		await expect(a.getByRole('dialog').locator('code')).not.toHaveText(key);
 		key = (await a.getByRole('dialog').locator('code').textContent())!.trim();
-		expect(await node('pair', `http://localhost/files#pair=${key.replace(/-/g, '')}`, 'Server'), output.join('')).toBe(0);
+		expect(await hub('pair', `http://localhost/files#pair=${key.replace(/-/g, '')}`, 'Server'), output.join('')).toBe(0);
 		await expect(a.getByText('Server was added.')).toBeVisible({ timeout: 30_000 });
 		await a.getByRole('button', { name: 'Close', exact: true }).click();
 		await a.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).last().click();
 
-		void node('run');
+		void hub('run');
 		await expect(a.getByRole('contentinfo').getByRole('button', { name: 'Sync status: 2 of 2 devices connected' })).toBeVisible({ timeout: 60_000 });
 
-		// The phone goes offline; the laptop adds a folder, the node takes it, then the laptop goes offline too
+		// The phone goes offline; the laptop adds a folder, the hub takes it, then the laptop goes offline too
 		await b.close();
-		// A feeds widget: the browser can't read the feed, the node fetches it through the job file
+		// A feeds widget: the browser can't read the feed, the hub fetches it through the job file
 		await a.goto('/start');
 		await a.getByRole('button', { name: 'Feeds' }).click();
 		await a.getByRole('textbox', { name: 'Address of a feed' }).fill(feedUrl);
 		await a.getByRole('button', { name: 'Add', exact: true }).click();
-		await expect(a.getByText(/Only a p2p-node can fetch this feed|Your p2p-node fetches it/).first()).toBeVisible({ timeout: 30_000 });
+		await expect(a.getByText(/Only a hub can fetch this feed|Your hub fetches it/).first()).toBeVisible({ timeout: 30_000 });
 		await a.getByRole('button', { name: 'Done' }).click();
 		await expect(a.getByRole('link', { name: /First news/ })).toBeVisible({ timeout: 60_000 });
-		// …and at once when asked: “Refresh” asks the node on the live channel
+		// …and at once when asked: “Refresh” asks the hub on the live channel
 		feedTitle = 'Second news';
 		await a.getByTestId('ribbon').getByRole('tab', { name: 'Start', exact: true }).click();
 		await a.locator('[data-command="refresh"]:visible').click();
@@ -113,10 +113,10 @@ test('a p2p-node passes changes on while the other devices are offline', async (
 		await expect.poll(() => existsSync(join(folder, 'Projects')), { timeout: 60_000 }).toBe(true);
 		await a.close();
 
-		// Edited by hand in the node's folder while both browsers are closed
-		await writeFile(join(folder, 'Projects', 'Notes.txt'), 'from the node');
+		// Edited by hand in the hub's folder while both browsers are closed
+		await writeFile(join(folder, 'Projects', 'Notes.txt'), 'from the hub');
 
-		// The phone comes back and gets both from the node
+		// The phone comes back and gets both from the hub
 		b = await contextB.newPage();
 		problems.push(watchProblems(b));
 		await b.goto('/files');

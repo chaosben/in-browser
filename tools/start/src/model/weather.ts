@@ -61,7 +61,7 @@ export async function dropUnused(gone: readonly (Widget | null)[], widgets: read
 	await Promise.all([...unused.values()].map((j) => jobs.drop(j.kind, j.request).catch((e: unknown) => console.warn('[start] drop', e))));
 }
 
-/** The weather of all widgets, fetched now (directly, else asked of a p2p-node) */
+/** The weather of all widgets, fetched now (directly, else asked of a hub) */
 export async function refreshWeather(widgets: readonly (Widget | null)[]) {
 	const requests = new Map(widgets.flatMap((w) => jobsOf(w).filter((j) => j.kind === 'weather')).map((j) => [j.key, j.request]));
 	await Promise.all([...requests.values()].map((request) => jobs.ask('weather', request)));

@@ -162,7 +162,7 @@ const help: typeof enHelp = {
 			},
 			elsewhere: {
 				title: 'Papierkorb im Ordner auf deinem Rechner',
-				text: 'Im synchronisierten Ordner auf deinem Rechner und beim p2p-node ist der Papierkorb der versteckte Ordner „.in-browser-trash“. Dateien dort werden nach derselben Zeit entfernt.'
+				text: 'Im synchronisierten Ordner auf deinem Rechner und beim Hub ist der Papierkorb der versteckte Ordner „.in-browser-trash“. Dateien dort werden nach derselben Zeit entfernt.'
 			},
 			versions: {
 				title: 'Frühere Versionen',
@@ -306,10 +306,10 @@ const help: typeof enHelp = {
 				title: 'Fehlersuche',
 				text: 'Unten in den Sync-Einstellungen kann „Fehlersuche“ ein Protokoll beider Arten des Synchronisierens (Geräte und Ordner) aufzeichnen. Schalte es auf jedem beteiligten Gerät ein, lass das Problem noch einmal auftreten und wähle dann auf jedem „Protokoll exportieren“. Das Protokoll bleibt auf dem Gerät, bis du es exportierst; es enthält Datei- und Gerätenamen, schau es also durch, bevor du es weitergibst. „Protokoll leeren“ löscht es.'
 			},
-			node: {
+			hub: {
 				title: 'Synchronisieren ohne offenen Browser',
-				text: 'Ein p2p-node auf einem Rechner oder Heimserver macht wie ein weiterer Browser bei deinen Geräten mit und ist ständig online – so erreichen Änderungen dein Handy auch, wenn auf keinem anderen Gerät in-browser offen ist.',
-				link: { href: '/help/p2p-node', label: 'p2p-node einrichten' }
+				text: 'Ein Hub auf einem Rechner oder Heimserver macht wie ein weiterer Browser bei deinen Geräten mit und ist ständig online – so erreichen Änderungen dein Handy auch, wenn auf keinem anderen Gerät in-browser offen ist.',
+				link: { href: '/help/hub', label: 'Hub einrichten' }
 			}
 		}
 	},

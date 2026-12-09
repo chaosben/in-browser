@@ -6,19 +6,19 @@ import { fileURLToPath } from 'node:url';
 import { PAIR_LINK } from '../src/ipc.ts';
 import { sandboxArgs } from '../src/sandbox.ts';
 
-// A p2p-node for development (`npm run p2p-node:dev [-- <name>]`): builds the sync process, pairs it with the
+// A hub for development (`npm run hub:dev [-- <name>]`): builds the sync process, pairs it with the
 // browser on localhost the first time (asks for the link of "Add device" in Files) and runs it in its sandbox, with
-// its state and folder in `.p2p-dev/<name>/`. Random WebRTC ports (no clash with an installed node, no UPnP) and the
+// its state and folder in `.hub-dev/<name>/`. Random WebRTC ports (no clash with an installed hub, no UPnP) and the
 // debug log; environment variables already set win (`IN_BROWSER_JOBS_LOCAL=on`, `IN_BROWSER_RELAYS`).
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const name = process.argv[2] || 'dev';
 if (!/^[\w-]+$/.test(name)) {
-	console.error('Usage: npm run p2p-node:dev [-- <name>] (letters, digits, - and _)');
+	console.error('Usage: npm run hub:dev [-- <name>] (letters, digits, - and _)');
 	process.exit(2);
 }
-const sync = join(root, '.p2p-dev', name, 'sync');
-const folder = join(root, '.p2p-dev', name, 'files');
+const sync = join(root, '.hub-dev', name, 'sync');
+const folder = join(root, '.hub-dev', name, 'files');
 const env = { IN_BROWSER_ICE_PORTS: 'off', IN_BROWSER_DEBUG: '1', ...process.env };
 
 /** Runs a command to its end; resolves to its exit code and output (`capture`), or passes the output through */
@@ -38,8 +38,8 @@ function exec(args: string[], options: { capture?: boolean; env?: NodeJS.Process
 	);
 }
 
-if ((await exec([join(root, 'packages', 'p2p-node', 'scripts', 'build.ts')])).code !== 0) process.exit(1);
-const bundleDir = join(root, 'build', 'p2p-node');
+if ((await exec([join(root, 'packages', 'hub', 'scripts', 'build.ts')])).code !== 0) process.exit(1);
+const bundleDir = join(root, 'build', 'hub');
 const bundle = join(bundleDir, (await readdir(bundleDir)).find((file) => /^peer-.*\.js$/.test(file))!);
 await mkdir(sync, { recursive: true, mode: 0o700 });
 await mkdir(folder, { recursive: true });
@@ -51,7 +51,7 @@ if (status.code !== 0) {
 	process.exit(status.code);
 }
 if (/Removed from its devices/.test(status.output)) {
-	console.error(`Removed from its devices – delete ${join(root, '.p2p-dev', name)} or use another name.`);
+	console.error(`Removed from its devices – delete ${join(root, '.hub-dev', name)} or use another name.`);
 	process.exit(1);
 }
 if (/Not paired yet/.test(status.output)) {

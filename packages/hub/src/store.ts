@@ -6,7 +6,7 @@ import type { Base, BaseEntry } from '@in-browser/files/sync/plan.js';
 import { canFlush, syncDir } from './durable.js';
 import { readJson as readStrict } from './json.js';
 
-// What the p2p-node keeps about the sync, as JSON files in its instance folder (readable by its user only):
+// What the hub keeps about the sync, as JSON files in its instance folder (readable by its user only):
 // `identity.json` (key pair), `state.json`, `bases/<device>.json`. Unlike the browser, the private key must be
 // stored exportable – the folder's permissions protect it.
 

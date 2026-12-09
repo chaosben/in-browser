@@ -12,7 +12,7 @@
 	},
 	"scripts": {
 		"dev": "vite dev",
-		"build": "vite build && node scripts/csp.ts && node packages/p2p-node/scripts/build.ts",
+		"build": "vite build && node scripts/csp.ts && node packages/hub/scripts/build.ts",
 		"preview": "vite preview",
 		"prepare": "svelte-kit sync || echo ''",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && tsc -p src/service-worker/tsconfig.json --noEmit",
@@ -20,11 +20,11 @@
 		"test": "vitest --run",
 		"test:watch": "vitest",
 		"icons": "vitest --run packages/brand/src/tool-icons.spec.ts --update && node scripts/icons-png.ts",
-		"deploy": "npm run build && node packages/p2p-node/scripts/check-release.ts && wrangler deploy",
-		"deploy:check": "npm run build && node packages/p2p-node/scripts/check-release.ts && wrangler deploy --dry-run",
+		"deploy": "npm run build && node packages/hub/scripts/check-release.ts && wrangler deploy",
+		"deploy:check": "npm run build && node packages/hub/scripts/check-release.ts && wrangler deploy --dry-run",
 		"preview:cf": "npm run build && wrangler dev",
 		"test:e2e": "npm run build && playwright test",
-		"p2p-node:dev": "node packages/p2p-node/scripts/dev.ts"
+		"hub:dev": "node packages/hub/scripts/dev.ts"
 	},
 	"imports": {
 		"#lib/*": "./src/lib/*"

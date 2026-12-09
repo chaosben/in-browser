@@ -6,8 +6,8 @@ import { JOBS_ROOT } from '@in-browser/jobs/job.js';
 import { JobRunner, type JobStore } from '@in-browser/jobs/runner.js';
 import type { Net } from '@in-browser/jobs/kinds/kind.js';
 
-// The p2p-node does the jobs of the user's devices (`@in-browser/jobs`): the job files in its synced folder, and
-// questions on the live channel `jobs` from the user's own devices – never from a guest (a p2p-node has no shares,
+// The hub does the jobs of the user's devices (`@in-browser/jobs`): the job files in its synced folder, and
+// questions on the live channel `jobs` from the user's own devices – never from a guest (a hub has no shares,
 // and only ends of the kind `device` are answered). It runs in the sync process and its sandbox, one job after the
 // other, waits while the sync works, and an error of a job never ends the sync.
 
@@ -41,7 +41,7 @@ export function startJobs(device: Device, tree: Tree, net: Net, log: (...args: u
 	const runner = new JobRunner({
 		store: treeStore(tree, (paths) => void device.localChange(paths)),
 		net,
-		device: { id, name: device.group?.members.get(id)?.name ?? 'p2p-node' },
+		device: { id, name: device.group?.members.get(id)?.name ?? 'hub' },
 		paused: () => device.busy,
 		log,
 		trace: process.env.IN_BROWSER_DEBUG ? (event, data) => log('[jobs]', event, JSON.stringify(data)) : undefined

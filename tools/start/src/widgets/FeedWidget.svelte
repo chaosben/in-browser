@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Entries of one or more feeds, newest first. Each feed is a job (`@in-browser/jobs`): fetched by the user's
-	// p2p-node, or by this browser where the feed's server lets web pages read it. An entry opened is shown read – on
+	// hub, or by this browser where the feed's server lets web pages read it. An entry opened is shown read – on
 	// every device (`read.svelte.ts`). A line says why a feed has nothing, only where it applies.
 	import { untrack } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
@@ -67,22 +67,22 @@
 	}
 
 	/** Why a feed shows nothing (or no fresh entries), or `null` */
-	function noteOf(f: FeedState): { text: string; node?: boolean } | null {
+	function noteOf(f: FeedState): { text: string; hub?: boolean } | null {
 		const { care, error, job } = f.view;
 		if (f.feed && care.state !== 'cared' && !error) return null;
 		if (error?.code === 'invalid') return { text: m.feed.notFeed };
 		if (error?.code === 'refused') return { text: m.feed.refused };
 		let text: string | null = null;
-		let node = false;
-		if (care.state === 'cared') text = error ? m.feed.unreachable : f.feed ? null : m.feed.viaNode;
+		let hub = false;
+		if (care.state === 'cared') text = error ? m.feed.unreachable : f.feed ? null : m.feed.viaHub;
 		else if (care.state === 'silent') text = m.feed.silent(formatDateTime(care.seen));
 		else if (care.state === 'unknownKind') text = m.feed.update;
 		else if (error) {
-			text = m.feed.nodeOnly;
-			node = true;
+			text = m.feed.hubOnly;
+			hub = true;
 		} else if (!f.feed) text = m.feed.loading;
 		if (f.feed && job?.changed && care.state !== 'cared') text = `${m.feed.stand(formatDateTime(Math.min(job.changed, Date.now())))}${text ? ' · ' + text : ''}`;
-		return text ? { text, node } : null;
+		return text ? { text, hub } : null;
 	}
 
 	const open = (key: string, id: string) => readState.markRead(key, [id]);
@@ -181,7 +181,7 @@
 			<p class="mt-1 text-xs opacity-70">
 				{#if feeds.length > 1}<span class="font-medium">{f.feed?.title || hostOf(f.url)}:</span>{/if}
 				{note.text}
-				{#if note.node}<a href="/help/p2p-node" target="_blank" rel="noopener" class="link">{m.feed.learnMore}</a>{/if}
+				{#if note.hub}<a href="/help/hub" target="_blank" rel="noopener" class="link">{m.feed.learnMore}</a>{/if}
 			</p>
 		{/if}
 	{/each}

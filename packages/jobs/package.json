@@ -3,7 +3,7 @@
 	"private": true,
 	"license": "MIT",
 	"type": "module",
-	"description": "Jobs of in-browser: what a browser can't do and the user's p2p-node can (fetching feeds), kept as synced files and asked for on live channels (included as source code)",
+	"description": "Jobs of in-browser: what a browser can't do and the user's hub can (fetching feeds), kept as synced files and asked for on live channels (included as source code)",
 	"exports": {
 		"./*.svelte": {
 			"svelte": "./src/*.svelte",

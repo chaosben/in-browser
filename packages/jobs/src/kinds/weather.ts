@@ -2,7 +2,7 @@ import { JobFailure, type Kind } from './kind.js';
 
 // The weather of a place from Open-Meteo (decided by the user, 2026-12-08): now, the next 24 hours and 7 days.
 // The place is rounded to two decimals (about 1 km), so widgets near each other share a job and no exact position
-// leaves the device. Open-Meteo lets web pages read it, so the browser does it where no p2p-node does.
+// leaves the device. Open-Meteo lets web pages read it, so the browser does it where no hub does.
 
 export interface WeatherRequest {
 	lat: number;

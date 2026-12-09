@@ -1,8 +1,8 @@
 // Settings of the whole suite that travel with the files: one JSON file in the shared file system
-// (`/.apps/suite/settings.json`), synced to every device, the folder on disk and the p2p-node like everything else.
+// (`/.apps/suite/settings.json`), synced to every device, the folder on disk and the hub like everything else.
 // The schema below is the only definition: categories (left in the settings dialog) with their settings (right).
 // A new setting is one entry here plus its label and help text in `filesMessages().settings` – the dialog, the
-// store's types and the parsing follow. Pure (no browser APIs): the p2p-node reads it too.
+// store's types and the parsing follow. Pure (no browser APIs): the hub reads it too.
 
 import { normalize } from './path.js';
 
@@ -153,7 +153,7 @@ export async function profileNameOf(tree: { stat(path: string): Promise<unknown>
 	}
 }
 
-/** The size from which a new folder waits for confirmation (`sync.askAbove`), read from a tree (browser or p2p-node) */
+/** The size from which a new folder waits for confirmation (`sync.askAbove`), read from a tree (browser or hub) */
 export async function askAboveOf(tree: { stat(path: string): Promise<unknown>; read(path: string): Promise<Blob> }): Promise<number | null> {
 	try {
 		const text = (await tree.stat(SUITE_SETTINGS)) ? await (await tree.read(SUITE_SETTINGS)).text() : null;

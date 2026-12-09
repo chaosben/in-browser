@@ -4,8 +4,8 @@ import { taskCommand, unitFile } from './service.js';
 // Paths with spaces, quotes and % must survive the service definitions
 describe('service', () => {
 	it('writes one systemd template for all instances', () => {
-		const unit = unitFile('/opt/100%/node', '/home/a b/.local/share/in-browser-p2p-node/starter.js');
-		expect(unit).toContain('ExecStart="/opt/100%%/node" "/home/a b/.local/share/in-browser-p2p-node/starter.js" run %i');
+		const unit = unitFile('/opt/100%/node', '/home/a b/.local/share/in-browser-hub/starter.js');
+		expect(unit).toContain('ExecStart="/opt/100%%/node" "/home/a b/.local/share/in-browser-hub/starter.js" run %i');
 		expect(unit).toContain('Restart=on-failure');
 	});
 

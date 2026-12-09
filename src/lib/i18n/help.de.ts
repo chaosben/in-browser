@@ -5,8 +5,8 @@ import type enHelp from './help.en.js';
 const s3Cors = JSON.stringify([{ AllowedOrigins: [BRAND.suiteUrl], AllowedMethods: ['GET', 'HEAD', 'PUT', 'POST', 'DELETE'], AllowedHeaders: ['*'], ExposeHeaders: ['ETag'], MaxAgeSeconds: 3600 }]);
 
 const install = {
-	unix: `curl -fsSL ${BRAND.suiteUrl}/p2p-node/install.sh | sh`,
-	windows: `irm ${BRAND.suiteUrl}/p2p-node/install.ps1 | iex`
+	unix: `curl -fsSL ${BRAND.suiteUrl}/hub/install.sh | sh`,
+	windows: `irm ${BRAND.suiteUrl}/hub/install.ps1 | iex`
 };
 
 const help: typeof enHelp = {
@@ -110,13 +110,13 @@ const help: typeof enHelp = {
 						},
 						when: {
 							title: 'Wann sich Geräte synchronisieren',
-							text: 'Zwei Geräte synchronisieren sich, solange auf beiden in-browser offen ist – ein Tab reicht, die Seite mit allen Tools oder irgendein Tool, auch im Hintergrund. Auf dem Telefon muss die Seite im Vordergrund sein. Wechselst du von einem Tool in ein anderes, zur Übersicht oder zu einem anderen Dokument, bleiben die Verbindungen dieses Tabs bestehen; nur wenn die Seite neu geladen (oder der Tab geschlossen) wird, sucht er deine Geräte neu – das dauert ein paar Sekunden. Was ein Gerät verpasst hat, holt es nach, sobald es wieder auf eines der anderen trifft – auch über ein drittes: Was dein Laptop vom p2p-node bekommen hat, bekommt dein Telefon vom Laptop. Jedes Gerät weiß, was die anderen haben, auch wenn es das über ein anderes Gerät erfahren hat: Ein Gerät, das nicht offen ist, zeigt „aktuell“ mit wann und von wem es zuletzt gesehen wurde („zuletzt vor 2 Stunden von Laptop gesehen“), und die Fußzeile sagt „Alle Geräte aktuell“. Der Hinweis „Wahrscheinlich nicht aktuell“ zeigt, welchem Gerät noch Änderungen fehlen könnten; „Dieses Gerät ist nicht aktuell“, dass ein anderes Änderungen hat, die diesem noch fehlen.',
-							tip: 'Sind deine Geräte selten gleichzeitig offen, richte einen p2p-node auf einem Rechner oder Heimserver ein, der immer läuft: Er synchronisiert sich mit jedem Gerät, sobald es offen ist.'
+							text: 'Zwei Geräte synchronisieren sich, solange auf beiden in-browser offen ist – ein Tab reicht, die Seite mit allen Tools oder irgendein Tool, auch im Hintergrund. Auf dem Telefon muss die Seite im Vordergrund sein. Wechselst du von einem Tool in ein anderes, zur Übersicht oder zu einem anderen Dokument, bleiben die Verbindungen dieses Tabs bestehen; nur wenn die Seite neu geladen (oder der Tab geschlossen) wird, sucht er deine Geräte neu – das dauert ein paar Sekunden. Was ein Gerät verpasst hat, holt es nach, sobald es wieder auf eines der anderen trifft – auch über ein drittes: Was dein Laptop vom Hub bekommen hat, bekommt dein Telefon vom Laptop. Jedes Gerät weiß, was die anderen haben, auch wenn es das über ein anderes Gerät erfahren hat: Ein Gerät, das nicht offen ist, zeigt „aktuell“ mit wann und von wem es zuletzt gesehen wurde („zuletzt vor 2 Stunden von Laptop gesehen“), und die Fußzeile sagt „Alle Geräte aktuell“. Der Hinweis „Wahrscheinlich nicht aktuell“ zeigt, welchem Gerät noch Änderungen fehlen könnten; „Dieses Gerät ist nicht aktuell“, dass ein anderes Änderungen hat, die diesem noch fehlen.',
+							tip: 'Sind deine Geräte selten gleichzeitig offen, richte einen Hub auf einem Rechner oder Heimserver ein, der immer läuft: Er synchronisiert sich mit jedem Gerät, sobald es offen ist.'
 						},
-						p2pNode: {
-							title: 'Immer an: der p2p-node',
+						hub: {
+							title: 'Immer an: der Hub',
 							text: 'Ein kleines Programm für einen Rechner oder Heimserver, das sich wie ein Browser zu deinen Geräten gesellt und die Dateien in einem gewöhnlichen Ordner hält. Änderungen kommen dann auch an, wenn deine anderen Geräte nie gleichzeitig online sind.',
-							link: { href: '/help/p2p-node', label: 'p2p-node einrichten' }
+							link: { href: '/help/hub', label: 'Hub einrichten' }
 						},
 						browsers: {
 							title: 'Browser',
@@ -153,7 +153,7 @@ const help: typeof enHelp = {
 						},
 						live: {
 							title: 'Live von deinen Geräten',
-							text: 'Ein Ordner, den dieses Gerät nicht synchronisiert, erscheint trotzdem in Dateien, mit einer Wolke statt des Ordnersymbols. Öffnest du ihn, liest dieses Gerät ihn live von einem deiner Geräte, das ihn hat – einem p2p-node oder einem Browser mit offenem in-browser. Jedes Tool funktioniert dort: öffnen, speichern, hochladen, umbenennen, löschen (in den Papierkorb jenes Geräts). Videos spielen schon beim Laden, geholt wird nur der Teil, den du ansiehst. Die Änderungen synchronisieren sich von jenem Gerät zu den anderen. Ist keins davon verbunden, sagt Dateien das und nennt, wo der Ordner liegt.',
+							text: 'Ein Ordner, den dieses Gerät nicht synchronisiert, erscheint trotzdem in Dateien, mit einer Wolke statt des Ordnersymbols. Öffnest du ihn, liest dieses Gerät ihn live von einem deiner Geräte, das ihn hat – einem Hub oder einem Browser mit offenem in-browser. Jedes Tool funktioniert dort: öffnen, speichern, hochladen, umbenennen, löschen (in den Papierkorb jenes Geräts). Videos spielen schon beim Laden, geholt wird nur der Teil, den du ansiehst. Die Änderungen synchronisieren sich von jenem Gerät zu den anderen. Ist keins davon verbunden, sagt Dateien das und nennt, wo der Ordner liegt.',
 							tip: 'Ordner, die du auf diesem Gerät selten brauchst: auslassen und live öffnen. Synchronisiere den Ordner wieder („Auf diesem Gerät wieder synchronisieren“), wenn du ihn ohne die anderen Geräte brauchst.'
 						}
 					}
@@ -186,7 +186,7 @@ const help: typeof enHelp = {
 						},
 						large: {
 							title: 'Große neue Ordner warten',
-							text: 'Käme ein neuer Ordner auf ein Gerät und ist er größer als die Größe in den Einstellungen oder passt nicht in den freien Speicher des Browsers, wartet er: Der Sync-Dialog in Dateien sagt „Neuer Ordner … wartet auf deine Bestätigung“, die Fußzeile jedes Tools „Neuer Ordner … wartet“. Alles andere synchronisiert weiter. Für den Ordner auf deinem Rechner gilt dasselbe: Dort zählt, was in den Browser kommt. Ein p2p-node wartet nie, er hat die Platte für sich.',
+							text: 'Käme ein neuer Ordner auf ein Gerät und ist er größer als die Größe in den Einstellungen oder passt nicht in den freien Speicher des Browsers, wartet er: Der Sync-Dialog in Dateien sagt „Neuer Ordner … wartet auf deine Bestätigung“, die Fußzeile jedes Tools „Neuer Ordner … wartet“. Alles andere synchronisiert weiter. Für den Ordner auf deinem Rechner gilt dasselbe: Dort zählt, was in den Browser kommt. Ein Hub wartet nie, er hat die Platte für sich.',
 							options: {
 								sync: { label: 'Synchronisieren', text: 'Der Ordner kommt doch auf dieses Gerät.' },
 								exclude: { label: 'Ausschließen', text: 'Dieses Gerät lässt den Ordner aus (er bleibt auf den anderen Geräten, hier öffnet er sich live). Beim Ordner auf deinem Rechner: Er bleibt an beiden Orten und wird nur nicht abgeglichen.' }
@@ -210,11 +210,11 @@ const help: typeof enHelp = {
 						},
 						folder: {
 							title: 'In einem Ordner auf der Festplatte',
-							text: 'Im synchronisierten Ordner auf deinem Rechner und bei einem p2p-node ist der Papierkorb der versteckte Ordner „.in-browser-trash“. Dateien, die du in so einem Ordner mit einem anderen Programm löschst, werden als Löschung synchronisiert – die behält der Papierkorb deines Systems.'
+							text: 'Im synchronisierten Ordner auf deinem Rechner und bei einem Hub ist der Papierkorb der versteckte Ordner „.in-browser-trash“. Dateien, die du in so einem Ordner mit einem anderen Programm löschst, werden als Löschung synchronisiert – die behält der Papierkorb deines Systems.'
 						},
 						versions: {
 							title: 'Frühere Versionen',
-							text: 'Ersetzt oder löscht eine Synchronisation auf einem Gerät eine Datei, weil sie woanders geändert wurde, bleibt die Fassung von dort auf diesem Gerät erhalten – nicht synchronisiert, jedes Gerät behält seine eigenen. So gelöschte Dateien (z. B. im synchronisierten Ordner mit einem anderen Programm) liegen im Papierkorb mit dem Vermerk „nur auf diesem Gerät“; ersetzte Fassungen findest du unter „Frühere Versionen …“ im Menü einer Datei in Dateien. Wiederherstellen legt eine Kopie neben die Datei, nie darüber. Sie bleiben so lange, wie der Papierkorb Gelöschtes behält; wird der Speicher des Browsers knapp, gehen die ältesten zuerst. Ein p2p-node behält sie im Ordner „versions“ seiner Instanz.',
+							text: 'Ersetzt oder löscht eine Synchronisation auf einem Gerät eine Datei, weil sie woanders geändert wurde, bleibt die Fassung von dort auf diesem Gerät erhalten – nicht synchronisiert, jedes Gerät behält seine eigenen. So gelöschte Dateien (z. B. im synchronisierten Ordner mit einem anderen Programm) liegen im Papierkorb mit dem Vermerk „nur auf diesem Gerät“; ersetzte Fassungen findest du unter „Frühere Versionen …“ im Menü einer Datei in Dateien. Wiederherstellen legt eine Kopie neben die Datei, nie darüber. Sie bleiben so lange, wie der Papierkorb Gelöschtes behält; wird der Speicher des Browsers knapp, gehen die ältesten zuerst. Ein Hub behält sie im Ordner „versions“ seiner Instanz.',
 							tip: 'Hat eine Synchronisation etwas überschrieben, das du behalten wolltest? Sieh unter „Frühere Versionen …“ dieser Datei auf dem Gerät nach, auf dem du zuletzt die richtige Fassung hattest.',
 							link: { href: '/help/files', label: 'Frühere Versionen in Dateien' }
 						}
@@ -243,7 +243,7 @@ const help: typeof enHelp = {
 						},
 						atRest: {
 							title: 'Auf den Geräten selbst',
-							text: 'Auf jedem Gerät – im Browser, im synchronisierten Ordner auf deinem Rechner, auf einem p2p-node – liegen die Dateien, wie sie sind, lesbar für jeden, der an dieses Gerät kommt. Für das, was dort unlesbar bleiben soll, nimm einen verschlüsselten Ordner: Nur seine verschlüsselte Form reist und wird gespeichert, und er öffnet sich nur mit seinem Passwort.',
+							text: 'Auf jedem Gerät – im Browser, im synchronisierten Ordner auf deinem Rechner, auf einem Hub – liegen die Dateien, wie sie sind, lesbar für jeden, der an dieses Gerät kommt. Für das, was dort unlesbar bleiben soll, nimm einen verschlüsselten Ordner: Nur seine verschlüsselte Form reist und wird gespeichert, und er öffnet sich nur mit seinem Passwort.',
 							link: { href: '/help/connected#encrypted', label: 'Verschlüsselte Ordner' }
 						},
 						relays: {
@@ -257,11 +257,11 @@ const help: typeof enHelp = {
 					items: {
 						unreachable: {
 							title: '„Online, aber nicht erreichbar“',
-							text: 'Beide Geräte sind online, aber das Netz blockiert direkte Verbindungen – oft Mobilfunk, Firmen- oder Hotel-WLAN. Einen Umweg-Server für Dateien gibt es nicht. Versuch es im selben WLAN, oder richte zu Hause einen p2p-node mit freigegebenen Ports ein: Den erreichen deine Geräte fast überall.'
+							text: 'Beide Geräte sind online, aber das Netz blockiert direkte Verbindungen – oft Mobilfunk, Firmen- oder Hotel-WLAN. Einen Umweg-Server für Dateien gibt es nicht. Versuch es im selben WLAN, oder richte zu Hause einen Hub mit freigegebenen Ports ein: Den erreichen deine Geräte fast überall.'
 						},
 						outdated: {
 							title: '„Braucht ein Update“ oder „Hat eine neuere Version“',
-							text: 'Geräte synchronisieren nur, solange auf ihnen dieselbe Version läuft. „Braucht ein Update“: Auf dem anderen Gerät läuft eine ältere – öffne dort in-browser und lade die Seite neu. „Hat eine neuere Version“: Dieses Gerät ist das ältere – lade diese Seite neu. Ein p2p-node aktualisiert sich innerhalb einer Stunde selbst.'
+							text: 'Geräte synchronisieren nur, solange auf ihnen dieselbe Version läuft. „Braucht ein Update“: Auf dem anderen Gerät läuft eine ältere – öffne dort in-browser und lade die Seite neu. „Hat eine neuere Version“: Dieses Gerät ist das ältere – lade diese Seite neu. Ein Hub aktualisiert sich innerhalb einer Stunde selbst.'
 						},
 						diagnostics: {
 							title: 'Diagnose',
@@ -359,8 +359,8 @@ const help: typeof enHelp = {
 					items: {
 						what: {
 							title: 'Verschlüsselte Ordner (gocryptfs)',
-							text: 'Ein verschlüsselter Ordner liegt in Meine Dateien, aber alles darin ist verschlüsselt gespeichert – Namen und Inhalte. Zu deinen Geräten, in den synchronisierten Ordner auf deinem Rechner und zu einem p2p-node reist er deshalb nur verschlüsselt. Sobald du ihn mit seinem Passwort entsperrst, steht er entschlüsselt unter „Verbunden“ als „Name (verschlüsselt)“, und jedes Tool öffnet und speichert dort wie in jedem Ordner; was du speicherst, wird verschlüsselt, bevor es geschrieben wird. In welchem Format er gespeichert wird, wählst du beim Anlegen – gocryptfs oder Cryptomator; mit demselben Passwort öffnet sich der Ordner dann auch auf einem Rechner (und mit Cryptomator auf Handys). Beim Entsperren erkennt in-browser das Format von selbst, also öffnen sich hier auch Ordner, die diese Programme angelegt haben.',
-							tip: 'Nimm ihn für das, was überall unlesbar bleiben soll, wohin deine Dateien gehen – ein verlorenes Gerät, der Ordner auf deinem Rechner, ein Heimserver mit p2p-node. Für alltägliche Dateien reicht Meine Dateien.'
+							text: 'Ein verschlüsselter Ordner liegt in Meine Dateien, aber alles darin ist verschlüsselt gespeichert – Namen und Inhalte. Zu deinen Geräten, in den synchronisierten Ordner auf deinem Rechner und zu einem Hub reist er deshalb nur verschlüsselt. Sobald du ihn mit seinem Passwort entsperrst, steht er entschlüsselt unter „Verbunden“ als „Name (verschlüsselt)“, und jedes Tool öffnet und speichert dort wie in jedem Ordner; was du speicherst, wird verschlüsselt, bevor es geschrieben wird. In welchem Format er gespeichert wird, wählst du beim Anlegen – gocryptfs oder Cryptomator; mit demselben Passwort öffnet sich der Ordner dann auch auf einem Rechner (und mit Cryptomator auf Handys). Beim Entsperren erkennt in-browser das Format von selbst, also öffnen sich hier auch Ordner, die diese Programme angelegt haben.',
+							tip: 'Nimm ihn für das, was überall unlesbar bleiben soll, wohin deine Dateien gehen – ein verlorenes Gerät, der Ordner auf deinem Rechner, ein Heimserver mit Hub. Für alltägliche Dateien reicht Meine Dateien.'
 						},
 						create: {
 							title: 'Anlegen',
@@ -441,8 +441,8 @@ const help: typeof enHelp = {
 				}
 			}
 		},
-		p2pNode: {
-			title: 'p2p-node: ein Gerät, das immer läuft',
+		hub: {
+			title: 'Hub: ein Gerät, das immer läuft',
 			summary: 'Halte das Synchronisieren auf einem Rechner oder Heimserver am Laufen, auch wenn kein Browser offen ist',
 			topics: {
 				about: {
@@ -450,7 +450,7 @@ const help: typeof enHelp = {
 					items: {
 						what: {
 							title: 'Ein Gerät, das immer läuft',
-							text: 'Deine Geräte synchronisieren sich nur, solange auf mindestens zweien in-browser offen ist. Der p2p-node ist ein kleines Programm für einen Rechner oder Heimserver, der immer an ist: Er gesellt sich wie ein Browser zu deinen Geräten und hält die Dateien in einem gewöhnlichen Ordner. Änderungen kommen dann auch an, wenn deine anderen Geräte nie gleichzeitig online sind, und du kannst in dem Ordner mit jedem Programm arbeiten.'
+							text: 'Deine Geräte synchronisieren sich nur, solange auf mindestens zweien in-browser offen ist. Der Hub ist ein kleines Programm für einen Rechner oder Heimserver, der immer an ist: Er gesellt sich wie ein Browser zu deinen Geräten und hält die Dateien in einem gewöhnlichen Ordner. Änderungen kommen dann auch an, wenn deine anderen Geräte nie gleichzeitig online sind, und du kannst in dem Ordner mit jedem Programm arbeiten.'
 						},
 						needs: {
 							title: 'Was du brauchst',
@@ -473,7 +473,7 @@ const help: typeof enHelp = {
 						},
 						where: {
 							title: 'Was installiert wird',
-							text: 'Der Starter nur für deinen Benutzer – in „~/.local/share/in-browser-p2p-node“, unter Windows in „%LOCALAPPDATA%\\in-browser-p2p-node“ – und der Befehl „in-browser-p2p-node“. Das Sync-Programm selbst lädt der Starter und hält ihn aktuell.'
+							text: 'Der Starter nur für deinen Benutzer – in „~/.local/share/in-browser-hub“, unter Windows in „%LOCALAPPDATA%\\in-browser-hub“ – und der Befehl „in-browser-hub“. Das Sync-Programm selbst lädt der Starter und hält ihn aktuell.'
 						}
 					}
 				},
@@ -487,13 +487,13 @@ const help: typeof enHelp = {
 						pair: {
 							title: '2. Rechner hinzufügen',
 							text: 'Der Befehl fragt nach dem Link: Füg ihn dort ein und drück die Eingabetaste. „home“ ist der Name dieser Instanz; der Rechner erscheint unter seinem eigenen Namen bei deinen Geräten.',
-							code: 'in-browser-p2p-node pair home',
+							code: 'in-browser-hub pair home',
 							tip: 'Der Link ist ein Schlüssel. Auf die Frage hin eingegeben, steht er weder im Verlauf deiner Shell noch in der Liste der laufenden Programme, die andere Benutzer des Rechners sehen. Er darf auch hinter dem Namen stehen („pair home "<link>"“), z. B. in einem Skript.'
 						},
 						service: {
 							title: '3. Dauerhaft laufen lassen',
-							text: 'Richtet einen Hintergrunddienst ein: unter Linux einen systemd-Benutzerdienst, unter Windows eine Aufgabe bei der Anmeldung. Außerdem gibt er die Ports des Nodes in der Firewall des Rechners frei (ufw oder firewalld unter Linux, die Windows-Firewall) – dafür fragt er einmal nach deinem Passwort oder der Erlaubnis von Windows.',
-							code: 'in-browser-p2p-node install home',
+							text: 'Richtet einen Hintergrunddienst ein: unter Linux einen systemd-Benutzerdienst, unter Windows eine Aufgabe bei der Anmeldung. Außerdem gibt er die Ports des Hubs in der Firewall des Rechners frei (ufw oder firewalld unter Linux, die Windows-Firewall) – dafür fragt er einmal nach deinem Passwort oder der Erlaubnis von Windows.',
+							code: 'in-browser-hub install home',
 							tip: 'Unter Linux endet ein Benutzerdienst, wenn du dich abmeldest. Auf einem Server erlaubst du ihm mit „loginctl enable-linger $USER“ weiterzulaufen.'
 						},
 						commands: {
@@ -513,7 +513,7 @@ const help: typeof enHelp = {
 						},
 						logs: {
 							title: 'Protokoll',
-							text: 'Unter Linux mit „journalctl --user -u in-browser-p2p-node@home -f“; auf jedem System in der Datei „node.log“ im Ordner der Instanz.'
+							text: 'Unter Linux mit „journalctl --user -u in-browser-hub@home -f“; auf jedem System in der Datei „hub.log“ im Ordner der Instanz.'
 						},
 						remove: {
 							title: 'Entfernen',
@@ -521,7 +521,7 @@ const help: typeof enHelp = {
 						},
 						trash: {
 							title: 'Papierkorb im Ordner',
-							text: 'Der Papierkorb deiner Geräte ist der versteckte Ordner „.in-browser-trash“ im synchronisierten Ordner: ein Ordner pro gelöschtem Element. Der Node leert ihn nach der Zeit, die in Dateien gewählt ist. Dateien, die du selbst im Ordner löschst, werden als Löschung synchronisiert – die behält der Papierkorb deines Systems.',
+							text: 'Der Papierkorb deiner Geräte ist der versteckte Ordner „.in-browser-trash“ im synchronisierten Ordner: ein Ordner pro gelöschtem Element. Der Hub leert ihn nach der Zeit, die in Dateien gewählt ist. Dateien, die du selbst im Ordner löschst, werden als Löschung synchronisiert – die behält der Papierkorb deines Systems.',
 							link: { href: '/help/sync#trash', label: 'So funktioniert der Papierkorb' }
 						}
 					}
@@ -531,16 +531,16 @@ const help: typeof enHelp = {
 					items: {
 						what: {
 							title: 'Was er für dich abholt',
-							text: 'Viele Nachrichten-Feeds kann eine Webseite nicht lesen: Ihr Server erlaubt es nicht. Der p2p-node holt die Feeds deiner Startseite für dich ab – im Abstand, den du im Feed-Widget wählst, auch wenn kein Browser offen ist – und die Einträge kommen mit dem Sync auf deine Geräte. Außerdem holt er das Wetter deiner Wetter-Widgets bei Open-Meteo ab – das kann der Browser selbst, solange die Startseite offen ist, der p2p-node hält es aktuell, wenn keiner offen ist. Sonst tut er nichts im Web und holt nur, worum eins deiner Geräte gebeten hat; Gäste einer Freigabe können ihn nicht bitten.',
+							text: 'Viele Nachrichten-Feeds kann eine Webseite nicht lesen: Ihr Server erlaubt es nicht. Der Hub holt die Feeds deiner Startseite für dich ab – im Abstand, den du im Feed-Widget wählst, auch wenn kein Browser offen ist – und die Einträge kommen mit dem Sync auf deine Geräte. Außerdem holt er das Wetter deiner Wetter-Widgets bei Open-Meteo ab – das kann der Browser selbst, solange die Startseite offen ist, der Hub hält es aktuell, wenn keiner offen ist. Sonst tut er nichts im Web und holt nur, worum eins deiner Geräte gebeten hat; Gäste einer Freigabe können ihn nicht bitten.',
 							link: { href: '/help/start#feeds', label: 'Feeds auf der Startseite' }
 						},
 						servers: {
 							title: 'Welche Server er erreicht',
-							text: 'Nur die Adressen deiner Feeds und Open-Meteo (für die Orte deiner Wetter-Widgets, auf etwa 1 km gerundet), nur über https, ohne Cookies. Er verbindet sich nie mit einer Adresse in deinem Heimnetz oder auf dem Rechner selbst, auch nicht, wenn ein Feed-Server dorthin weiterleitet. Der Feed-Server sieht die öffentliche IP-Adresse des Netzes, in dem der p2p-node läuft.'
+							text: 'Nur die Adressen deiner Feeds und Open-Meteo (für die Orte deiner Wetter-Widgets, auf etwa 1 km gerundet), nur über https, ohne Cookies. Er verbindet sich nie mit einer Adresse in deinem Heimnetz oder auf dem Rechner selbst, auch nicht, wenn ein Feed-Server dorthin weiterleitet. Der Feed-Server sieht die öffentliche IP-Adresse des Netzes, in dem der Hub läuft.'
 						},
 						older: {
-							title: 'Ein älterer p2p-node',
-							text: 'Ein p2p-node von vor dieser Funktion synchronisiert weiter und lässt Feeds und Wetter in Ruhe (das Wetter holt dann der Browser selbst); er bekommt die Funktion mit seinem nächsten Update (innerhalb einer Stunde). Bis dahin sagt die Startseite „Dein p2p-node braucht ein Update, um Feeds abzuholen.“'
+							title: 'Ein älterer Hub',
+							text: 'Ein Hub von vor dieser Funktion synchronisiert weiter und lässt Feeds und Wetter in Ruhe (das Wetter holt dann der Browser selbst); er bekommt die Funktion mit seinem nächsten Update (innerhalb einer Stunde). Bis dahin sagt die Startseite „Dein Hub braucht ein Update, um Feeds abzuholen.“'
 						}
 					}
 				},
@@ -549,11 +549,11 @@ const help: typeof enHelp = {
 					items: {
 						why: {
 							title: 'Warum das wichtig ist',
-							text: 'Geräte verbinden sich direkt, ohne Umweg-Server. Zu Hause klappt das immer, aus den meisten Netzen unterwegs auch – vor allem, wenn beide Seiten IPv6 haben. Nur wenige Netze – manche Mobilfunk- und Firmennetze – lassen eine Verbindung bloß durch, wenn der Node an deinem Router von außen erreichbar ist. Für sie leitet der Node seine Ports weiter und öffnet die Firewall.'
+							text: 'Geräte verbinden sich direkt, ohne Umweg-Server. Zu Hause klappt das immer, aus den meisten Netzen unterwegs auch – vor allem, wenn beide Seiten IPv6 haben. Nur wenige Netze – manche Mobilfunk- und Firmennetze – lassen eine Verbindung bloß durch, wenn der Hub an deinem Router von außen erreichbar ist. Für sie leitet der Hub seine Ports weiter und öffnet die Firewall.'
 						},
 						upnp: {
 							title: 'Automatisch: UPnP',
-							text: 'Der Node nutzt immer die UDP-Ports 29400–29449 und bittet deinen Router, sie an ihn weiterzuleiten. Sein Protokoll sagt, ob das geklappt hat, z. B. „Router: UDP 29400-29449 forwarded to 192.168.178.20 via UPnP“.'
+							text: 'Der Hub nutzt immer die UDP-Ports 29400–29449 und bittet deinen Router, sie an ihn weiterzuleiten. Sein Protokoll sagt, ob das geklappt hat, z. B. „Router: UDP 29400-29449 forwarded to 192.168.178.20 via UPnP“.'
 						},
 						fritzbox: {
 							title: 'FRITZ!Box und andere Router',
@@ -565,7 +565,7 @@ const help: typeof enHelp = {
 						},
 						firewall: {
 							title: 'Firewall',
-							text: '„install“ gibt UDP 29400–29449 in ufw, firewalld und der Windows-Firewall selbst frei (Regel „in-browser p2p-node“). Hast du das abgelehnt oder nutzt du eine andere Firewall, erlaube den Bereich selbst, z. B. mit ufw:',
+							text: '„install“ gibt UDP 29400–29449 in ufw, firewalld und der Windows-Firewall selbst frei (Regel „in-browser hub“). Hast du das abgelehnt oder nutzt du eine andere Firewall, erlaube den Bereich selbst, z. B. mit ufw:',
 							code: 'sudo ufw allow 29400:29449/udp'
 						},
 						cgnat: {
@@ -574,7 +574,7 @@ const help: typeof enHelp = {
 						},
 						debug: {
 							title: 'Der Ursache auf der Spur',
-							text: 'Setz IN_BROWSER_DEBUG=1 in der Umgebung des Dienstes (Linux: „systemctl --user edit in-browser-p2p-node@home“, dann „Environment=IN_BROWSER_DEBUG=1“ unter „[Service]“) und achte im Protokoll auf „peer.unreachable“. IN_BROWSER_ICE_PORTS=off schaltet die festen Ports und die Weiterleitung ab.'
+							text: 'Setz IN_BROWSER_DEBUG=1 in der Umgebung des Dienstes (Linux: „systemctl --user edit in-browser-hub@home“, dann „Environment=IN_BROWSER_DEBUG=1“ unter „[Service]“) und achte im Protokoll auf „peer.unreachable“. IN_BROWSER_ICE_PORTS=off schaltet die festen Ports und die Weiterleitung ab.'
 						}
 					}
 				},
@@ -595,12 +595,12 @@ const help: typeof enHelp = {
 						},
 						router: {
 							title: 'Router',
-							text: 'Der Node leitet nur seinen eigenen UDP-Bereich an sich selbst weiter, jeweils für eine Stunde und erneuert, solange er läuft.'
+							text: 'Der Hub leitet nur seinen eigenen UDP-Bereich an sich selbst weiter, jeweils für eine Stunde und erneuert, solange er läuft.'
 						},
 						unencrypted: {
 							title: 'Dateien auf der Festplatte',
 							text: 'Die Dateien liegen unverschlüsselt im Ordner, wie jede andere Datei auf diesem Rechner.',
-							tip: 'Auf einem Laptop oder einem Rechner, an den andere herankommen, schalte die Festplattenverschlüsselung deines Systems ein – oder leg Vertrauliches in einen verschlüsselten Ordner: Der p2p-node bekommt nur seine verschlüsselte Form.',
+							tip: 'Auf einem Laptop oder einem Rechner, an den andere herankommen, schalte die Festplattenverschlüsselung deines Systems ein – oder leg Vertrauliches in einen verschlüsselten Ordner: Der Hub bekommt nur seine verschlüsselte Form.',
 							link: { href: '/help/connected#encrypted', label: 'Verschlüsselte Ordner' }
 						}
 					}
@@ -621,7 +621,7 @@ const help: typeof enHelp = {
 						},
 						saved: {
 							title: 'Sofort gespeichert, auf allen Geräten',
-							text: 'Es gibt kein „OK“: Jede Änderung gilt sofort. Die Einstellungen liegen bei deinen Dateien und werden wie sie synchronisiert – mit deinen anderen Geräten, dem synchronisierten Ordner auf deinem Rechner und einem p2p-node. Nur das Erscheinungsbild (hell, dunkel) wählst du je Gerät, mit dem Schalter neben dem Zahnrad.',
+							text: 'Es gibt kein „OK“: Jede Änderung gilt sofort. Die Einstellungen liegen bei deinen Dateien und werden wie sie synchronisiert – mit deinen anderen Geräten, dem synchronisierten Ordner auf deinem Rechner und einem Hub. Nur das Erscheinungsbild (hell, dunkel) wählst du je Gerät, mit dem Schalter neben dem Zahnrad.',
 							link: { href: '/help/sync', label: 'So funktioniert das Synchronisieren' }
 						}
 					}
@@ -641,7 +641,7 @@ const help: typeof enHelp = {
 					items: {
 						days: {
 							title: 'Gelöschtes endgültig entfernen nach',
-							text: 'Wie lange Gelöschtes im Papierkorb bleibt, bevor es von selbst entfernt wird – auf jedem Gerät und auf einem p2p-node.',
+							text: 'Wie lange Gelöschtes im Papierkorb bleibt, bevor es von selbst entfernt wird – auf jedem Gerät und auf einem Hub.',
 							options: {
 								d7: { label: '7 Tagen', text: 'Gibt Platz bald frei; ein Versehen musst du innerhalb einer Woche bemerken.' },
 								d30: { label: '30 Tagen (Standard)', text: 'Genug Zeit, ein Versehen zu bemerken, ohne den Speicher lange zu füllen.' },

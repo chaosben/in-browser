@@ -11,11 +11,11 @@ import { install, uninstall } from './service.js';
 import { readJson, writeAtomic } from './json.js';
 import { updater } from './updates.js';
 
-// The starter of the p2p-node (`starter.js`, installed once by `/p2p-node/install.sh` or `install.ps1`). It keeps
+// The starter of the hub (`starter.js`, installed once by `/hub/install.sh` or `install.ps1`). It keeps
 // the instances, fetches the sync process from the site (signed, see `release.ts`), runs it with Node's permission
 // model (only its own folders, network) and swaps it for a new version when the site was updated.
 //
-// Data folder (`IN_BROWSER_P2P_NODE_HOME`, else ~/.local/share/in-browser-p2p-node or %LOCALAPPDATA%\…):
+// Data folder (`IN_BROWSER_HUB_HOME`, else ~/.local/share/in-browser-hub or %LOCALAPPDATA%\…):
 //   config.json                  { origin }
 //   starter.js                   this program
 //   bundles/current.json         version to run (see updates.ts)
@@ -23,7 +23,7 @@ import { updater } from './updates.js';
 //   instances/<name>/config.json { folder }
 //   instances/<name>/sync/       identity, state, bases (the only place the sync process may write besides the folder)
 //   instances/<name>/files/      synced folder unless another one was chosen
-//   instances/<name>/node.log    log (also on stdout)
+//   instances/<name>/hub.log    log (also on stdout)
 
 /** Node major version: the permission model with `--allow-net` (25) and the build target of the sync process */
 const NODE_MIN = 26;
@@ -32,10 +32,10 @@ const OUTDATED_CHECK_GAP = 5 * 60_000;
 const LOG_LIMIT = 1 << 20;
 
 const home =
-	process.env.IN_BROWSER_P2P_NODE_HOME ||
+	process.env.IN_BROWSER_HUB_HOME ||
 	(process.platform === 'win32'
-		? join(process.env.LOCALAPPDATA || join(homedir(), 'AppData', 'Local'), 'in-browser-p2p-node')
-		: join(process.env.XDG_DATA_HOME || join(homedir(), '.local', 'share'), 'in-browser-p2p-node'));
+		? join(process.env.LOCALAPPDATA || join(homedir(), 'AppData', 'Local'), 'in-browser-hub')
+		: join(process.env.XDG_DATA_HOME || join(homedir(), '.local', 'share'), 'in-browser-hub'));
 const bundles = join(home, 'bundles');
 const instanceDir = (name: string) => join(home, 'instances', name);
 const self = fileURLToPath(import.meta.url);
@@ -123,7 +123,7 @@ async function pair(name: string, given: string | undefined, options: Record<str
 	const code = await exited(startPeer(join(bundles, now.file), 'pair', join(dir, 'sync'), folder, ['', options.name ?? '', ...excluded], undefined, { [PAIR_LINK]: link }));
 	if (code === 0) {
 		console.log(`\nSynced folder: ${folder}`);
-		console.log(`Run it in the background: in-browser-p2p-node install ${name}`);
+		console.log(`Run it in the background: in-browser-hub install ${name}`);
 	}
 	process.exitCode = code;
 }
@@ -131,7 +131,7 @@ async function pair(name: string, given: string | undefined, options: Record<str
 /** Runs one instance until stopped: restarts the sync process after crashes and swaps it on updates */
 async function run(name: string) {
 	const { dir, sync, folder } = await instance(checkName(name));
-	const logFile = join(dir, 'node.log');
+	const logFile = join(dir, 'hub.log');
 	const say = (text: string) => logTo(logFile)(Buffer.from(`${new Date().toISOString()} ${text}\n`));
 	let child: ChildProcess | null = null;
 	let running: string | null = null;
@@ -215,7 +215,7 @@ async function status(name?: string) {
 	}
 }
 
-const HELP = `in-browser p2p-node: keeps your files syncing with your devices while no browser is open.
+const HELP = `in-browser hub: keeps your files syncing with your devices while no browser is open.
 
   pair <name> [--folder <dir>] [--name <device name>] [--exclude <folder>]…
                         add this computer as a device; asks for the link "Add device" shows in

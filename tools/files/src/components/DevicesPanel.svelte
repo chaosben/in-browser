@@ -233,7 +233,7 @@
 		</div>
 		<p class="text-xs opacity-60">
 			{m.devices.runsWhileOpen}
-			<a class="link" href={resolve('/help/p2p-node')} target="_blank" rel="noopener">{m.devices.p2pNode}</a>
+			<a class="link" href={resolve('/help/hub')} target="_blank" rel="noopener">{m.devices.hub}</a>
 		</p>
 	{/if}
 </section>

@@ -314,8 +314,8 @@ const de: Messages = {
 		excludedCount: (n) => (n === 1 ? '1 Ordner wird auf diesem Gerät nicht synchronisiert' : `${n} Ordner werden auf diesem Gerät nicht synchronisiert`),
 		pendingDeletes: (n) => `${n} Dateien wurden auf einem anderen Gerät gelöscht. Hier auch löschen?`,
 		applyDeletes: 'Hier auch löschen',
-		runsWhileOpen: 'Synchronisiert wird, solange in-browser auf mindestens zwei Geräten geöffnet ist – oder ständig mit einem p2p-node auf einem Rechner oder Heimserver.',
-		p2pNode: 'p2p-node einrichten',
+		runsWhileOpen: 'Synchronisiert wird, solange in-browser auf mindestens zwei Geräten geöffnet ist – oder ständig mit einem Hub auf einem Rechner oder Heimserver.',
+		hub: 'Hub einrichten',
 		removeTitle: (name) => `„${name}“ entfernen?`,
 		removeMessage:
 			'Es kann sich nicht mehr mit deinen Geräten verbinden und bekommt nichts Neues mehr. Was es schon hat, bleibt dort – aus der Ferne löschen geht nicht.',
@@ -378,13 +378,13 @@ const de: Messages = {
 		expert: 'Für Experten',
 		points: [
 			'Deine Geräte tauschen Dateien **direkt** miteinander aus – verschlüsselt, ohne Cloud.',
-			'Synchronisiert wird, **solange mindestens zwei Geräte in-browser geöffnet haben**. Ein Tab mit einem beliebigen Tool genügt, auch im Hintergrund. Am Handy nur, solange die Seite vorne ist. Verpasstes wird nachgeholt. Eine **p2p-node** auf einem Rechner oder Heimserver synchronisiert auch, wenn kein Browser offen ist.',
+			'Synchronisiert wird, **solange mindestens zwei Geräte in-browser geöffnet haben**. Ein Tab mit einem beliebigen Tool genügt, auch im Hintergrund. Am Handy nur, solange die Seite vorne ist. Verpasstes wird nachgeholt. Ein **Hub** auf einem Rechner oder Heimserver synchronisiert auch, wenn kein Browser offen ist.',
 			'**Jedes Gerät hat seinen eigenen Schlüssel.** Ein neues Gerät kommt nur mit einem Einmal-Schlüssel dazu, den eines deiner Geräte ausstellt. Ein verlorenes Gerät kannst du jederzeit entfernen.',
 			'Pro Gerät kannst du Ordner ausnehmen. Sie bleiben dann nur dort, wo sie sind.'
 		],
 		diagram: 'Drei Geräte, direkt miteinander verbunden, kein Server dazwischen',
 		expertSections: [
-			['Transport', 'WebRTC-DataChannels (SCTP über DTLS), direkt zwischen den Geräten, jedes mit jedem. STUN über stun.cloudflare.com und stun.l.google.com, kein TURN – strenge NATs (symmetrisches NAT, CGNAT im Mobilfunk) verhindern deshalb oft eine Verbindung. Ein p2p-node nutzt die festen UDP-Ports 29400–29449 und lässt sie vom Router weiterleiten (UPnP), damit er von überall erreichbar ist.'],
+			['Transport', 'WebRTC-DataChannels (SCTP über DTLS), direkt zwischen den Geräten, jedes mit jedem. STUN über stun.cloudflare.com und stun.l.google.com, kein TURN – strenge NATs (symmetrisches NAT, CGNAT im Mobilfunk) verhindern deshalb oft eine Verbindung. Ein Hub nutzt die festen UDP-Ports 29400–29449 und lässt sie vom Router weiterleiten (UPnP), damit er von überall erreichbar ist.'],
 			['Signaling', 'Trystero über öffentliche Nostr-Relays. Sie sehen IP-Adressen, Zeitpunkte und einen Hash des Raums; Angebote und ICE-Kandidaten sind mit einem Schlüssel aus dem Raumgeheimnis verschlüsselt. Jedes Entfernen bringt ein neues Raumgeheimnis.'],
 			['Identität', 'Ed25519-Schlüsselpaar pro Gerät (WebCrypto, nicht exportierbar, IndexedDB). Die Geräte-ID ist der Fingerabdruck des öffentlichen Schlüssels. Die Anmeldung signiert eine Zufallszahl zusammen mit den DTLS-Fingerabdrücken der Verbindung, damit kein Relay dazwischen sitzen kann.'],
 			['Mitglieder', 'Hash-verkettetes Protokoll signierter Einträge (create, add, remove, rename), bei jedem Kontakt zusammengeführt. Entfernen schlägt gleichzeitige Einträge des entfernten Geräts; gegenseitiges gleichzeitiges Entfernen entfernt beide. Ein Gerät, das offline war, erfährt vom Entfernen über jedes Mitglied – trifft es zuerst das entfernte Gerät, kann dieses bis dahin noch mit ihm synchronisieren.'],
@@ -392,10 +392,10 @@ const de: Messages = {
 			['Sync', 'Drei-Wege-Vergleich pro Gerätepaar gegen den gespeicherten Stand des letzten Syncs; das Gerät mit der kleineren ID steuert. Die neuere Fassung gewinnt, die andere wird zur Konfliktkopie; SHA-256 vermeidet unnötige Übertragungen; viele Löschungen auf einmal warten auf Bestätigung (auf jedem der beiden Geräte). Direkt vor dem Überschreiben oder Löschen wird der Stand mit dem geplanten verglichen – was sich inzwischen geändert hat, bleibt unangetastet. Löschungen und Ersetzungen anderer Geräte werden übernommen (wie bei Syncthing); was du löschst, kommt in den Papierkorb-Ordner, der wie jeder andere synchronisiert wird. Umbenennungen nur in Groß-/Kleinschreibung bleiben Umbenennungen. Ordnerauswahl = Schnittmenge beider Geräte, löst nie ein Löschen aus.'],
 			['Wissensstand', 'Änderungsprotokoll mit laufenden Nummern pro Gerät und Versionsvektoren: Grundlage der Hinweise auf Geräte, die wahrscheinlich nicht aktuell sind, auch wenn sie Änderungen indirekt bekommen haben.'],
 			['Speicher', 'Dateien im OPFS (dauerhafte Speicherung angefordert); Schlüssel, Mitgliederliste, Sync-Stand und Vektoren in IndexedDB.'],
-			['Grenzen', 'Läuft nur in einem offenen Tab, am Handy nur im Vordergrund. Was ein entferntes Gerät schon hat, behält es. Ein p2p-node hebt die erste Grenze auf: ein Node-Prozess (WebRTC über werift), der als Gerät mitmacht und die Dateien in einem Ordner auf der Festplatte hält.']
+			['Grenzen', 'Läuft nur in einem offenen Tab, am Handy nur im Vordergrund. Was ein entferntes Gerät schon hat, behält es. Ein Hub hebt die erste Grenze auf: ein Node-Prozess (WebRTC über werift), der als Gerät mitmacht und die Dateien in einem Ordner auf der Festplatte hält.']
 		],
 		more: 'Mehr zum Synchronisieren in der Hilfe',
-		p2pNode: 'p2p-node: ein ständig laufendes Gerät für deinen Rechner oder Heimserver',
+		hub: 'Hub: ein ständig laufendes Gerät für deinen Rechner oder Heimserver',
 		source: 'Quellcode des P2P-Moduls',
 		diagnostics: 'Diagnose',
 		ownFingerprint: 'Dieses Gerät',
@@ -519,7 +519,7 @@ const de: Messages = {
 		title: 'Papierkorb',
 		intro: 'Was du löschst, landet zuerst hier – auf all deinen Geräten, so kannst du es auf jedem zurückholen.',
 		localOnly: 'nur auf diesem Gerät',
-		elsewhere: 'Im synchronisierten Ordner auf deinem Rechner und beim p2p-node ist es der versteckte Ordner „.in-browser-trash“.',
+		elsewhere: 'Im synchronisierten Ordner auf deinem Rechner und beim Hub ist es der versteckte Ordner „.in-browser-trash“.',
 		summary: (n, size) => (n === 1 ? `1 Element, ${size}` : `${n} Elemente, ${size}`),
 		nothing: 'Der Papierkorb ist leer.',
 		kept: (days) => (days === null ? 'Einträge bleiben, bis du den Papierkorb leerst.' : `Einträge bleiben ${days} Tage, dann werden sie endgültig entfernt.`),

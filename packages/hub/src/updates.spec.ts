@@ -16,7 +16,7 @@ let key: CryptoKeyPair;
 let publicKey: string;
 
 beforeEach(async () => {
-	dir = await mkdtemp(join(tmpdir(), 'p2p-node-updates-'));
+	dir = await mkdtemp(join(tmpdir(), 'hub-updates-'));
 	files = new Map();
 	logs = [];
 	key = (await crypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify'])) as CryptoKeyPair;
@@ -37,10 +37,10 @@ async function publish(commit: string, changes: { peer?: string; node?: number; 
 		starter: { file: 'starter.js', sha256: await sha256(starter), version: changes.starter?.version ?? 1, min: changes.starter?.min ?? 1 }
 	};
 	const bytes = encode(JSON.stringify(manifest));
-	files.set(`${ORIGIN}/p2p-node/version.json`, bytes);
-	files.set(`${ORIGIN}/p2p-node/version.json.sig`, encode(await signManifest(bytes, changes.signWith ?? key.privateKey)));
-	files.set(`${ORIGIN}/p2p-node/peer-${commit}.js`, peer);
-	files.set(`${ORIGIN}/p2p-node/starter.js`, starter);
+	files.set(`${ORIGIN}/hub/version.json`, bytes);
+	files.set(`${ORIGIN}/hub/version.json.sig`, encode(await signManifest(bytes, changes.signWith ?? key.privateKey)));
+	files.set(`${ORIGIN}/hub/peer-${commit}.js`, peer);
+	files.set(`${ORIGIN}/hub/starter.js`, starter);
 }
 
 function make(options: { starter?: string | null; online?: boolean } = {}) {

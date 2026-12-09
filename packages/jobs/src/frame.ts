@@ -16,7 +16,7 @@ export function clampEvery(kind: Kind, every: unknown): number {
 }
 
 /**
- * Several p2p-nodes do a job one after another: each waits a part of the interval of its own (from its id), and the
+ * Several hubs do a job one after another: each waits a part of the interval of its own (from its id), and the
  * first one's result makes the others' check unnecessary
  */
 export const offsetOf = (deviceId: string, every: number) => (parseInt(shortHash(deviceId).slice(0, 4), 16) / 0x10000) * (every / 4);

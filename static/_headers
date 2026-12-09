@@ -31,15 +31,15 @@
 
 # (the sections of the page groups are added here by `scripts/csp.ts`)
 
-# p2p-node (packages/p2p-node): the starters fetch version.json to find updates, people pipe the install scripts
+# Hub (packages/hub): the starters fetch version.json to find updates, people pipe the install scripts
 # into a shell – always fresh, scripts as text
-/p2p-node/*
+/hub/*
   Cache-Control: no-cache
 
-/p2p-node/install.sh
+/hub/install.sh
   Content-Type: text/plain; charset=utf-8
 
-/p2p-node/install.ps1
+/hub/install.ps1
   Content-Type: text/plain; charset=utf-8
 
 # Always revalidate the Service Worker and the manifests so new versions get through

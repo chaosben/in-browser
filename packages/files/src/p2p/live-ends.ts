@@ -137,7 +137,7 @@ export class Rebindable implements LiveEnd {
 // --- Asking on a channel ---
 // A question and its answer on a live channel, matched by an id: `askEnd` sends `{ ask, m }` and waits for
 // `{ re, value }` or `{ re, error }`; `answerEnd` answers what its handler returns. Late answers are dropped. Knows
-// nothing of what is asked (the p2p-node's jobs, `@in-browser/jobs`).
+// nothing of what is asked (the hub's jobs, `@in-browser/jobs`).
 
 /** Asks the other end on `channel`; rejects after `timeout` ms or with the other end's error */
 export function askEnd(end: LiveEnd, channel: string, message: Json, timeout = 15_000): Promise<Json> {

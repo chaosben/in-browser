@@ -19,8 +19,8 @@ that serves the overview site and every tool on a single origin, so the tools ca
 | `packages/pdf` | `@in-browser/pdf`: PDF.js and pdf-lib loaded on demand, PDF pages rendered in blocks for tiles, changes written as incremental updates, the standard security handler (passwords, AES-256 protection), fonts embedded as subsets, form scripts in a QuickJS sandbox | – |
 | `packages/graphics` | `@in-browser/graphics`: colors, icons, shapes, fields, formatted text with its fonts and commands, the user's own fonts (`/.apps/fonts/`), barcodes of the drawing tools | – |
 | `packages/jwl` | `@in-browser/jwl`: reads and writes JW Library backups and playlists (the database with sql.js in a worker, streamed as a ZIP), merges backups, writes playlists of pictures and videos | – |
-| `packages/jobs` | `@in-browser/jobs`: jobs – what a browser can't do and the user's p2p-node can (fetching news feeds whose servers keep web pages out, the weather from Open-Meteo), kept as synced files under `/.apps/jobs/` and asked for on the live channel `jobs`; its own forgiving feed reader | – |
-| `packages/p2p-node` | `@in-browser/p2p-node`: always-on device for the device sync, runs in Node ([README](packages/p2p-node/README.md), [user guide](https://in-browser.org/help/p2p-node)) | https://in-browser.org/p2p-node/install.sh |
+| `packages/jobs` | `@in-browser/jobs`: jobs – what a browser can't do and the user's hub can (fetching news feeds whose servers keep web pages out, the weather from Open-Meteo), kept as synced files under `/.apps/jobs/` and asked for on the live channel `jobs`; its own forgiving feed reader | – |
+| `packages/hub` | `@in-browser/hub`: always-on device for the device sync, runs in Node ([README](packages/hub/README.md), [user guide](https://in-browser.org/help/hub)) | https://in-browser.org/hub/install.sh |
 
 Each tool is its own npm workspace package with its logic, components and texts; the app only has a few route
 files per tool (`src/routes/<tool>/`). Tools never import from each other – shared code lives in `packages/` and is
@@ -37,8 +37,8 @@ deletes is kept per device as an earlier version (`packages/files/src/sync/versi
 sync open live from a device that has them (live requests on the same connections, `packages/files/src/p2p/live.ts`).
 A guest share gives one folder or file to a browser outside the group (by link, QR code or four words): the guest
 gets a copy kept in sync by the same sessions (`packages/files/src/p2p/session.ts`, `share-tree.ts`) and deleted
-when the share ends. The p2p-node also does **jobs** for the user's devices (`packages/jobs`): a job is a synced file
-holding a request and its result, done by whoever can – the p2p-node, or a browser where it may (a feed whose server
+when the share ends. The hub also does **jobs** for the user's devices (`packages/jobs`): a job is a synced file
+holding a request and its result, done by whoever can – the hub, or a browser where it may (a feed whose server
 lets web pages read it) – never by a backend of ours. How this looks to users:
 https://in-browser.org/help/sync and https://in-browser.org/help/connected.
 
@@ -53,10 +53,10 @@ npm run dev         # overview and all tools (http://localhost:5173)
 npm run check       # type check
 npm test            # unit tests (Node) and browser tests (headless Chromium)
 npm run build       # static build into build/ (scripts/csp.ts then allows the pages' inline scripts by hash in
-                    # build/_headers), plus the p2p-node into build/p2p-node/
+                    # build/_headers), plus the hub into build/hub/
 npm run test:e2e    # build, then end-to-end tests against the local Worker
 npm run icons       # rewrite favicons and app icons (SVG, PNG copies via Playwright) from packages/brand/src/tool-icons.ts
-npm run p2p-node:dev  # a p2p-node for the browser on localhost (packages/p2p-node/README.md#development)
+npm run hub:dev  # a hub for the browser on localhost (packages/hub/README.md#development)
 ```
 
 Browser tests and end-to-end tests need Chromium for Playwright once:
@@ -77,8 +77,8 @@ npm run preview:cf      # local preview with real asset behaviour (http://localh
 npm run deploy          # build + upload
 ```
 
-Deploying needs the p2p-node release key, otherwise it stops before uploading (see
-[packages/p2p-node](packages/p2p-node/README.md#development)). Header rules (CSP, Permissions-Policy per tool,
+Deploying needs the hub release key, otherwise it stops before uploading (see
+[packages/hub](packages/hub/README.md#development)). Header rules (CSP, Permissions-Policy per tool,
 caching) are in `static/_headers`. The footer of the overview shows the commit the site was built from.
 
 ## How this was built

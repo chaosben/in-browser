@@ -164,7 +164,7 @@ const help = {
 			},
 			elsewhere: {
 				title: 'Trash in the folder on your computer',
-				text: 'In the synced folder on your computer and on a p2p-node, the trash is the hidden folder “.in-browser-trash”. Files there are removed after the same time.'
+				text: 'In the synced folder on your computer and on a hub, the trash is the hidden folder “.in-browser-trash”. Files there are removed after the same time.'
 			},
 			versions: {
 				title: 'Earlier versions',
@@ -308,10 +308,10 @@ const help = {
 				title: 'Troubleshooting',
 				text: 'At the bottom of the sync settings, “Troubleshooting” can record a log of both syncs (devices and folder). Turn it on on every device involved, let the problem happen again, then “Export log” on each. The log stays on the device until you export it; it contains file and device names, so look through it before you pass it on. “Clear log” deletes it.'
 			},
-			node: {
+			hub: {
 				title: 'Syncing without an open browser',
-				text: 'A p2p-node on a computer or home server joins your devices like another browser and stays online all the time – so changes reach your phone even when no other device has in-browser open.',
-				link: { href: '/help/p2p-node', label: 'Setting up a p2p-node' }
+				text: 'A hub on a computer or home server joins your devices like another browser and stays online all the time – so changes reach your phone even when no other device has in-browser open.',
+				link: { href: '/help/hub', label: 'Setting up a hub' }
 			}
 		}
 	},

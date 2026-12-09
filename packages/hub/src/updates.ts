@@ -62,7 +62,7 @@ export function updater(options: UpdaterOptions) {
 		let manifestBytes: Uint8Array<ArrayBuffer>;
 		let signature: Uint8Array<ArrayBuffer>;
 		try {
-			base = `${await options.origin()}/p2p-node`;
+			base = `${await options.origin()}/hub`;
 			[manifestBytes, signature] = await Promise.all([bytes(`${base}/version.json`), bytes(`${base}/version.json.sig`)]);
 		} catch (e) {
 			log(`Looking for updates failed: ${e instanceof Error ? e.message : e}`);

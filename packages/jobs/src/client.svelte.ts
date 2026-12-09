@@ -9,11 +9,11 @@ import { JobFailure, type Kind, type Net } from './kinds/kind.js';
 import { JobRunner, type JobStore, type Outcome } from './runner.js';
 
 // Jobs for the tools of a page: `want` keeps a job (its file) as long as the page shows it, `view` gives its result
-// and why there is none, `ask` gets a result now – directly where the kind allows it, else from a p2p-node on the live
+// and why there is none, `ask` gets a result now – directly where the kind allows it, else from a hub on the live
 // channel `jobs` (a shortcut, never needed: without an answer the file way stays). While a page watches, the browser
 // itself does those of its jobs that nobody looks after, where the kind allows it (a feed whose server lets it).
 
-/** The live channel jobs are asked on (answered by the p2p-node, `packages/p2p-node/src/jobs.ts`) */
+/** The live channel jobs are asked on (answered by the hub, `packages/hub/src/jobs.ts`) */
 export const JOBS_CHANNEL = 'jobs';
 
 const store: JobStore = {
@@ -71,7 +71,7 @@ export const browserNet: Net = {
 /** What a page sees of one job */
 export interface JobView {
 	job: Job | null;
-	/** Who looks after it (a p2p-node that knows the kind and is alive) */
+	/** Who looks after it (a hub that knows the kind and is alive) */
 	care: Care;
 	/** The last failure: from the file, or this browser's own try */
 	error: JobError | null;
@@ -213,7 +213,7 @@ class Jobs {
 	}
 
 	/**
-	 * A result now: the browser itself where the kind allows it, else a p2p-node that knows the kind and is connected
+	 * A result now: the browser itself where the kind allows it, else a hub that knows the kind and is connected
 	 * (live channel `jobs`). An existing job file gets the result too.
 	 */
 	async ask(kindName: string, raw: unknown): Promise<Outcome> {
@@ -227,14 +227,14 @@ class Jobs {
 				this.own.delete(jobPath(kind.kind, keyOf(request)));
 				return outcome;
 			}
-			// Not a feed: a p2p-node would read the same
+			// Not a feed: a hub would read the same
 			if (outcome.error.code === 'invalid') return outcome;
 		}
 		const ids = this.executors.filter((e) => e.kinds.includes(kind.kind)).map((e) => e.id);
 		try {
 			const reply = (await askDevice(ids, JOBS_CHANNEL, { kind: kind.kind, request } as unknown as Json)) as unknown as Outcome;
 			if (reply && typeof reply === 'object' && 'result' in reply) {
-				// Shown at once; the p2p-node wrote it into the job file, which follows with the sync
+				// Shown at once; the hub wrote it into the job file, which follows with the sync
 				const path = jobPath(kind.kind, keyOf(request));
 				const job = this.files.get(path);
 				if (job) this.files.set(path, { ...job, result: reply.result, changed: reply.changed });
@@ -243,7 +243,7 @@ class Jobs {
 			}
 			if (reply && typeof reply === 'object' && 'error' in reply) return reply;
 		} catch {
-			// No p2p-node connected or none answered: the job file stays the way
+			// No hub connected or none answered: the job file stays the way
 		}
 		return outcome;
 	}

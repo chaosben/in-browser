@@ -1,7 +1,7 @@
 import { createSocket } from 'node:dgram';
 
 // Reachable from outside the home network: the sync process binds its WebRTC sockets to a fixed UDP range and asks
-// the router (UPnP IGD) to forward it, so browsers behind any NAT reach the node at the router's public IPv4.
+// the router (UPnP IGD) to forward it, so browsers behind any NAT reach the hub at the router's public IPv4.
 // Without UPnP (off, or not allowed for this computer) the log says which ports to forward by hand.
 
 const SSDP = { address: '239.255.255.250', port: 1900 };
@@ -13,7 +13,7 @@ const SEARCH_TARGETS = [
 	'urn:schemas-upnp-org:service:WANPPPConnection:1'
 ];
 const SERVICE = /^urn:schemas-upnp-org:service:WAN(IP|PPP)Connection:\d$/;
-const DESCRIPTION = 'in-browser p2p-node';
+const DESCRIPTION = 'in-browser hub';
 /** Lease of a mapping (renewed every half of it); routers that only take permanent ones get 0 */
 const LEASE = 60 * 60;
 const TIMEOUT = 5000;

@@ -1,9 +1,9 @@
 {
-	"name": "@in-browser/p2p-node",
+	"name": "@in-browser/hub",
 	"private": true,
 	"license": "MIT",
 	"type": "module",
-	"description": "Always-on device for the P2P sync of in-browser: runs in Node, keeps the files in a folder (bundled and served by the site, see .claude/rules/p2p-node.md)",
+	"description": "Always-on device for the P2P sync of in-browser: runs in Node, keeps the files in a folder (bundled and served by the site, see .claude/rules/hub.md)",
 	"exports": {
 		"./*.js": "./src/*.ts"
 	},

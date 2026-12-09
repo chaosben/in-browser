@@ -68,9 +68,9 @@ test('overview, every tool and the 404 page load', async ({ page, problems }) =>
 	await page.getByRole('banner').getByRole('link', { name: 'Help' }).click();
 	await expect(page).toHaveURL(/\/help$/);
 	await page.getByRole('searchbox', { name: 'Search help' }).fill('fritz');
-	await page.getByRole('link', { name: /p2p-node.*Reachable from outside/ }).click();
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('p2p-node: an always-on device');
-	await expect(page.getByText('curl -fsSL https://in-browser.org/p2p-node/install.sh | sh')).toBeVisible();
+	await page.getByRole('link', { name: /Hub.*Reachable from outside/ }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hub: an always-on device');
+	await expect(page.getByText('curl -fsSL https://in-browser.org/hub/install.sh | sh')).toBeVisible();
 	await page.goto('/help/pdf-editor');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('PDF Editor help');
 	await expect(page.getByRole('link', { name: 'Open PDF Editor' })).toHaveAttribute('href', '/pdf-editor');

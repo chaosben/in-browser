@@ -8,7 +8,7 @@ import { realPath } from './real-path.js';
 import { fsTree } from './tree.js';
 
 let root: string;
-beforeEach(async () => (root = await mkdtemp(join(tmpdir(), 'p2p-node-tree-'))));
+beforeEach(async () => (root = await mkdtemp(join(tmpdir(), 'hub-tree-'))));
 afterEach(() => rm(root, { recursive: true, force: true }));
 
 async function write(tree: ReturnType<typeof fsTree>, path: string, text: string) {

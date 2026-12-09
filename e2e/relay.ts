@@ -4,7 +4,7 @@ import { WebSocketServer } from 'ws';
 
 // A tiny Nostr relay inside the test process, so the P2P tests don't depend on public relays: every `wss://`
 // connection of the given browser contexts lands here, and `listen()` opens it for other processes too (the
-// p2p-node). It keeps subscriptions (`REQ` with `#x` filters) and passes every `EVENT` on to matching subscriptions
+// hub). It keeps subscriptions (`REQ` with `#x` filters) and passes every `EVENT` on to matching subscriptions
 // of all connections (ephemeral events, nothing is stored).
 
 interface Connection {

@@ -29,7 +29,7 @@ export function feedKey(url: string): string | null {
 	return request ? keyOf(request) : null;
 }
 
-/** The feeds of all widgets, fetched now (directly, else asked of a p2p-node) */
+/** The feeds of all widgets, fetched now (directly, else asked of a hub) */
 export async function refreshFeeds(widgets: readonly (Widget | null)[]) {
 	const urls = [...new Set(widgets.flatMap(feedUrls))];
 	await Promise.all(urls.map((url) => jobs.ask('feed', { url })));

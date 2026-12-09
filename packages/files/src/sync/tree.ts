@@ -2,7 +2,7 @@ import type { FileState, Snapshot } from './plan.js';
 
 /**
  * A file system as the syncs see it: the shared OPFS in the app (`opfs-tree.ts`), a folder on disk (`handle-tree.ts`
- * in the browser, `fsTree` in the p2p-node) or a separate folder per simulated device in the specs.
+ * in the browser, `fsTree` in the hub) or a separate folder per simulated device in the specs.
  */
 import type { VersionReason } from './versions.js';
 

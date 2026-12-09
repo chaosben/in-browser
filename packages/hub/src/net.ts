@@ -5,7 +5,7 @@ import { BlockList, isIP, type LookupFunction } from 'node:net';
 import { createBrotliDecompress, createGunzip, createInflate } from 'node:zlib';
 import { JobFailure, type Net } from '@in-browser/jobs/kinds/kind.js';
 
-// The p2p-node's one way to the web for jobs (`@in-browser/jobs`): https GET only, without cookies, size and time
+// The hub's one way to the web for jobs (`@in-browser/jobs`): https GET only, without cookies, size and time
 // capped. The address is checked **when connecting** – never a private, local or link-local one, also not after a
 // redirect – so a job can't reach the user's router or another computer at home. Node built-ins only.
 
@@ -21,7 +21,7 @@ for (const [net, prefix] of [
 ] as const)
 	blocked.addSubnet(net, prefix, 'ipv6');
 
-/** Tests only (`e2e/p2p-node.e2e.ts`, a feed served on this computer): local addresses allowed */
+/** Tests only (`e2e/hub.e2e.ts`, a feed served on this computer): local addresses allowed */
 const LOCAL_ALLOWED = process.env.IN_BROWSER_JOBS_LOCAL === 'on';
 
 /** An address on the public internet (IPv4 mapped into IPv6 is judged as IPv4) */
@@ -54,7 +54,7 @@ function fetchOnce(url: URL, accept: string | undefined, timeout: number): Promi
 	return new Promise((resolve, reject) => {
 		const req = httpsRequest(url, {
 			method: 'GET',
-			headers: { 'user-agent': 'in-browser p2p-node', 'accept-encoding': 'gzip, deflate, br', ...(accept && { accept }) },
+			headers: { 'user-agent': 'in-browser hub', 'accept-encoding': 'gzip, deflate, br', ...(accept && { accept }) },
 			lookup: publicLookup,
 			timeout
 		});

@@ -9,8 +9,8 @@ import type { HelpContent } from '@in-browser/brand/help.js';
 const s3Cors = JSON.stringify([{ AllowedOrigins: [BRAND.suiteUrl], AllowedMethods: ['GET', 'HEAD', 'PUT', 'POST', 'DELETE'], AllowedHeaders: ['*'], ExposeHeaders: ['ETag'], MaxAgeSeconds: 3600 }]);
 
 const install = {
-	unix: `curl -fsSL ${BRAND.suiteUrl}/p2p-node/install.sh | sh`,
-	windows: `irm ${BRAND.suiteUrl}/p2p-node/install.ps1 | iex`
+	unix: `curl -fsSL ${BRAND.suiteUrl}/hub/install.sh | sh`,
+	windows: `irm ${BRAND.suiteUrl}/hub/install.ps1 | iex`
 };
 
 const help = {
@@ -114,13 +114,13 @@ const help = {
 						},
 						when: {
 							title: 'When devices sync',
-							text: 'Two devices sync while both have in-browser open – one tab is enough, the page with all tools or any tool, also in the background. On a phone the page has to be in front. Going from one tool to another, to the overview or to another document keeps the connections of that tab; only loading the page anew (or closing the tab) makes it find your devices again, which takes a few seconds. What a device missed is caught up the next time it meets one of the others – also through a third one: what your laptop got from the p2p-node, your phone gets from the laptop. Each device knows what the others have, also when it learned that through another device: a device that isn’t open shows “up to date” with when and by whom it was last seen (“last seen 2 hours ago by Laptop”), and the footer says “All devices up to date”. The hint “Probably not up to date” shows which device may still lack changes; “This device is not up to date” that another one has changes this device doesn’t have yet.',
-							tip: 'If your devices are rarely open at the same time, set up a p2p-node on a computer or home server that is always on: it syncs with each device whenever that one is open.'
+							text: 'Two devices sync while both have in-browser open – one tab is enough, the page with all tools or any tool, also in the background. On a phone the page has to be in front. Going from one tool to another, to the overview or to another document keeps the connections of that tab; only loading the page anew (or closing the tab) makes it find your devices again, which takes a few seconds. What a device missed is caught up the next time it meets one of the others – also through a third one: what your laptop got from the hub, your phone gets from the laptop. Each device knows what the others have, also when it learned that through another device: a device that isn’t open shows “up to date” with when and by whom it was last seen (“last seen 2 hours ago by Laptop”), and the footer says “All devices up to date”. The hint “Probably not up to date” shows which device may still lack changes; “This device is not up to date” that another one has changes this device doesn’t have yet.',
+							tip: 'If your devices are rarely open at the same time, set up a hub on a computer or home server that is always on: it syncs with each device whenever that one is open.'
 						},
-						p2pNode: {
-							title: 'Always on: the p2p-node',
+						hub: {
+							title: 'Always on: the hub',
 							text: 'A small program for a computer or home server that joins your devices like a browser and keeps the files in an ordinary folder. Changes then travel even when your other devices are never online at the same time.',
-							link: { href: '/help/p2p-node', label: 'Set up a p2p-node' }
+							link: { href: '/help/hub', label: 'Set up a hub' }
 						},
 						browsers: {
 							title: 'Browsers',
@@ -157,7 +157,7 @@ const help = {
 						},
 						live: {
 							title: 'Live from your devices',
-							text: 'A folder this device doesn’t sync still shows up in Files, with a cloud instead of the folder icon. Opening it reads it live from one of your devices that has it – a p2p-node or a browser with in-browser open. Every tool works there: open, save, upload, rename, delete (into the trash of that device). Videos play while they load, only the part you watch is fetched. The changes sync from that device to the others. If none of them is connected, Files says so and names where the folder is.',
+							text: 'A folder this device doesn’t sync still shows up in Files, with a cloud instead of the folder icon. Opening it reads it live from one of your devices that has it – a hub or a browser with in-browser open. Every tool works there: open, save, upload, rename, delete (into the trash of that device). Videos play while they load, only the part you watch is fetched. The changes sync from that device to the others. If none of them is connected, Files says so and names where the folder is.',
 							tip: 'For folders you rarely need on this device, leave them out and open them live. Sync the folder again (“Sync again on this device”) if you need it without the other devices.'
 						}
 					}
@@ -190,7 +190,7 @@ const help = {
 						},
 						large: {
 							title: 'Large new folders wait',
-							text: 'When a new folder would come to a device and it is larger than the size in the settings, or doesn’t fit into the browser’s free space, it waits: the sync dialog in Files says “New folder … waits for your confirmation”, the footer of every tool “New folder … waits”. Everything else keeps syncing. The same applies to the folder on your computer: there, what comes into the browser counts. A p2p-node never waits, it has the disk to itself.',
+							text: 'When a new folder would come to a device and it is larger than the size in the settings, or doesn’t fit into the browser’s free space, it waits: the sync dialog in Files says “New folder … waits for your confirmation”, the footer of every tool “New folder … waits”. Everything else keeps syncing. The same applies to the folder on your computer: there, what comes into the browser counts. A hub never waits, it has the disk to itself.',
 							options: {
 								sync: { label: 'Sync', text: 'The folder comes to this device after all.' },
 								exclude: { label: 'Exclude', text: 'This device leaves the folder out (it stays on the other devices, and here it opens live). For the folder on your computer: it stays in both places and just isn’t synced.' }
@@ -214,11 +214,11 @@ const help = {
 						},
 						folder: {
 							title: 'In a folder on disk',
-							text: 'In the synced folder on your computer and with a p2p-node, the trash is the hidden folder “.in-browser-trash”. Files you delete in such a folder with another program are synced as deletions – the trash of your system keeps those.'
+							text: 'In the synced folder on your computer and with a hub, the trash is the hidden folder “.in-browser-trash”. Files you delete in such a folder with another program are synced as deletions – the trash of your system keeps those.'
 						},
 						versions: {
 							title: 'Earlier versions',
-							text: 'When a sync replaces or deletes a file on a device because it changed elsewhere, the version that was there is kept on that device – not synced, so each device keeps its own. Files deleted that way (e.g. in the synced folder with another program) are in the trash marked “only on this device”; replaced versions are under “Earlier versions …” in the menu of a file in Files. Restoring puts a copy next to the file, never over it. They stay as long as the trash keeps items; when the browser’s storage runs low, the oldest go first. A p2p-node keeps them in the folder “versions” of its instance.',
+							text: 'When a sync replaces or deletes a file on a device because it changed elsewhere, the version that was there is kept on that device – not synced, so each device keeps its own. Files deleted that way (e.g. in the synced folder with another program) are in the trash marked “only on this device”; replaced versions are under “Earlier versions …” in the menu of a file in Files. Restoring puts a copy next to the file, never over it. They stay as long as the trash keeps items; when the browser’s storage runs low, the oldest go first. A hub keeps them in the folder “versions” of its instance.',
 							tip: 'Something you didn’t want got overwritten by a sync? Look under “Earlier versions …” of that file on the device where you last had the right version.',
 							link: { href: '/help/files', label: 'Earlier versions in Files' }
 						}
@@ -247,7 +247,7 @@ const help = {
 						},
 						atRest: {
 							title: 'On the devices themselves',
-							text: 'On each device – in the browser, in the synced folder on your computer, on a p2p-node – the files lie as they are, readable to whoever gets at that device. For what should stay unreadable there, use an encrypted folder: only its encrypted form ever travels and is stored, and it opens only with its password.',
+							text: 'On each device – in the browser, in the synced folder on your computer, on a hub – the files lie as they are, readable to whoever gets at that device. For what should stay unreadable there, use an encrypted folder: only its encrypted form ever travels and is stored, and it opens only with its password.',
 							link: { href: '/help/connected#encrypted', label: 'Encrypted folders' }
 						},
 						relays: {
@@ -261,11 +261,11 @@ const help = {
 					items: {
 						unreachable: {
 							title: '“Online, but can’t be reached”',
-							text: 'Both devices are online, but the network blocks direct connections – often mobile data, company or hotel networks. There is no relay server for files. Try the same Wi-Fi, or set up a p2p-node at home with forwarded ports: devices can reach it from almost anywhere.'
+							text: 'Both devices are online, but the network blocks direct connections – often mobile data, company or hotel networks. There is no relay server for files. Try the same Wi-Fi, or set up a hub at home with forwarded ports: devices can reach it from almost anywhere.'
 						},
 						outdated: {
 							title: '“Needs an update” or “Runs a newer version”',
-							text: 'Devices only sync while they run the same version. “Needs an update”: the other device runs an older one – open in-browser there and reload the page. “Runs a newer version”: this device is the older one – reload this page. A p2p-node updates itself within the hour.'
+							text: 'Devices only sync while they run the same version. “Needs an update”: the other device runs an older one – open in-browser there and reload the page. “Runs a newer version”: this device is the older one – reload this page. A hub updates itself within the hour.'
 						},
 						diagnostics: {
 							title: 'Diagnostics',
@@ -363,8 +363,8 @@ const help = {
 					items: {
 						what: {
 							title: 'Encrypted folders (gocryptfs)',
-							text: 'An encrypted folder lies in My files, but everything in it is stored encrypted – names and contents. So it travels with your devices, into the synced folder on your computer and to a p2p-node only in its encrypted form. Once you unlock it with its password, it shows decrypted under “Connected” as “Name (encrypted)”, and every tool opens and saves there like in any folder; what you save is encrypted before it is written. Which format it is stored in you choose when you create it – gocryptfs or Cryptomator; with the same password the folder then opens on a computer (and with Cryptomator on phones) too. Unlocking finds the format by itself, so folders those programs made open here as well.',
-							tip: 'Use it for what should stay unreadable wherever your files go – a device that is lost, the folder on your computer, a home server with a p2p-node. For everyday files My files are enough.'
+							text: 'An encrypted folder lies in My files, but everything in it is stored encrypted – names and contents. So it travels with your devices, into the synced folder on your computer and to a hub only in its encrypted form. Once you unlock it with its password, it shows decrypted under “Connected” as “Name (encrypted)”, and every tool opens and saves there like in any folder; what you save is encrypted before it is written. Which format it is stored in you choose when you create it – gocryptfs or Cryptomator; with the same password the folder then opens on a computer (and with Cryptomator on phones) too. Unlocking finds the format by itself, so folders those programs made open here as well.',
+							tip: 'Use it for what should stay unreadable wherever your files go – a device that is lost, the folder on your computer, a home server with a hub. For everyday files My files are enough.'
 						},
 						create: {
 							title: 'Creating one',
@@ -445,8 +445,8 @@ const help = {
 				}
 			}
 		},
-		p2pNode: {
-			title: 'p2p-node: an always-on device',
+		hub: {
+			title: 'Hub: an always-on device',
 			summary: 'Keep your files syncing on a computer or home server, even when no browser is open',
 			topics: {
 				about: {
@@ -454,7 +454,7 @@ const help = {
 					items: {
 						what: {
 							title: 'An always-on device',
-							text: 'Your devices only sync while at least two of them have in-browser open. The p2p-node is a small program for a computer or home server that is always on: it joins your devices like a browser and keeps the files in an ordinary folder. Changes then reach your other devices even when they are never online at the same time, and you can work in that folder with any program.'
+							text: 'Your devices only sync while at least two of them have in-browser open. The hub is a small program for a computer or home server that is always on: it joins your devices like a browser and keeps the files in an ordinary folder. Changes then reach your other devices even when they are never online at the same time, and you can work in that folder with any program.'
 						},
 						needs: {
 							title: 'What you need',
@@ -477,7 +477,7 @@ const help = {
 						},
 						where: {
 							title: 'What it installs',
-							text: 'The starter for your user only – in “~/.local/share/in-browser-p2p-node”, on Windows in “%LOCALAPPDATA%\\in-browser-p2p-node” – and the command “in-browser-p2p-node”. The sync itself is loaded and kept up to date by the starter.'
+							text: 'The starter for your user only – in “~/.local/share/in-browser-hub”, on Windows in “%LOCALAPPDATA%\\in-browser-hub” – and the command “in-browser-hub”. The sync itself is loaded and kept up to date by the starter.'
 						}
 					}
 				},
@@ -491,13 +491,13 @@ const help = {
 						pair: {
 							title: '2. Add the computer',
 							text: 'The command asks for the link: paste it there and press Enter. “home” is the name of this instance; the computer appears among your devices under its own name.',
-							code: 'in-browser-p2p-node pair home',
+							code: 'in-browser-hub pair home',
 							tip: 'The link is a key. Typed when asked, it stays out of your shell’s history and out of the list of running programs that other users of the computer can see. It may also follow the name (“pair home "<link>"”), e.g. in a script.'
 						},
 						service: {
 							title: '3. Keep it running',
-							text: 'Installs a background service: a systemd user service on Linux, a task at logon on Windows. It also allows the node’s ports in the computer’s firewall (ufw or firewalld on Linux, the Windows firewall) – for that it asks once for your password or Windows’ permission.',
-							code: 'in-browser-p2p-node install home',
+							text: 'Installs a background service: a systemd user service on Linux, a task at logon on Windows. It also allows the hub’s ports in the computer’s firewall (ufw or firewalld on Linux, the Windows firewall) – for that it asks once for your password or Windows’ permission.',
+							code: 'in-browser-hub install home',
 							tip: 'On Linux, a user service stops when you log out. On a server, allow it to keep running with “loginctl enable-linger $USER”.'
 						},
 						commands: {
@@ -517,7 +517,7 @@ const help = {
 						},
 						logs: {
 							title: 'Logs',
-							text: 'On Linux with “journalctl --user -u in-browser-p2p-node@home -f”; on every system in the file “node.log” in the folder of the instance.'
+							text: 'On Linux with “journalctl --user -u in-browser-hub@home -f”; on every system in the file “hub.log” in the folder of the instance.'
 						},
 						remove: {
 							title: 'Removing it',
@@ -525,7 +525,7 @@ const help = {
 						},
 						trash: {
 							title: 'Trash in the folder',
-							text: 'The trash of your devices is the hidden folder “.in-browser-trash” inside the synced folder: one folder per deleted item. The node empties it after the time chosen in Files. Files you delete in the folder yourself are synced as deletions – your system’s trash keeps them.',
+							text: 'The trash of your devices is the hidden folder “.in-browser-trash” inside the synced folder: one folder per deleted item. The hub empties it after the time chosen in Files. Files you delete in the folder yourself are synced as deletions – your system’s trash keeps them.',
 							link: { href: '/help/sync#trash', label: 'How the trash works' }
 						}
 					}
@@ -535,16 +535,16 @@ const help = {
 					items: {
 						what: {
 							title: 'What it fetches for you',
-							text: 'Many news feeds can’t be read by a web page: their server doesn’t allow it. The node fetches the feeds of your Start Page for you – at the interval chosen in the feed widget, also while no browser is open – and the entries reach your devices with the sync. It also fetches the weather of your weather widgets from Open-Meteo – the browser can do that itself while the Start Page is open, the node keeps it current when none is. It does nothing else on the web and fetches only what one of your devices asked for; guests of a share can’t ask it.',
+							text: 'Many news feeds can’t be read by a web page: their server doesn’t allow it. The hub fetches the feeds of your Start Page for you – at the interval chosen in the feed widget, also while no browser is open – and the entries reach your devices with the sync. It also fetches the weather of your weather widgets from Open-Meteo – the browser can do that itself while the Start Page is open, the hub keeps it current when none is. It does nothing else on the web and fetches only what one of your devices asked for; guests of a share can’t ask it.',
 							link: { href: '/help/start#feeds', label: 'Feeds on the Start Page' }
 						},
 						servers: {
 							title: 'Which servers it reaches',
-							text: 'Only the addresses of your feeds and Open-Meteo (for the places of your weather widgets, rounded to about 1 km), only over https, without cookies. It never connects to an address in your home network or on the computer itself, also not when a feed server redirects there. The feed server sees the public IP address of the node’s network.'
+							text: 'Only the addresses of your feeds and Open-Meteo (for the places of your weather widgets, rounded to about 1 km), only over https, without cookies. It never connects to an address in your home network or on the computer itself, also not when a feed server redirects there. The feed server sees the public IP address of the hub’s network.'
 						},
 						older: {
-							title: 'An older node',
-							text: 'A node from before this function keeps syncing and leaves feeds and weather alone (the browser then fetches the weather itself); it gets the function with its next update (within the hour). The Start Page then says “Your p2p-node needs an update to fetch feeds.”'
+							title: 'An older hub',
+							text: 'A hub from before this function keeps syncing and leaves feeds and weather alone (the browser then fetches the weather itself); it gets the function with its next update (within the hour). The Start Page then says “Your hub needs an update to fetch feeds.”'
 						}
 					}
 				},
@@ -553,11 +553,11 @@ const help = {
 					items: {
 						why: {
 							title: 'Why it matters',
-							text: 'Devices connect directly, without a relay server. At home that always works, and from most networks outside too – especially where both ends have IPv6. Only a few networks – some mobile data and company networks – let a connection through only when the node can be reached at your router from outside. For them the node forwards its ports and opens the firewall.'
+							text: 'Devices connect directly, without a relay server. At home that always works, and from most networks outside too – especially where both ends have IPv6. Only a few networks – some mobile data and company networks – let a connection through only when the hub can be reached at your router from outside. For them the hub forwards its ports and opens the firewall.'
 						},
 						upnp: {
 							title: 'Automatic: UPnP',
-							text: 'The node always uses the UDP ports 29400–29449 and asks your router to forward them to itself. Its log says whether that worked, e.g. “Router: UDP 29400-29449 forwarded to 192.168.178.20 via UPnP”.'
+							text: 'The hub always uses the UDP ports 29400–29449 and asks your router to forward them to itself. Its log says whether that worked, e.g. “Router: UDP 29400-29449 forwarded to 192.168.178.20 via UPnP”.'
 						},
 						fritzbox: {
 							title: 'FRITZ!Box and other routers',
@@ -569,7 +569,7 @@ const help = {
 						},
 						firewall: {
 							title: 'Firewall',
-							text: '“install” allows UDP 29400–29449 in ufw, firewalld and the Windows firewall by itself (rule “in-browser p2p-node”). If that was declined, or for another firewall, allow the range yourself, e.g. with ufw:',
+							text: '“install” allows UDP 29400–29449 in ufw, firewalld and the Windows firewall by itself (rule “in-browser hub”). If that was declined, or for another firewall, allow the range yourself, e.g. with ufw:',
 							code: 'sudo ufw allow 29400:29449/udp'
 						},
 						cgnat: {
@@ -578,7 +578,7 @@ const help = {
 						},
 						debug: {
 							title: 'Finding the cause',
-							text: 'Set IN_BROWSER_DEBUG=1 in the environment of the service (Linux: “systemctl --user edit in-browser-p2p-node@home”, then “Environment=IN_BROWSER_DEBUG=1” under “[Service]”) and watch the log for “peer.unreachable”. IN_BROWSER_ICE_PORTS=off turns the fixed ports and forwarding off.'
+							text: 'Set IN_BROWSER_DEBUG=1 in the environment of the service (Linux: “systemctl --user edit in-browser-hub@home”, then “Environment=IN_BROWSER_DEBUG=1” under “[Service]”) and watch the log for “peer.unreachable”. IN_BROWSER_ICE_PORTS=off turns the fixed ports and forwarding off.'
 						}
 					}
 				},
@@ -591,7 +591,7 @@ const help = {
 						},
 						signed: {
 							title: 'Signed',
-							text: 'A version is only taken with a valid signature of the release key, and every file only with its signed checksum. Whoever controls the website alone can’t run code on your computer – and can’t bring back an old version either: the node never takes one built before the version it has. The installer itself is trusted on first use, like any installer you download.'
+							text: 'A version is only taken with a valid signature of the release key, and every file only with its signed checksum. Whoever controls the website alone can’t run code on your computer – and can’t bring back an old version either: the hub never takes one built before the version it has. The installer itself is trusted on first use, like any installer you download.'
 						},
 						sandbox: {
 							title: 'Sandboxed',
@@ -599,12 +599,12 @@ const help = {
 						},
 						router: {
 							title: 'Router',
-							text: 'The node only forwards its own UDP range to itself, for an hour at a time and renewed while it runs.'
+							text: 'The hub only forwards its own UDP range to itself, for an hour at a time and renewed while it runs.'
 						},
 						unencrypted: {
 							title: 'Files on disk',
 							text: 'The files are stored unencrypted in the folder, like any other file on that computer.',
-							tip: 'On a laptop or a computer others can get at, turn on the disk encryption of your system – or keep what is sensitive in an encrypted folder: the p2p-node only ever gets its encrypted form.',
+							tip: 'On a laptop or a computer others can get at, turn on the disk encryption of your system – or keep what is sensitive in an encrypted folder: the hub only ever gets its encrypted form.',
 							link: { href: '/help/connected#encrypted', label: 'Encrypted folders' }
 						}
 					}
@@ -625,7 +625,7 @@ const help = {
 						},
 						saved: {
 							title: 'Saved right away, on all devices',
-							text: 'There is no “OK”: every change counts at once. The settings are kept with your files and sync like them – to your other devices, into the synced folder on your computer and to a p2p-node. Only the theme (light, dark) is chosen per device, with the switch next to the gear.',
+							text: 'There is no “OK”: every change counts at once. The settings are kept with your files and sync like them – to your other devices, into the synced folder on your computer and to a hub. Only the theme (light, dark) is chosen per device, with the switch next to the gear.',
 							link: { href: '/help/sync', label: 'How syncing works' }
 						}
 					}
@@ -645,7 +645,7 @@ const help = {
 					items: {
 						days: {
 							title: 'Remove deleted items for good after',
-							text: 'How long what you delete stays in the trash before it is removed by itself – on every device and on a p2p-node.',
+							text: 'How long what you delete stays in the trash before it is removed by itself – on every device and on a hub.',
 							options: {
 								d7: { label: '7 days', text: 'Frees space soon; a mistake has to be noticed within a week.' },
 								d30: { label: '30 days (default)', text: 'Enough time to notice a mistake, without filling the storage for long.' },

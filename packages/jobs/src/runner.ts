@@ -3,8 +3,8 @@ import { clampEvery, isDue, isExpired, keyOf, livenessPace, offsetOf } from './f
 import { KINDS } from './kinds/index.js';
 import { toJobError, type Kind, type Net } from './kinds/kind.js';
 
-// Does jobs: the p2p-node all of them, a browser only those of its page that nobody looks after. The same in both,
-// over a small store (the p2p-node's folder, the browser's file system). A job file changes only with a new result
+// Does jobs: the hub all of them, a browser only those of its page that nobody looks after. The same in both,
+// over a small store (the hub's folder, the browser's file system). A job file changes only with a new result
 // or a new error, so nothing unchanged travels.
 
 export interface JobStore {
@@ -24,11 +24,11 @@ export interface RunnerOptions {
 	net: Net;
 	/** The kinds it does (all known ones by default; a function: asked anew for each pass) */
 	kinds?: readonly Kind[] | (() => readonly Kind[]);
-	/** An executor that signs its life and tidies the folder (the p2p-node); a browser has none */
+	/** An executor that signs its life and tidies the folder (the hub); a browser has none */
 	device?: { id: string; name: string };
 	/** Only these jobs (a browser: those its page shows) */
 	only?: (kind: string, key: string) => boolean;
-	/** Errors are kept to the caller (a browser: its fetch fails where a p2p-node's wouldn't) */
+	/** Errors are kept to the caller (a browser: its fetch fails where a hub's wouldn't) */
 	keepErrors?: boolean;
 	/** Each run's outcome */
 	onOutcome?: (kind: string, key: string, outcome: Outcome) => void;
@@ -36,7 +36,7 @@ export interface RunnerOptions {
 	paused?: () => boolean;
 	now?: () => number;
 	log?: (...args: unknown[]) => void;
-	/** What a pass does, step by step (the p2p-node's debug log): jobs waiting for the sync, each run and its outcome */
+	/** What a pass does, step by step (the hub's debug log): jobs waiting for the sync, each run and its outcome */
 	trace?: (event: string, data: Record<string, unknown>) => void;
 }
 

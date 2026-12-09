@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { isPublicAddress, nodeNet } from './net.js';
 
-describe('the p2p-node’s fetching for jobs', () => {
+describe('the hub’s fetching for jobs', () => {
 	it.each([
 		['93.184.215.14', true],
 		['2606:4700::6810:84e5', true],

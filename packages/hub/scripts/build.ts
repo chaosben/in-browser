@@ -8,16 +8,16 @@ import { build } from 'vite';
 import { BRAND } from '../../brand/src/brand.ts';
 import { RELEASE_KEY, sha256, signManifest, STARTER_VERSION, type Manifest } from '../src/release.ts';
 
-// Builds what the site serves under /p2p-node/ (run after `vite build`, part of `npm run build`): the sync process
+// Builds what the site serves under /hub/ (run after `vite build`, part of `npm run build`): the sync process
 // and the starter as single files for Node, `version.json`, its signature and the install scripts.
 //
-// The signature needs the private release key: `P2P_NODE_SIGNING_KEY` (path to a JWK file), by default
-// ~/.config/in-browser/p2p-node-signing-key.json – never in the repository. Without it the build is unsigned:
-// fine for tests, but nodes refuse it, and `npm run deploy` stops (`scripts/check-release.ts`).
+// The signature needs the private release key: `HUB_SIGNING_KEY` (path to a JWK file), by default
+// ~/.config/in-browser/hub-signing-key.json – never in the repository. Without it the build is unsigned:
+// fine for tests, but hubs refuse it, and `npm run deploy` stops (`scripts/check-release.ts`).
 
 const pkg = join(dirname(fileURLToPath(import.meta.url)), '..');
 const root = join(pkg, '..', '..');
-const out = join(root, 'build', 'p2p-node');
+const out = join(root, 'build', 'hub');
 /** Oldest starter that may run this sync process (raise it when the sync process needs something new of it) */
 const STARTER_MIN = 1;
 const NODE = 26;
@@ -53,10 +53,10 @@ async function bundle(entry: string, file: string) {
 }
 
 async function signingKey(): Promise<CryptoKey | null> {
-	const file = process.env.P2P_NODE_SIGNING_KEY || join(homedir(), '.config', 'in-browser', 'p2p-node-signing-key.json');
+	const file = process.env.HUB_SIGNING_KEY || join(homedir(), '.config', 'in-browser', 'hub-signing-key.json');
 	if (!existsSync(file)) return null;
 	const jwk = JSON.parse(await readFile(file, 'utf8')) as JsonWebKey;
-	if (jwk.x !== RELEASE_KEY) throw new Error(`${file} is not the key of RELEASE_KEY in packages/p2p-node/src/release.ts`);
+	if (jwk.x !== RELEASE_KEY) throw new Error(`${file} is not the key of RELEASE_KEY in packages/hub/src/release.ts`);
 	return crypto.subtle.importKey('jwk', jwk, 'Ed25519', false, ['sign']);
 }
 
@@ -86,10 +86,10 @@ await writeFile(join(out, 'version.json'), bytes);
 
 const key = await signingKey();
 if (key) await writeFile(join(out, 'version.json.sig'), await signManifest(bytes, key));
-else console.warn('p2p-node: no release key – build is unsigned (nodes will refuse it, deploy stops).');
+else console.warn('hub: no release key – build is unsigned (hubs will refuse it, deploy stops).');
 
 for (const script of ['install.sh', 'install.ps1']) {
 	const text = await readFile(join(pkg, 'install', script), 'utf8');
 	await writeFile(join(out, script), text.replaceAll('__ORIGIN__', BRAND.suiteUrl));
 }
-console.log(`p2p-node ${version}: ${(peer.length / 1024).toFixed(0)} KB sync process, ${key ? 'signed' : 'unsigned'}`);
+console.log(`hub ${version}: ${(peer.length / 1024).toFixed(0)} KB sync process, ${key ? 'signed' : 'unsigned'}`);

@@ -116,7 +116,7 @@
 			checks[url] = m.feed.found(feed.title || url, feed.entries.length);
 		} else if (outcome.error.code === 'invalid') checks[url] = m.feed.notFeed;
 		else if (outcome.error.code === 'refused') checks[url] = m.feed.refused;
-		else checks[url] = jobs.executors.some((e) => e.kinds.includes('feed')) ? m.feed.viaNode : m.feed.nodeOnly;
+		else checks[url] = jobs.executors.some((e) => e.kinds.includes('feed')) ? m.feed.viaHub : m.feed.hubOnly;
 	}
 
 	async function chooseFolder() {

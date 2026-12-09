@@ -5,12 +5,12 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { ICE_PORTS } from './ports.js';
 
-// Running instances in the background: on Linux one systemd user unit template `in-browser-p2p-node@.service`
+// Running instances in the background: on Linux one systemd user unit template `in-browser-hub@.service`
 // (an instance per name), on Windows one scheduled task per name at logon.
 
-export const UNIT = 'in-browser-p2p-node@.service';
-export const unitName = (name: string) => `in-browser-p2p-node@${name}.service`;
-export const taskName = (name: string) => `in-browser p2p-node (${name})`;
+export const UNIT = 'in-browser-hub@.service';
+export const unitName = (name: string) => `in-browser-hub@${name}.service`;
+export const taskName = (name: string) => `in-browser hub (${name})`;
 
 /** systemd needs paths with spaces quoted and `%` doubled */
 const systemdArg = (arg: string) => `"${arg.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/%/g, '%%')}"`;
@@ -18,7 +18,7 @@ const systemdArg = (arg: string) => `"${arg.replace(/\\/g, '\\\\').replace(/"/g,
 export function unitFile(node: string, starter: string): string {
 	return [
 		'[Unit]',
-		'Description=in-browser p2p-node (%i)',
+		'Description=in-browser hub (%i)',
 		'Wants=network-online.target',
 		'After=network-online.target',
 		'',
@@ -48,10 +48,10 @@ const run = (command: string, args: string[]) => execFileSync(command, args, { s
 const succeeds = (command: string, args: string[]) => spawnSync(command, args, { stdio: 'ignore' }).status === 0;
 
 // The firewall of this computer: the router forwards the ports (UPnP), but a firewall of its own drops what comes
-// in unasked – browsers behind a strict NAT can only reach the node that way. `install` allows the range once (it
+// in unasked – browsers behind a strict NAT can only reach the hub that way. `install` allows the range once (it
 // asks for the admin password); a rule that is there already is kept.
 
-export const FIREWALL_RULE = 'in-browser p2p-node';
+export const FIREWALL_RULE = 'in-browser hub';
 const [FROM, TO] = ICE_PORTS;
 
 /** PowerShell command adding the Windows firewall rule: only for this Node, only the range, in every network profile
@@ -70,12 +70,12 @@ export function linuxRule(active: (service: string) => boolean): string[][] {
 const windowsRuleExists = () =>
 	succeeds('powershell.exe', ['-NoProfile', '-Command', `if (Get-NetFirewallRule -DisplayName ${psString(FIREWALL_RULE)} -ErrorAction SilentlyContinue) { exit 0 } else { exit 1 }`]);
 
-/** Allows the node's UDP range in the firewall of this computer; never fails the installation */
+/** Allows the hub's UDP range in the firewall of this computer; never fails the installation */
 export function openFirewall() {
 	const range = `UDP ${FROM}-${TO}`;
 	if (process.platform === 'win32') {
 		if (windowsRuleExists()) return;
-		console.log(`Allowing ${range} in the Windows firewall, so devices outside your home network can reach this node – Windows asks for permission.`);
+		console.log(`Allowing ${range} in the Windows firewall, so devices outside your home network can reach this hub – Windows asks for permission.`);
 		// Elevated: a second PowerShell behind the UAC prompt, the command encoded so no quoting gets in the way
 		const encoded = Buffer.from(windowsRule(process.execPath), 'utf16le').toString('base64');
 		succeeds('powershell.exe', ['-NoProfile', '-Command', `Start-Process powershell.exe -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList '-NoProfile','-EncodedCommand','${encoded}'`]);
@@ -88,7 +88,7 @@ export function openFirewall() {
 	if (!commands.length) return;
 	const root = process.getuid?.() === 0;
 	const shown = commands.map((c) => (root ? '' : 'sudo ') + c.join(' ')).join(' && ');
-	console.log(`Allowing ${range} in the firewall (${commands[0][0]}), so devices outside your home network can reach this node${root ? '' : ' – sudo asks for your password'}:`);
+	console.log(`Allowing ${range} in the firewall (${commands[0][0]}), so devices outside your home network can reach this hub${root ? '' : ' – sudo asks for your password'}:`);
 	console.log(`  ${shown}`);
 	try {
 		for (const command of commands) run(root ? command[0] : 'sudo', root ? command.slice(1) : command);

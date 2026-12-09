@@ -5,7 +5,7 @@ import type { Tree } from './tree.js';
 
 // Earlier versions: what a sync replaces or deletes on this device because another side changed it is kept for a
 // while instead of being gone (the user's own deletions go into the synced trash instead). Versions stay on the
-// device – never synced, never in My files: the browser keeps them in `cache/files/versions/`, the p2p-node in
+// device – never synced, never in My files: the browser keeps them in `cache/files/versions/`, the hub in
 // `versions/` of its instance. One entry per version: `<entry>/info.json` (`VersionInfo`, written first) and
 // `<entry>/data` (the file). Entry names are those of the trash (`entryName`: sortable by time).
 // They go after the trash's retention (suite setting), oldest first when storage runs low.

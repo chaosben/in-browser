@@ -9,7 +9,7 @@ import type { Op } from './members.js';
 
 /**
  * Version of what a device keeps (`P2pState` and the bases). Raise it with every change older code can't read, add
- * the step to `MIGRATIONS` and a test. A newer state is never read (`StateError`): an older page or p2p-node that
+ * the step to `MIGRATIONS` and a test. A newer state is never read (`StateError`): an older page or hub that
  * finds one leaves the sync to a newer one instead of writing over it.
  */
 export const STATE_VERSION = 1;

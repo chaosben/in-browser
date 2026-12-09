@@ -90,7 +90,7 @@
 			</ol>
 			<span class="flex flex-col gap-1">
 				<a class="link text-sm" href={resolve('/help/sync')} target="_blank" rel="noopener">{m.explain.more}</a>
-				<a class="link text-sm" href={resolve('/help/p2p-node')} target="_blank" rel="noopener">{m.explain.p2pNode}</a>
+				<a class="link text-sm" href={resolve('/help/hub')} target="_blank" rel="noopener">{m.explain.hub}</a>
 			</span>
 		{:else}
 			<dl class="flex flex-col gap-3 text-sm">

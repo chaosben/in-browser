@@ -331,8 +331,8 @@ const en = {
 		excludedCount: (n: number) => (n === 1 ? '1 folder not synced on this device' : `${n} folders not synced on this device`),
 		pendingDeletes: (n: number) => `${n} files were deleted on another device. Delete them here as well?`,
 		applyDeletes: 'Delete here too',
-		runsWhileOpen: 'Syncing runs while in-browser is open on at least two devices – or all the time with a p2p-node on a computer or home server.',
-		p2pNode: 'Set up a p2p-node',
+		runsWhileOpen: 'Syncing runs while in-browser is open on at least two devices – or all the time with a hub on a computer or home server.',
+		hub: 'Set up a hub',
 		removeTitle: (name: string) => `Remove “${name}”?`,
 		removeMessage:
 			'It can no longer connect to your devices and gets nothing new. What it already has stays there – remote deleting isn’t possible.',
@@ -396,13 +396,13 @@ const en = {
 		expert: 'For experts',
 		points: [
 			'Your devices exchange files **directly** with each other – encrypted, without a cloud.',
-			'Syncing happens **while at least two devices have in-browser open**. One tab with any tool is enough, even in the background. On a phone only while the page is in front. What was missed is caught up. A **p2p-node** on a computer or home server keeps syncing even when no browser is open.',
+			'Syncing happens **while at least two devices have in-browser open**. One tab with any tool is enough, even in the background. On a phone only while the page is in front. What was missed is caught up. A **hub** on a computer or home server keeps syncing even when no browser is open.',
 			'**Every device has its own key.** A new device only joins with a one-time key one of your devices issues. You can remove a lost device at any time.',
 			'For each device you can leave out folders. They then stay only where they are.'
 		],
 		diagram: 'Three devices connected directly with each other, no server in between',
 		expertSections: [
-			['Transport', 'WebRTC data channels (SCTP over DTLS), directly between the devices, each with each. STUN via stun.cloudflare.com and stun.l.google.com, no TURN – so strict NATs (symmetric NAT, CGNAT on mobile networks) often prevent a connection. A p2p-node uses the fixed UDP ports 29400–29449 and has the router forward them (UPnP), so it is reachable from anywhere.'],
+			['Transport', 'WebRTC data channels (SCTP over DTLS), directly between the devices, each with each. STUN via stun.cloudflare.com and stun.l.google.com, no TURN – so strict NATs (symmetric NAT, CGNAT on mobile networks) often prevent a connection. A hub uses the fixed UDP ports 29400–29449 and has the router forward them (UPnP), so it is reachable from anywhere.'],
 			['Signaling', 'Trystero over public Nostr relays. They see IP addresses, timing and a hash of the room; offers and ICE candidates are encrypted with a key derived from the room secret. Every removal brings a new room secret.'],
 			['Identity', 'Ed25519 key pair per device (WebCrypto, not extractable, IndexedDB). The device ID is the fingerprint of the public key. Signing in signs a nonce together with the DTLS fingerprints of the connection, so no relay can sit in between.'],
 			['Members', 'Hash-chained log of signed entries (create, add, remove, rename), merged on every contact. A removal beats concurrent entries of the removed device; mutual concurrent removals remove both. A device that was offline learns about a removal from any member – if it meets the removed device first, that one can still sync with it until then.'],
@@ -410,10 +410,10 @@ const en = {
 			['Sync', 'Three-way comparison per pair of devices against the stored state of the last sync; the device with the smaller ID drives. Newer wins, the other version becomes a conflict copy; SHA-256 avoids needless transfers; many deletions at once wait for confirmation (on either device). Right before overwriting or deleting, the state is compared with the one planned on – what changed meanwhile is left alone. Deletions and replacements from other devices are applied (like Syncthing); what you delete goes into the trash folder, which syncs like any other. Renames in upper/lower case only stay renames. Folder choice = intersection of both devices, never causes deletions.'],
 			['Knowledge', 'Change log with running numbers per device and version vectors: the basis of the hints on devices that are probably not up to date, also when they got changes indirectly.'],
 			['Storage', 'Files in the OPFS (persistence requested); keys, member log, sync state and vectors in IndexedDB.'],
-			['Limits', 'Runs only in an open tab, on phones only in the foreground. What a removed device already has, it keeps. A p2p-node lifts the first limit: a Node process (WebRTC via werift) that joins as a device and keeps the files in a folder on disk.']
+			['Limits', 'Runs only in an open tab, on phones only in the foreground. What a removed device already has, it keeps. A hub lifts the first limit: a Node process (WebRTC via werift) that joins as a device and keeps the files in a folder on disk.']
 		] as [string, string][],
 		more: 'More about syncing in the help',
-		p2pNode: 'p2p-node: an always-on device for your computer or home server',
+		hub: 'Hub: an always-on device for your computer or home server',
 		source: 'Source code of the P2P module',
 		diagnostics: 'Diagnostics',
 		ownFingerprint: 'This device',
@@ -540,7 +540,7 @@ const en = {
 	trash: {
 		title: 'Trash',
 		intro: 'What you delete lands here first – on all your devices, so you can get it back on any of them.',
-		elsewhere: 'In the synced folder on your computer and with a p2p-node it is the hidden folder “.in-browser-trash”.',
+		elsewhere: 'In the synced folder on your computer and with a hub it is the hidden folder “.in-browser-trash”.',
 		/** Deleted here by a sync because it was deleted elsewhere past the trash (an earlier version of this device) */
 		localOnly: 'only on this device',
 		summary: (n: number, size: string) => (n === 1 ? `1 item, ${size}` : `${n} items, ${size}`),

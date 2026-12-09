@@ -1,6 +1,6 @@
-// Jobs: what a browser can't do and the user's p2p-node can (fetching a feed a server keeps from web pages). A job is
+// Jobs: what a browser can't do and the user's hub can (fetching a feed a server keeps from web pages). A job is
 // a file in the hidden, synced folder `/.apps/jobs/<kind>/<key>.json` holding the request and its result – the sync
-// carries it, no protocol of its own. Whoever can do it does it (a p2p-node, a browser where the kind allows it); a
+// carries it, no protocol of its own. Whoever can do it does it (a hub, a browser where the kind allows it); a
 // tool only asks for the result. Pure: no browser and no Node APIs, used by both.
 
 export const JOBS_ROOT = '/.apps/jobs';

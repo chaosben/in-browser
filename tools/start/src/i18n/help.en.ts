@@ -98,7 +98,7 @@ const help = {
 			weather: {
 				title: 'Weather',
 				text: 'The weather of a place: now, today’s highest and lowest temperature, the next 24 hours and seven days. In the settings, type a town or postcode, choose “Search” and pick the place; “Refresh” sets how often the forecast is fetched (every 30 minutes, every hour – the default –, every 3 or 6 hours). “Refresh” in the tab “Start” fetches it now. Temperatures in °C, wind in km/h.',
-				link: { href: '/help/p2p-node#jobs', label: 'Who fetches it' }
+				link: { href: '/help/hub#jobs', label: 'Who fetches it' }
 			},
 			recent: {
 				title: 'Recently opened',
@@ -126,17 +126,17 @@ const help = {
 				text: 'In the settings of a feeds widget, enter the address of an RSS or Atom feed (https://…) and choose “Add”. It is tried at once: the dialog says the feed’s name and number of entries, or why it can’t be read. A widget can show several feeds, mixed and newest first; “Entries shown” sets how many.',
 				options: {
 					browser: { label: 'Fetched by this browser', text: 'Some feed servers let web pages read their feeds – those work everywhere, without anything else, while the start page is open.' },
-					node: { label: 'Fetched by your p2p-node', text: 'Most servers keep web pages from reading their feeds (about four of five). Your p2p-node fetches those, and the entries reach all your devices with the sync – also while no browser is open.' },
-					none: { label: 'Neither', text: 'Without a p2p-node such a feed stays empty, and the widget says so, with a link to the help on the p2p-node.' }
+					hub: { label: 'Fetched by your hub', text: 'Most servers keep web pages from reading their feeds (about four of five). Your hub fetches those, and the entries reach all your devices with the sync – also while no browser is open.' },
+					none: { label: 'Neither', text: 'Without a hub such a feed stays empty, and the widget says so, with a link to the help on the hub.' }
 				},
-				tip: 'If the widget says “Only a p2p-node can fetch this feed”, set up a p2p-node on a computer that is always on – it also keeps your files in sync while your browsers are closed.',
-				link: { href: '/help/p2p-node', label: 'The p2p-node' }
+				tip: 'If the widget says “Only a hub can fetch this feed”, set up a hub on a computer that is always on – it also keeps your files in sync while your browsers are closed.',
+				link: { href: '/help/hub', label: 'The hub' }
 			},
 			refresh: {
 				title: 'How often feeds are fetched',
 				text: '“Refresh” in the settings sets how often the feeds of a widget are fetched again; it applies on all your devices. If two widgets show the same feed, the shorter time counts. “Refresh” in the tab “Start” fetches all feeds now.',
 				options: {
-					quarter: { label: 'Every 15 minutes', text: 'News that changes by the hour. More requests to the feed server, more traffic for your p2p-node.' },
+					quarter: { label: 'Every 15 minutes', text: 'News that changes by the hour. More requests to the feed server, more traffic for your hub.' },
 					half: { label: 'Every 30 minutes (default)', text: 'Most news sites and blogs.' },
 					rare: { label: 'Every hour, every 3 or 12 hours, daily', text: 'Blogs and sites that post now and then – the fewest requests.' }
 				},
@@ -148,7 +148,7 @@ const help = {
 			},
 			privacy: {
 				title: 'What feed servers see',
-				text: 'Nothing is fetched before you add a feed. The feed’s server sees the IP address of whoever fetches it – this browser or your p2p-node – and when. Entries are shown as plain text, formatting from feeds is left out. The views “With pictures” and “Tiles” show the pictures of the entries: your browser loads them from the feed’s servers, which then see your IP address too. “With text” and “Titles only” load no pictures.',
+				text: 'Nothing is fetched before you add a feed. The feed’s server sees the IP address of whoever fetches it – this browser or your hub – and when. Entries are shown as plain text, formatting from feeds is left out. The views “With pictures” and “Tiles” show the pictures of the entries: your browser loads them from the feed’s servers, which then see your IP address too. “With text” and “Titles only” load no pictures.',
 				tip: 'If the feed’s servers shouldn’t see your browser, choose “With text” or “Titles only”.'
 			}
 		}

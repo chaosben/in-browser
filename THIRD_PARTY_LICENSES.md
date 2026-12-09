@@ -1,6 +1,6 @@
 # Third-party licenses
 
-The code in this repository is licensed under the [MIT License](LICENSE). The deployed site and the p2p-node bundle
+The code in this repository is licensed under the [MIT License](LICENSE). The deployed site and the hub bundle
 the following third-party software. All of it is used unmodified. The full license texts ship with each package
 (see the source links).
 
@@ -48,9 +48,9 @@ the following third-party software. All of it is used unmodified. The full licen
 | [Tinos](https://github.com/googlefonts/tinos) (font, `@fontsource/tinos`) | 5.3.0 | OFL-1.1 | © 2026 The Tinos Project Authors | PDF Editor (serif text in text boxes, via `packages/graphics`) | https://github.com/googlefonts/tinos |
 | [Cousine](https://github.com/googlefonts/cousine) (font, `@fontsource/cousine`) | 5.3.0 | OFL-1.1 | © 2026 The Cousine Project Authors | PDF Editor (monospace text in text boxes, via `packages/graphics`) | https://github.com/googlefonts/cousine |
 
-## p2p-node
+## hub
 
-The sync process of the [p2p-node](packages/p2p-node/README.md) (`/p2p-node/peer-<commit>.js`) bundles, besides
+The sync process of the [hub](packages/hub/README.md) (`/hub/peer-<commit>.js`) bundles, besides
 Trystero and noble-secp256k1 (see above):
 
 | Component | Version | License | Copyright | Source |
@@ -68,7 +68,7 @@ Trystero and noble-secp256k1 (see above):
 
 ## Mediabunny (MPL-2.0)
 
-Screen Capture (compiled and minified) and the p2p-node (bundled, not minified) include Mediabunny unmodified,
+Screen Capture (compiled and minified) and the hub (bundled, not minified) include Mediabunny unmodified,
 under the [Mozilla Public License 2.0](https://www.mozilla.org/en-US/MPL/2.0/). The source code of exactly this
 version is available at https://github.com/Vanilagy/mediabunny/tree/v1.66.0. The MPL applies to Mediabunny's files
 only; it does not extend to the rest of this project.

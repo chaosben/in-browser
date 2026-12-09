@@ -196,7 +196,7 @@ export interface HeldFolder {
 
 export interface HoldLimits {
 	/** Bytes from which a new folder waits, per receiving side (suite setting `sync.askAbove`); `null`: never because
-	 * of its size (also a side where nobody could confirm, like a p2p-node) */
+	 * of its size (also a side where nobody could confirm, like a hub) */
 	limit: { in: number | null; out: number | null };
 	/** Free bytes on each side, where known (a browser's quota; disks don't count) */
 	free: { in?: number | null; out?: number | null };

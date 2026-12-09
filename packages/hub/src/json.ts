@@ -1,6 +1,6 @@
 import { readFile, rename, writeFile } from 'node:fs/promises';
 
-// Small files of the p2p-node (configuration, state, the record of updates). Node builtins only: the starter uses it.
+// Small files of the hub (configuration, state, the record of updates). Node builtins only: the starter uses it.
 
 /** The parsed file; `undefined` if it is missing – or, unless `strict`, unreadable (`strict` throws then) */
 export async function readJson<T>(file: string, strict = false): Promise<T | undefined> {

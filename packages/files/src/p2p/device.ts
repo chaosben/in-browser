@@ -83,14 +83,14 @@ export interface DeviceOptions {
 	now?: () => number;
 	/** Opt-in log for finding errors */
 	log?: LogFn;
-	/** A device answered with another protocol version (the p2p-node then looks for an update) */
+	/** A device answered with another protocol version (the hub then looks for an update) */
 	onOutdated?: (version: number) => void;
 	/** Free bytes for arriving files where storage is limited (a browser's quota); none: not limited */
 	freeSpace?: () => Promise<number | null>;
-	/** Bytes a file arriving from another device may have at most right now (the p2p-node: what its disk has left) */
+	/** Bytes a file arriving from another device may have at most right now (the hub: what its disk has left) */
 	roomLeft?: () => Promise<number | null>;
 	/** Large new folders arriving here wait for confirmation (suite setting `sync.askAbove`). Off where nobody could
-	 * confirm them (the p2p-node) */
+	 * confirm them (the hub) */
 	holdLarge?: boolean;
 }
 

@@ -92,7 +92,7 @@ describe('P2P session', { timeout: 30_000 }, () => {
 	});
 
 	it('answers nothing in a folder the answering device leaves out, whatever the driver asks for', async () => {
-		// What lies in such a folder is this device's alone (made there after leaving it out; a p2p-node's `--exclude`)
+		// What lies in such a folder is this device's alone (made there after leaving it out; a hub's `--exclude`)
 		const [linkA, linkC] = await linkedPair();
 		const [asker, answering] = [new Rpc(linkA), new Rpc(linkC)];
 		serve(answering, { tree: b, gate: new Gate(), scope: () => ['/Private'], reach: (path) => path !== '/Private' && !path.startsWith('/Private/') });

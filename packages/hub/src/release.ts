@@ -1,7 +1,7 @@
-// What a build of the site publishes for the p2p-node under `/p2p-node/`: `version.json` (this manifest),
+// What a build of the site publishes for the hub under `/hub/`: `version.json` (this manifest),
 // `version.json.sig` (Ed25519 signature of exactly those bytes, base64url), the sync process `peer-<commit>.js`
 // and `starter.js`. The starter trusts a manifest only with a valid signature of the key below, and a file only
-// with the SHA-256 the manifest names – so whoever controls the hosting alone can't run code on the nodes. The
+// with the SHA-256 the manifest names – so whoever controls the hosting alone can't run code on the hubs. The
 // private key never enters the repository (see `scripts/build.ts`).
 
 /** Version of the starter (`starter.ts`); a manifest can require a newer one for its sync process */
@@ -12,17 +12,17 @@ export const STARTER_VERSION = 4;
 export const RELEASE_KEY = '2KGRb82KM5mWDO9mmhTx4fnyjUtBW7Cj0pP8SRLArbg';
 
 export interface ReleaseFile {
-	/** File name under `/p2p-node/` */
+	/** File name under `/hub/` */
 	file: string;
 	/** SHA-256, hex */
 	sha256: string;
 }
 
 export interface Manifest {
-	/** Commit of the build (`abc1234`, `-dirty` for local builds); the node follows any change, also back */
+	/** Commit of the build (`abc1234`, `-dirty` for local builds); the hub follows any change, also back */
 	commit: string;
 	/**
-	 * When it was built (ms since 1970). A node never takes a release built before the one it has: a release signed
+	 * When it was built (ms since 1970). A hub never takes a release built before the one it has: a release signed
 	 * once stays valid for ever, so whoever controls the hosting could otherwise serve an old one with a known flaw.
 	 * Going back to an older commit is a new build of it. Missing in releases of before starter 3.
 	 */

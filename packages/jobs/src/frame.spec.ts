@@ -30,12 +30,12 @@ describe('the frame of jobs', () => {
 	});
 
 	it('tells who looks after a job, by the job’s interval', () => {
-		const node = (seen: number, kinds = ['feed']) => ({ name: 'node', kinds, seen });
+		const hub = (seen: number, kinds = ['feed']) => ({ name: 'hub', kinds, seen });
 		expect(careOf([], 'feed', 30 * MIN, now()).state).toBe('none');
-		expect(careOf([node(now() - 50 * MIN)], 'feed', 30 * MIN, now()).state).toBe('cared');
-		expect(careOf([node(now() - 3 * 60 * MIN)], 'feed', 30 * MIN, now())).toEqual({ state: 'silent', seen: now() - 3 * 60 * MIN });
-		expect(careOf([node(now() - 3 * 60 * MIN)], 'feed', 24 * 60 * MIN, now()).state).toBe('cared');
-		expect(careOf([node(now(), ['weather'])], 'feed', 30 * MIN, now()).state).toBe('unknownKind');
+		expect(careOf([hub(now() - 50 * MIN)], 'feed', 30 * MIN, now()).state).toBe('cared');
+		expect(careOf([hub(now() - 3 * 60 * MIN)], 'feed', 30 * MIN, now())).toEqual({ state: 'silent', seen: now() - 3 * 60 * MIN });
+		expect(careOf([hub(now() - 3 * 60 * MIN)], 'feed', 24 * 60 * MIN, now()).state).toBe('cared');
+		expect(careOf([hub(now(), ['weather'])], 'feed', 30 * MIN, now()).state).toBe('unknownKind');
 	});
 });
 

@@ -7,7 +7,7 @@ import { emptyState } from '@in-browser/files/p2p/store.js';
 import { fileStore } from './store.js';
 
 let dir: string;
-beforeEach(async () => (dir = await mkdtemp(join(tmpdir(), 'p2p-node-store-'))));
+beforeEach(async () => (dir = await mkdtemp(join(tmpdir(), 'hub-store-'))));
 afterEach(() => rm(dir, { recursive: true, force: true }));
 
 describe('fileStore', () => {

@@ -1,5 +1,5 @@
 // A small, forgiving reader for news feeds (RSS 2.0, Atom, RSS 1.0) – only what a feed needs, the same in the browser
-// and in the p2p-node (no library in the process that holds the device key). Foreign content leaves it as plain text
+// and in the hub (no library in the process that holds the device key). Foreign content leaves it as plain text
 // only: markup removed, links only http(s), everything cut to size. Hard limits on input and entries.
 
 import { shortHash } from '../job.js';

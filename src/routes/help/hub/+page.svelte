@@ -2,4 +2,4 @@
 	import SuiteHelpPage from '#lib/SuiteHelpPage.svelte';
 </script>
 
-<SuiteHelpPage page="p2pNode" />
+<SuiteHelpPage page="hub" />

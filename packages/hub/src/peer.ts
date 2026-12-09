@@ -21,7 +21,7 @@ import { watchTree } from './watch.js';
 import { startJobs } from './jobs.js';
 import { nodeNet } from './net.js';
 
-// The sync process of one p2p-node instance (the bundle the site serves as `/p2p-node/peer-<commit>.js`). The
+// The sync process of one hub instance (the bundle the site serves as `/hub/peer-<commit>.js`). The
 // starter runs it with Node's permission model: it may read and write only its instance folder and the synced
 // folder. Usage: `peer.js run|pair|status <instance folder> <synced folder> [link] [device name] [excluded folder …]`.
 
