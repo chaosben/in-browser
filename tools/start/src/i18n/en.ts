@@ -112,7 +112,7 @@ const en = {
 	tools: {
 		empty: 'No tools yet. Choose them in the settings.',
 		chosen: 'Your tools',
-		add: 'Add a tool',
+		add: 'Add tool',
 		up: 'Move up',
 		remove: 'Remove tool'
 	},
@@ -122,8 +122,8 @@ const en = {
 		placeholder: (name: string) => (name ? `Search with ${name}` : 'Search'),
 		choose: 'Search with',
 		searches: 'Searches',
-		ready: 'Add a ready search',
-		addOwn: 'Add own search',
+		add: 'Add search',
+		own: 'Own search …',
 		name: 'Name',
 		url: 'Address with %s for the term',
 		urlHint: 'Search for “test” on the site, copy the address of the results and put %s where “test” stands.',

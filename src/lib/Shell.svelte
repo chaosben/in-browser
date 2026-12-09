@@ -15,6 +15,7 @@
 	import { BRAND } from '@in-browser/brand/brand.js';
 	import { sourceUrl } from '@in-browser/brand/build.js';
 	import CommitLink from '@in-browser/brand/CommitLink.svelte';
+	import { dropStaticIcons, iconLinks } from '@in-browser/brand/tool-icons.js';
 	import { applyBrowserLocale, applyLocaleEarly, lang, m } from '#lib/i18n/index.svelte.js';
 
 	interface Props {
@@ -43,6 +44,8 @@
 	// Prerendered in English; if the browser language differs, {#key} re-renders everything once
 	onMount(() => {
 		applyBrowserLocale();
+		// The head below has the icons too; those of the HTML may be another page's (pages change without reloading)
+		dropStaticIcons();
 		void syncIndicator().then((component) => (SyncIndicator = component));
 	});
 </script>
@@ -54,7 +57,7 @@
 	<meta property="og:url" content={canonical} />
 	<meta name="theme-color" media="(prefers-color-scheme: light)" content={BRAND.themeColor.light} />
 	<meta name="theme-color" media="(prefers-color-scheme: dark)" content={BRAND.themeColor.dark} />
-	<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+	{#each iconLinks('/') as link (link.href)}<link rel={link.rel} href={link.href} type={link.type} sizes={link.sizes} />{/each}
 	<!-- Installed, the suite carries the names in the browser's language -->
 	<link rel="manifest" href={lang.current === 'de' ? '/manifest.de.webmanifest' : '/manifest.webmanifest'} />
 	{#key lang.current}

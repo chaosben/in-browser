@@ -697,6 +697,10 @@ const help: typeof enHelp = {
 							title: 'Die ganze Suite oder ein Tool',
 							text: 'Installierst du von der Seite mit allen Tools aus, bekommst du in-browser mit allen Tools. Jedes Tool lässt sich auch einzeln installieren – dann öffnet es direkt dieses Tool.',
 							tip: 'Installiere die ganze Suite: Nur die App „in-browser“ erscheint im Teilen-Menü und unter „Öffnen mit“ deines Geräts. Die App eines einzelnen Tools nicht.'
+						},
+						links: {
+							title: 'Links zu anderen Seiten',
+							text: 'Ein Link aus der installierten App zu einer anderen Seite (ein Feed-Eintrag oder ein Link auf der Startseite, eine Suche) öffnet sich am Rechner in einem neuen Tab deines Browsers. Unter Android öffnet er sich in einer Ansicht über der App – so zeigt Android andere Seiten aus einer App: „In Chrome öffnen“ (oder in deinem Browser) im ⋮-Menü der Ansicht holt die Seite in den Browser, die Zurück-Taste führt zur App zurück.'
 						}
 					}
 				},

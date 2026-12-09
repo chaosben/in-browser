@@ -65,8 +65,13 @@
 	// Popover in the top layer at the mouse position, shifted into the window; closes on anything outside.
 	// Scrolling closes it only where it was opened (the page, or a box around that point) – not inside the menu, not
 	// elsewhere (a bar that scrolls to a new tab); a resize (mobile URL bar, keyboard) only moves it back into the window.
+	let home: ParentNode | null = null;
 	$effect(() => {
 		if (!contextMenu.open) return;
+		// A modal dialog makes everything outside it inert: opened from one, the menu goes into the topmost
+		home ??= menu.parentNode;
+		const host = [...document.querySelectorAll('dialog:modal')].at(-1) ?? home;
+		if (host && menu.parentNode !== host) host.appendChild(menu);
 		menu.showPopover();
 		place();
 		buttons()[0]?.focus({ preventScroll: true });

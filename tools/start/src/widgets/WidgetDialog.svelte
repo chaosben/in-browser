@@ -6,7 +6,10 @@
 	import { chooseFiles } from '@in-browser/files/dialog.svelte.js';
 	import { filesMessages } from '@in-browser/files/i18n/index.svelte.js';
 	import { displayPath } from '@in-browser/files/sources/registry.js';
+	import { openMenuBelow, type MenuEntry } from '@in-browser/brand/ui/context-menu.svelte.js';
+	import ColorButton from '@in-browser/graphics/ColorButton.svelte';
 	import IconPicker from '@in-browser/graphics/IconPicker.svelte';
+	import type { IconData } from '@in-browser/graphics/icons/types.js';
 	import { jobs } from '@in-browser/jobs/client.svelte.js';
 	import type { Feed } from '@in-browser/jobs/feed/parse.js';
 	import { feedKind } from '@in-browser/jobs/kinds/feed.js';
@@ -61,6 +64,28 @@
 	function addOwnSearch() {
 		searches.push({ id: crypto.randomUUID().slice(0, 8), name: '', url: '', color: LINK_COLORS[searches.length % LINK_COLORS.length], icon: null });
 	}
+
+	/** “Add search”: the ready ones (those already there disabled), then an own one */
+	function searchMenu(e: MouseEvent) {
+		const entries: MenuEntry[] = Object.entries(PRESETS).map(([key, preset]) => ({
+			label: preset.name,
+			icon: preset.glyph,
+			disabled: searches.some((s) => s.preset === key),
+			run: () => addPreset(key)
+		}));
+		openMenuBelow(e, [...entries, { separator: true }, { label: m.search.own, icon: 'icon-[material-symbols-light--edit-outline]', run: addOwnSearch }]);
+	}
+
+	/** “Add tool”: every tool of the suite, those already there disabled */
+	function toolMenu(e: MouseEvent) {
+		openMenuBelow(
+			e,
+			ALL_TOOLS.map((tool) => ({ label: toolName(tool), icon: TOOL_ICONS[tool].class, disabled: tools.includes(tool), run: () => tools.push(tool) }))
+		);
+	}
+
+	/** The colors the widget's entries have, offered first in the color field */
+	const usedColors = $derived([...new Set([...links, ...searches].filter((entry) => !('preset' in entry && entry.preset)).map((entry) => entry.color))]);
 
 	async function searchPlaces() {
 		if (!placeQuery.trim()) return;
@@ -126,6 +151,30 @@
 	}
 </script>
 
+<!-- The symbol of a link or an own search: “No symbol” above the icon sets, closed after a choice -->
+{#snippet iconPanel(icon: IconData | null, pick: (icon: IconData | null) => void)}
+	<div class="flex flex-col gap-1">
+		{#if icon}
+			<button
+				type="button"
+				class="btn btn-ghost btn-xs self-end"
+				onclick={() => {
+					pick(null);
+					iconFor = null;
+				}}>{m.links.noIcon}</button
+			>
+		{/if}
+		<div class="h-80 overflow-hidden">
+			<IconPicker
+				onpick={(chosen) => {
+					pick(chosen);
+					iconFor = null;
+				}}
+			/>
+		</div>
+	</div>
+{/snippet}
+
 <Modal {onclose} {busy} labelledby="widget-settings-title">
 	<div class="modal-box flex max-h-[90vh] max-w-2xl flex-col gap-3">
 		<h2 id="widget-settings-title" class="flex items-center gap-2 text-lg font-semibold">
@@ -159,8 +208,9 @@
 								>
 									{#if link.icon}<img src={iconUrl(link.icon, '#ffffff')} alt="" class="size-6" />{:else}<span class="icon-[material-symbols-light--add-link] size-6 text-white" aria-hidden="true"></span>{/if}
 								</button>
+								<ColorButton value={link.color} label={m.links.color} opaque projectColors={usedColors} onchange={(value) => (link.color = value ?? link.color)} />
 								<input class="input input-sm min-w-0 flex-1" bind:value={link.title} placeholder={m.links.label} aria-label={m.links.label} />
-								<input class={['input input-sm min-w-0 flex-[2]', link.url && !webUrl(link.url) && 'input-warning']} type="url" bind:value={link.url} placeholder="https://" aria-label={m.links.url} />
+								<input class={['input input-sm order-last min-w-0 basis-full sm:order-none sm:flex-[2] sm:basis-0', link.url && !webUrl(link.url) && 'input-warning']} type="url" bind:value={link.url} placeholder="https://" aria-label={m.links.url} />
 								<button type="button" class="btn btn-ghost btn-sm btn-square" disabled={i === 0} title={m.links.up} aria-label={m.links.up} onclick={() => links.splice(i - 1, 0, ...links.splice(i, 1))}>
 									<span class="icon-[material-symbols-light--arrow-upward] size-5" aria-hidden="true"></span>
 								</button>
@@ -168,31 +218,8 @@
 									<span class="icon-[material-symbols-light--delete-outline] size-5" aria-hidden="true"></span>
 								</button>
 							</div>
-							<div class="flex flex-wrap items-center gap-1" role="radiogroup" aria-label={m.links.color}>
-								{#each LINK_COLORS as color (color)}
-									<button
-										type="button"
-										role="radio"
-										aria-checked={link.color === color}
-										aria-label={color}
-										class={['size-6 rounded-full', link.color === color && 'ring-base-content ring-2 ring-offset-2']}
-										style:background-color={color}
-										onclick={() => (link.color = color)}
-									></button>
-								{/each}
-								{#if link.icon}
-									<button type="button" class="btn btn-ghost btn-xs ml-auto" onclick={() => (link.icon = null)}>{m.links.noIcon}</button>
-								{/if}
-							</div>
 							{#if iconFor === link.id}
-								<div class="h-80 overflow-hidden">
-									<IconPicker
-										onpick={(icon) => {
-											link.icon = icon;
-											iconFor = null;
-										}}
-									/>
-								</div>
+								{@render iconPanel(link.icon, (icon) => (link.icon = icon))}
 							{/if}
 						</li>
 					{/each}
@@ -220,14 +247,9 @@
 							</li>
 						{/each}
 					</ul>
-					<span class="text-sm">{m.tools.add}</span>
-					<div class="flex flex-wrap gap-1">
-						{#each ALL_TOOLS as tool (tool)}
-							<button type="button" class="btn btn-sm font-normal" disabled={tools.includes(tool)} onclick={() => tools.push(tool)}>
-								<span class={[TOOL_ICONS[tool].class, 'size-5']} style:color={TOOL_ICONS[tool].color} aria-hidden="true"></span>{toolName(tool)}
-							</button>
-						{/each}
-					</div>
+					<button type="button" class="btn btn-sm self-start" onclick={toolMenu}>
+						<span class="icon-[material-symbols-light--add] size-5" aria-hidden="true"></span>{m.tools.add}<span class="icon-[material-symbols-light--arrow-drop-down] size-5" aria-hidden="true"></span>
+					</button>
 				</div>
 			{:else if type === 'search'}
 				<div class="flex flex-col gap-2">
@@ -252,9 +274,10 @@
 										>
 											{#if search.icon}<img src={iconUrl(search.icon, '#ffffff')} alt="" class="size-6" />{:else}<span class="icon-[material-symbols-light--search] size-6 text-white" aria-hidden="true"></span>{/if}
 										</button>
+										<ColorButton value={search.color} label={m.links.color} opaque projectColors={usedColors} onchange={(value) => (search.color = value ?? search.color)} />
 										<input class="input input-sm min-w-0 flex-1" bind:value={search.name} placeholder={m.search.name} aria-label={m.search.name} />
 										<input
-											class={['input input-sm min-w-0 flex-[2]', search.url && templateProblem(search.url) && 'input-warning']}
+											class={['input input-sm order-last min-w-0 basis-full sm:order-none sm:flex-[2] sm:basis-0', search.url && templateProblem(search.url) && 'input-warning']}
 											bind:value={search.url}
 											placeholder="https://example.org/search?q=%s"
 											aria-label={m.search.url}
@@ -271,48 +294,17 @@
 									{#if search.url && templateProblem(search.url)}
 										<p class="text-warning text-xs">{templateProblem(search.url) === 'placeholder' ? m.search.noPlaceholder : m.search.badAddress}</p>
 									{/if}
-									<div class="flex flex-wrap items-center gap-1" role="radiogroup" aria-label={m.links.color}>
-										{#each LINK_COLORS as color (color)}
-											<button
-												type="button"
-												role="radio"
-												aria-checked={search.color === color}
-												aria-label={color}
-												class={['size-6 rounded-full', search.color === color && 'ring-base-content ring-2 ring-offset-2']}
-												style:background-color={color}
-												onclick={() => (search.color = color)}
-											></button>
-										{/each}
-										{#if search.icon}
-											<button type="button" class="btn btn-ghost btn-xs ml-auto" onclick={() => (search.icon = null)}>{m.links.noIcon}</button>
-										{/if}
-									</div>
 									{#if iconFor === search.id}
-										<div class="h-80 overflow-hidden">
-											<IconPicker
-												onpick={(icon) => {
-													search.icon = icon;
-													iconFor = null;
-												}}
-											/>
-										</div>
+										{@render iconPanel(search.icon, (icon) => (search.icon = icon))}
 									{/if}
 								{/if}
 							</li>
 						{/each}
 					</ul>
-					<span class="text-sm">{m.search.ready}</span>
-					<div class="flex flex-wrap gap-1">
-						{#each Object.entries(PRESETS) as [key, preset] (key)}
-							<button type="button" class="btn btn-sm font-normal" disabled={searches.some((s) => s.preset === key)} onclick={() => addPreset(key)}>
-								<span class={[preset.glyph, 'size-5']} style:color={preset.color} aria-hidden="true"></span>{preset.name}
-							</button>
-						{/each}
-					</div>
-					<button type="button" class="btn btn-sm self-start" onclick={addOwnSearch}>
-						<span class="icon-[material-symbols-light--add] size-5" aria-hidden="true"></span>{m.search.addOwn}
+					<button type="button" class="btn btn-sm self-start" onclick={searchMenu}>
+						<span class="icon-[material-symbols-light--add] size-5" aria-hidden="true"></span>{m.search.add}<span class="icon-[material-symbols-light--arrow-drop-down] size-5" aria-hidden="true"></span>
 					</button>
-					<p class="text-xs opacity-70">{m.search.urlHint}</p>
+					{#if searches.some((s) => !s.preset)}<p class="text-xs opacity-70">{m.search.urlHint}</p>{/if}
 				</div>
 			{:else if type === 'feed'}
 				<div class="flex flex-col gap-1">

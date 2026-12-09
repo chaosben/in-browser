@@ -1,7 +1,8 @@
 // The icons of the suite and its tools: one Material Symbols glyph and one color per tool. In the UI the glyph is
 // the Light icon class (like every other icon); `static/<tool>/favicon.svg` and `icon-maskable.svg` (tab, launcher,
 // installed app) show the Regular glyph in white on a tile of the tool's color. They are file snapshots of
-// `tool-icons.spec.ts`: it fails when they differ, `npm run icons` rewrites them.
+// `tool-icons.spec.ts`: it fails when they differ, `npm run icons` rewrites them and renders the PNG copies
+// (`scripts/icons-png.ts`) for browsers that show no SVG icons (Chrome on Android) and the home screen of iOS.
 import type { ToolSlug } from './i18n/index.svelte.js';
 
 export interface ToolIcon {
@@ -58,6 +59,38 @@ export function maskableSvg(title: string, color: string, body: string): string 
 		'</svg>',
 		''
 	].join('\n');
+}
+
+/** The PNG copies `scripts/icons-png.ts` renders next to each `favicon.svg`: name, size, source SVG */
+export const PNG_ICONS = [
+	{ name: 'icon-192.png', size: 192, from: 'favicon.svg' },
+	{ name: 'icon-512.png', size: 512, from: 'favicon.svg' },
+	{ name: 'icon-maskable-512.png', size: 512, from: 'icon-maskable.svg' },
+	// iOS rounds the corners itself and shows no transparency: the full-bleed tile
+	{ name: 'apple-touch-icon.png', size: 180, from: 'icon-maskable.svg' }
+] as const;
+
+/** Folder of a page's icons: `/<tool>/` below a tool, `/` for the overview and the help */
+export function iconDir(pathname: string): string {
+	const first = pathname.split('/')[1] ?? '';
+	return first in TOOL_ICONS ? `/${first}/` : '/';
+}
+
+/** The icon links of a page whose icons lie in `dir`: the SVG, a PNG where SVG isn't shown, the iOS home screen */
+export function iconLinks(dir: string): { rel: string; href: string; type?: string; sizes?: string }[] {
+	return [
+		{ rel: 'icon', href: `${dir}favicon.svg`, type: 'image/svg+xml', sizes: 'any' },
+		{ rel: 'icon', href: `${dir}icon-192.png`, type: 'image/png', sizes: '192x192' },
+		{ rel: 'apple-touch-icon', href: `${dir}apple-touch-icon.png`, sizes: '180x180' }
+	];
+}
+
+/** Links `hooks.server.ts` writes into the page, so the icon is there before any script runs; the frame of the
+ *  page (`ToolLayout`, `Shell`) brings its own and drops these – pages change without reloading */
+export const STATIC_ICON_ATTRIBUTE = 'data-static-icon';
+
+export function dropStaticIcons(): void {
+	for (const link of document.head.querySelectorAll(`link[${STATIC_ICON_ATTRIBUTE}]`)) link.remove();
 }
 
 /** Glyph body from an Iconify set (`icons.json`), following aliases */

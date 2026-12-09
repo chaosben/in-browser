@@ -12,6 +12,7 @@
 	import HelpWindow from '@in-browser/brand/HelpWindow.svelte';
 	import { setLocale, toolName, type Locale, type ToolSlug } from '@in-browser/brand/i18n/index.svelte.js';
 	import { recordToolUse } from '@in-browser/brand/recent-tools.js';
+	import { dropStaticIcons, iconLinks } from '@in-browser/brand/tool-icons.js';
 	import { startSuite } from './suite.js';
 	import { openSettings } from './suite-settings.svelte.js';
 	import SyncIndicator from './SyncIndicator.svelte';
@@ -25,7 +26,8 @@
 		/** Start page (`resolve('/<tool>')`) and help page (`resolve('/help/<tool>')`) */
 		home: string;
 		helpPage: string;
-		/** `asset('<tool>/favicon.svg')` and the web app manifest per language (installed apps carry the name in it) */
+		/** `asset('<tool>/favicon.svg')` (its PNG copies lie next to it) and the web app manifest per language
+		 *  (installed apps carry the name in it) */
 		icon: string;
 		manifests: Record<Locale, string>;
 		help: HelpState;
@@ -51,8 +53,11 @@
 	startSuite();
 	// Help window (BrandBar button, F1, ?)
 	$effect(() => installHelpKeys(help));
+	// The icons the HTML came with are the first page's; from now on the head below has this tool's
+	$effect(dropStaticIcons);
 
 	const name = $derived(toolName(slug));
+	const icons = $derived(iconLinks(icon.slice(0, icon.lastIndexOf('/') + 1)));
 </script>
 
 <svelte:head>
@@ -65,7 +70,7 @@
 	<meta property="og:description" content={description} />
 	<meta name="theme-color" media="(prefers-color-scheme: light)" content={BRAND.themeColor.light} />
 	<meta name="theme-color" media="(prefers-color-scheme: dark)" content={BRAND.themeColor.dark} />
-	<link rel="icon" href={icon} type="image/svg+xml" />
+	{#each icons as link (link.href)}<link rel={link.rel} href={link.href} type={link.type} sizes={link.sizes} />{/each}
 	<link rel="manifest" href={manifests[locale]} />
 </svelte:head>
 

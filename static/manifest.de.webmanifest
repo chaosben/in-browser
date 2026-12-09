@@ -29,16 +29,19 @@
 	"background_color": "#1c1f25",
 	"theme_color": "#1c1f25",
 	"icons": [
+		{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+		{ "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
 		{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+		{ "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
 		{ "src": "/icon-maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
 	],
 	"shortcuts": [
-		{ "name": "Dateien", "url": "/files", "icons": [{ "src": "/files/favicon.svg", "sizes": "any", "type": "image/svg+xml" }] },
-		{ "name": "Texteditor", "url": "/text-editor", "icons": [{ "src": "/text-editor/favicon.svg", "sizes": "any", "type": "image/svg+xml" }] },
-		{ "name": "Bildschirmaufnahme", "url": "/screen-capture", "icons": [{ "src": "/screen-capture/favicon.svg", "sizes": "any", "type": "image/svg+xml" }] },
-		{ "name": "PDF-Editor", "url": "/pdf-editor", "icons": [{ "src": "/pdf-editor/favicon.svg", "sizes": "any", "type": "image/svg+xml" }] },
-		{ "name": "Schriften", "url": "/fonts", "icons": [{ "src": "/fonts/favicon.svg", "sizes": "any", "type": "image/svg+xml" }] },
-		{ "name": "JWL-Dateien", "url": "/jwl-files", "icons": [{ "src": "/jwl-files/favicon.svg", "sizes": "any", "type": "image/svg+xml" }] },
-		{ "name": "Startseite", "url": "/start", "icons": [{ "src": "/start/favicon.svg", "sizes": "any", "type": "image/svg+xml" }] }
+		{ "name": "Dateien", "url": "/files", "icons": [{ "src": "/files/icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "/files/favicon.svg", "sizes": "any", "type": "image/svg+xml" }] },
+		{ "name": "Texteditor", "url": "/text-editor", "icons": [{ "src": "/text-editor/icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "/text-editor/favicon.svg", "sizes": "any", "type": "image/svg+xml" }] },
+		{ "name": "Bildschirmaufnahme", "url": "/screen-capture", "icons": [{ "src": "/screen-capture/icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "/screen-capture/favicon.svg", "sizes": "any", "type": "image/svg+xml" }] },
+		{ "name": "PDF-Editor", "url": "/pdf-editor", "icons": [{ "src": "/pdf-editor/icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "/pdf-editor/favicon.svg", "sizes": "any", "type": "image/svg+xml" }] },
+		{ "name": "Schriften", "url": "/fonts", "icons": [{ "src": "/fonts/icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "/fonts/favicon.svg", "sizes": "any", "type": "image/svg+xml" }] },
+		{ "name": "JWL-Dateien", "url": "/jwl-files", "icons": [{ "src": "/jwl-files/icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "/jwl-files/favicon.svg", "sizes": "any", "type": "image/svg+xml" }] },
+		{ "name": "Startseite", "url": "/start", "icons": [{ "src": "/start/icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "/start/favicon.svg", "sizes": "any", "type": "image/svg+xml" }] }
 	]
 }

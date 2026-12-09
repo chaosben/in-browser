@@ -84,15 +84,15 @@ const help = {
 		items: {
 			links: {
 				title: 'Links',
-				text: 'Each link has a symbol and a color; it opens in a new tab. In the settings, “Add link” adds one: a name (without one the address’s host is shown), the address (only web addresses, https:// or http://), a color, and with a click on the symbol one from the icon sets. Links have symbols instead of site icons: the start page doesn’t ask every linked site each time it opens.'
+				text: 'Each link has a symbol and a color; it opens in a new tab. In the settings, “Add link” adds one: a name (without one the address’s host is shown), the address (only web addresses, https:// or http://), the color with the small swatch next to the symbol – the suite’s color field: your palette, colors used lately and in this widget, or any color –, and with a click on the symbol one from the icon sets (“No symbol” above them takes it away). Links have symbols instead of site icons: the start page doesn’t ask every linked site each time it opens.'
 			},
 			tools: {
 				title: 'Tools',
-				text: 'Your favourite tools of the suite, each with its icon and name; a click opens the tool in this tab (a middle click in a new one). A new widget starts with the tools used last on this device. In the settings, “Add a tool” adds one, the arrow moves it up, the bin takes it out.'
+				text: 'Your favourite tools of the suite, each with its icon and name; a click opens the tool in this tab (a middle click in a new one). A new widget starts with the tools used last on this device. In the settings, “Add tool” opens the list of the suite’s tools (those already there are greyed out), the arrow moves one up, the bin takes it out.'
 			},
 			search: {
 				title: 'Search',
-				text: 'Type a term and press Enter: the results open in a new tab, and the field is emptied for the next one. With one field, the buttons below it choose the search – a click with a term typed searches with it at once. Nothing leaves the browser before you press Enter (no suggestions while typing). “Fields side by side” puts as many fields in a row as the widget’s width holds and wraps the rest – handy for a few searches in a wide widget; for many searches in a narrow one, “One field” takes the least room. In the settings, “Add a ready search” offers Google, DuckDuckGo, Bing, Ecosia, Wikipedia (in your browser’s language), YouTube, OpenStreetMap and GitHub; “Add own search” takes any site with a search.',
+				text: 'Type a term and press Enter: the results open in a new tab, and the field is emptied for the next one. With one field, the buttons below it choose the search – a click with a term typed searches with it at once. Nothing leaves the browser before you press Enter (no suggestions while typing). “Fields side by side” puts as many fields in a row as the widget’s width holds and wraps the rest – handy for a few searches in a wide widget; for many searches in a narrow one, “One field” takes the least room. In the settings, “Add search” opens a list: Google, DuckDuckGo, Bing, Ecosia, Wikipedia (in your browser’s language), YouTube, OpenStreetMap and GitHub (those already there are greyed out), and below them “Own search …” for any site with a search – with a name, its address, a color (the swatch next to the symbol) and a symbol.',
 				tip: 'For your own search, search for “test” on the site, copy the address of the results and put %s where “test” stands – for example https://example.org/search?q=%s. Only addresses starting with https:// or http:// work.'
 			},
 			weather: {

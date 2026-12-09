@@ -701,6 +701,10 @@ const help = {
 							title: 'The whole suite or one tool',
 							text: 'Installed from the page with all tools, you get in-browser with all tools. Each tool can also be installed on its own – then it opens straight into that tool.',
 							tip: 'Install the whole suite: only the app “in-browser” appears in the share menu and under “Open with” of your device. An app of a single tool doesn’t.'
+						},
+						links: {
+							title: 'Links to other sites',
+							text: 'A link from the installed app to another site (a feed entry or a link on the start page, a search) opens in a new tab of your browser on a computer. On Android it opens in a view over the app – that is how Android shows other sites from an app: “Open in Chrome” (or your browser) in the view’s ⋮ menu moves the page into the browser, the back button returns to the app.'
 						}
 					}
 				},

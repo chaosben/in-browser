@@ -19,10 +19,28 @@
 	"theme_color": "#1c1f25",
 	"icons": [
 		{
+			"src": "/jwl-files/icon-192.png",
+			"sizes": "192x192",
+			"type": "image/png",
+			"purpose": "any"
+		},
+		{
+			"src": "/jwl-files/icon-512.png",
+			"sizes": "512x512",
+			"type": "image/png",
+			"purpose": "any"
+		},
+		{
 			"src": "/jwl-files/favicon.svg",
 			"sizes": "any",
 			"type": "image/svg+xml",
 			"purpose": "any"
+		},
+		{
+			"src": "/jwl-files/icon-maskable-512.png",
+			"sizes": "512x512",
+			"type": "image/png",
+			"purpose": "maskable"
 		},
 		{
 			"src": "/jwl-files/icon-maskable.svg",

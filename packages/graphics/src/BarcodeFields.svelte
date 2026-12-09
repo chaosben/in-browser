@@ -5,15 +5,13 @@
 	// and gets the drawing (`barcodeSvg` of `barcode.ts` makes it again from the spec).
 	import { onMount } from 'svelte';
 	import { BARCODE_GROUPS, BARCODE_TYPES, barcodeSvg, barcodeTypes, scanRisk, type BarcodeDrawing, type BarcodeProblem, type BarcodeSpec, type BarcodeType } from './barcode.js';
-	import ColorField from './ColorField.svelte';
-	import { parseColor } from './color.js';
+	import ColorButton from './ColorButton.svelte';
 	import { graphicsMessages } from './i18n/index.svelte.js';
 	import { EMPTY_QR_FIELDS, QR_TEMPLATE_FIELDS, QR_TEMPLATES, qrContent, WIFI_SECURITIES, type QrFields, type QrTemplate } from './qr-content.js';
 
 	let { spec = $bindable(), drawing = $bindable(null) }: { spec: BarcodeSpec; drawing?: BarcodeDrawing | null } = $props();
 
 	const m = $derived(graphicsMessages().barcode);
-	const uid = $props.id();
 
 	/** The listed kinds at once, the library's others once it is loaded */
 	let types = $state.raw<readonly BarcodeType[]>(BARCODE_TYPES);
@@ -54,31 +52,7 @@
 		spec.kind = kind;
 		spec.ecc = undefined;
 	}
-
-	/** A color field opens below its button, inside the window */
-	function place(e: ToggleEvent) {
-		const popover = e.currentTarget as HTMLElement;
-		const button = document.querySelector<HTMLElement>(`[popovertarget="${popover.id}"]`);
-		if (e.newState !== 'open' || !button) return;
-		const rect = button.getBoundingClientRect();
-		popover.style.top = `${Math.max(4, Math.min(rect.bottom + 4, innerHeight - popover.offsetHeight - 4))}px`;
-		popover.style.left = `${Math.max(4, Math.min(rect.left, innerWidth - popover.offsetWidth - 4))}px`;
-	}
 </script>
-
-{#snippet colorButton(id: string, label: string, value: string | null)}
-	<div class="flex flex-col gap-1">
-		<span class="text-sm opacity-70">{label}</span>
-		<button type="button" class="btn btn-sm justify-start font-normal" popovertarget={id} aria-label={label}>
-			<!-- "None" as an empty, struck-through swatch -->
-			<span
-				class={['border-base-content/30 size-4 rounded-sm border', value === null && 'bg-[linear-gradient(to_top_right,transparent_45%,currentColor_45%,currentColor_55%,transparent_55%)]']}
-				style:background-color={value}
-			></span>
-			{value === null ? graphicsMessages().color.none : parseColor(value).hex}
-		</button>
-	</div>
-{/snippet}
 
 <label class="flex flex-col gap-1">
 	<span class="text-sm opacity-70">{m.kind}</span>
@@ -141,8 +115,14 @@ fields (only the keyboard follows what is asked for): the browser would refuse â
 {/if}
 
 <div class="grid grid-cols-2 gap-x-3 gap-y-2">
-	{@render colorButton(`${uid}-dark`, m.color, spec.dark)}
-	{@render colorButton(`${uid}-light`, m.background, spec.light)}
+	<div class="flex flex-col gap-1">
+		<span class="text-sm opacity-70">{m.color}</span>
+		<ColorButton value={spec.dark} label={m.color} opaque showValue onchange={(value) => (spec.dark = value ?? '#000000')} />
+	</div>
+	<div class="flex flex-col gap-1">
+		<span class="text-sm opacity-70">{m.background}</span>
+		<ColorButton value={spec.light} label={m.background} allowNone opaque showValue onchange={(value) => (spec.light = value)} />
+	</div>
 	<label class="col-span-2 flex flex-col gap-1">
 		<span class="text-sm opacity-70">{m.ecc}</span>
 		<select class="select select-sm w-full" disabled={!type?.ecc} value={type?.ecc ? (spec.ecc ?? type.ecc[0]) : ''} onchange={(e) => (spec.ecc = e.currentTarget.value)}>
@@ -180,9 +160,3 @@ always there, so nothing jumps -->
 	<p class="text-warning min-h-10 text-sm" role="status">{risk ? m.risks[risk] : ''}</p>
 {/if}
 
-<div id="{uid}-dark" popover class="bg-base-100 text-base-content border-base-300 rounded-box m-0 w-72 border p-3 shadow" ontoggle={place}>
-	<ColorField value={spec.dark} opaque onchange={(value) => (spec.dark = value ?? '#000000')} />
-</div>
-<div id="{uid}-light" popover class="bg-base-100 text-base-content border-base-300 rounded-box m-0 w-72 border p-3 shadow" ontoggle={place}>
-	<ColorField value={spec.light} allowNone opaque onchange={(value) => (spec.light = value)} />
-</div>
