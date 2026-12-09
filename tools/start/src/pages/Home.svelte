@@ -47,8 +47,8 @@
 	let main = $state<HTMLElement | null>(null);
 
 	// --- The page shown ---
-	/** The page this device shows first (per device, also when the browser profile is shared with others), `null`:
-	 *  the first one; a page that went counts as none */
+	/** The page chosen as this device's default (per device, also when the browser profile is shared with others);
+	 *  `home` is always one page: the chosen one, else (none chosen yet, or it went) the first */
 	const OPEN_PAGE = 'start:open-page';
 	let openPage = $state(localStorage.getItem(OPEN_PAGE));
 	const home = $derived(board.layout.pages.find((p) => p.id === openPage)?.id ?? board.layout.pages[0]?.id);
@@ -62,12 +62,11 @@
 	});
 	const nameOf = (p: Page) => p.name || m.pages.untitled(board.layout.pages.indexOf(p) + 1);
 
-	/** The page shown becomes the one this device opens with – or, chosen again, the first one does */
-	function toggleOpenPage() {
+	/** The page shown becomes this device's default (there is no unsetting it: always one page is the default) */
+	function makeDefault() {
 		const id = current.id;
-		openPage = openPage === id ? null : id;
-		if (openPage) localStorage.setItem(OPEN_PAGE, openPage);
-		else localStorage.removeItem(OPEN_PAGE);
+		openPage = id;
+		localStorage.setItem(OPEN_PAGE, id);
 		showPage(id);
 	}
 
@@ -351,9 +350,14 @@
 	function pagesMenu(): MenuEntry[] {
 		const c = commands;
 		return [
-			...board.layout.pages.map((p) => ({ label: nameOf(p), checked: p.id === current.id, run: () => showPage(p.id) })),
+			...board.layout.pages.map((p) => ({
+				label: nameOf(p),
+				icon: p.id === home ? 'icon-[material-symbols-light--home-outline]' : undefined,
+				checked: p.id === current.id,
+				run: () => showPage(p.id)
+			})),
 			{ separator: true },
-			{ label: m.commands.openHere, icon: 'icon-[material-symbols-light--home-outline]', checked: openPage === current.id, run: toggleOpenPage },
+			{ label: m.commands.makeDefault, icon: 'icon-[material-symbols-light--home-outline]', checked: home === current.id, disabled: home === current.id, run: makeDefault },
 			{ separator: true },
 			entry(c.newPage),
 			entry(c.renamePage),

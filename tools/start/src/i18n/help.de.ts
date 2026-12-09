@@ -11,7 +11,7 @@ const help: typeof enHelp = {
 			},
 			home: {
 				title: 'Als Startseite deines Browsers',
-				text: 'Öffne die Startseite, kopiere ihre Adresse aus der Adressleiste und trage sie in den Einstellungen deines Browsers ein: in Chrome und Edge unter „Beim Start“ → „Bestimmte Seite öffnen“ (und für die Startseiten-Schaltfläche unter „Darstellung“), in Firefox unter „Startseite“ → „Startseite und neue Fenster“ → „Benutzerdefinierte Adressen“, in Safari unter „Allgemein“ → „Homepage“. Ein neuer Tab behält die Seite des Browsers – die dürfen nur Erweiterungen ändern. Jede Seite deiner Startseite hat ihre eigene Adresse: Öffne erst die Seite, dann kopiere die Adresse. Ohne sie öffnet die Startseite die Seite, die für dieses Gerät gewählt ist (siehe „Seiten“). Das Menüband ist hier eingeklappt, damit die Widgets den Platz bekommen; ein Klick auf einen Tab öffnet seine Befehle, der Pfeil rechts hält es offen – auf diesem Gerät, nur für die Startseite.'
+				text: 'Öffne die Startseite, kopiere ihre Adresse aus der Adressleiste und trage sie in den Einstellungen deines Browsers ein: in Chrome und Edge unter „Beim Start“ → „Bestimmte Seite öffnen“ (und für die Startseiten-Schaltfläche unter „Darstellung“), in Firefox unter „Startseite“ → „Startseite und neue Fenster“ → „Benutzerdefinierte Adressen“, in Safari unter „Allgemein“ → „Homepage“. Ein neuer Tab behält die Seite des Browsers – die dürfen nur Erweiterungen ändern. Jede Seite deiner Startseite hat ihre eigene Adresse: Öffne erst die Seite, dann kopiere die Adresse. Ohne sie öffnet die Startseite die Standardseite dieses Geräts (siehe „Seiten“). Das Menüband ist hier eingeklappt, damit die Widgets den Platz bekommen; ein Klick auf einen Tab öffnet seine Befehle, der Pfeil rechts hält es offen – auf diesem Gerät, nur für die Startseite.'
 			}
 		}
 	},
@@ -47,8 +47,8 @@ const help: typeof enHelp = {
 			},
 			pages: {
 				title: 'Seiten',
-				text: 'Eine Startseite kann mehrere Seiten haben, etwa „Nachrichten“ und „Arbeit“, jede mit eigenen Widgets und eigener Dichte. „Seiten“ (Tab „Start“) listet sie auf und hat „Beim Öffnen zeigen (dieses Gerät)“, „Neue Seite“, „Seite umbenennen …“ und „Seite entfernen“; Entfernen nimmt ihre Widgets mit – „Rückgängig“ in der Meldung holt alles zurück. Bei mehr als einer Seite steht ihr Name in der Kopfzeile und in der Fußzeile, wo ein Klick die Liste ebenfalls öffnet.',
-				tip: '„Beim Öffnen zeigen (dieses Gerät)“ macht die gezeigte Seite zu der, mit der die Startseite öffnet – nur auf diesem Gerät, auch wenn sich mehrere Geräte ein Browserprofil teilen; noch einmal gewählt, öffnet wieder die erste Seite. Nimm es für eine Arbeitsseite am Bürorechner und eine Nachrichtenseite zu Hause.',
+				text: 'Eine Startseite kann mehrere Seiten haben, etwa „Nachrichten“ und „Arbeit“, jede mit eigenen Widgets und eigener Dichte. „Seiten“ (Tab „Start“) listet sie auf und hat „Standard auf diesem Gerät“, „Neue Seite“, „Seite umbenennen …“ und „Seite entfernen“; Entfernen nimmt ihre Widgets mit – „Rückgängig“ in der Meldung holt alles zurück. Die Standardseite trägt in der Liste das Haus. Bei mehr als einer Seite steht ihr Name in der Kopfzeile und in der Fußzeile, wo ein Klick die Liste ebenfalls öffnet.',
+				tip: '„Standard auf diesem Gerät“ macht die gezeigte Seite zum Standard dieses Geräts: Mit ihr öffnet die Startseite – nur auf diesem Gerät, auch wenn sich mehrere Geräte ein Browserprofil teilen. Bis du eine wählst, ist die erste Seite der Standard; wird die Standardseite entfernt, wieder die erste. Nimm es für eine Arbeitsseite am Bürorechner und eine Nachrichtenseite zu Hause.',
 				keys: [['Strg', 'Bild↑'], ['Strg', 'Bild↓']]
 			},
 			remove: {

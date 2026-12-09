@@ -44,7 +44,7 @@ const de: Messages = {
 		newPage: 'Neue Seite',
 		renamePage: 'Seite umbenennen …',
 		removePage: 'Seite entfernen',
-		openHere: 'Beim Öffnen zeigen (dieses Gerät)',
+		makeDefault: 'Standard auf diesem Gerät',
 		deselect: 'Auswahl aufheben',
 		previousPage: 'Vorige Seite',
 		nextPage: 'Nächste Seite'

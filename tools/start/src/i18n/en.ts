@@ -44,7 +44,7 @@ const en = {
 		newPage: 'New page',
 		renamePage: 'Rename page …',
 		removePage: 'Remove page',
-		openHere: 'Show first on this device',
+		makeDefault: 'Default on this device',
 		deselect: 'Clear selection',
 		previousPage: 'Previous page',
 		nextPage: 'Next page'

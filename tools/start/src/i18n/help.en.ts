@@ -14,7 +14,7 @@ const help = {
 			},
 			home: {
 				title: 'As the start page of your browser',
-				text: 'Open the start page, copy its address from the address bar and enter it in your browser’s settings: in Chrome and Edge under “On startup” → “Open a specific page” (and for the home button under “Appearance”), in Firefox under “Home” → “Homepage and new windows” → “Custom URLs”, in Safari under “General” → “Homepage”. A new tab keeps the browser’s own page – browsers let only extensions change it. Each page of your start page has its own address: open the page first, then copy the address. Without one, the start page opens with the page chosen for this device (see “Pages”). The ribbon starts collapsed here, so the widgets get the room; a click on a tab opens its commands, the arrow at the right keeps it open – on this device, for the start page only.'
+				text: 'Open the start page, copy its address from the address bar and enter it in your browser’s settings: in Chrome and Edge under “On startup” → “Open a specific page” (and for the home button under “Appearance”), in Firefox under “Home” → “Homepage and new windows” → “Custom URLs”, in Safari under “General” → “Homepage”. A new tab keeps the browser’s own page – browsers let only extensions change it. Each page of your start page has its own address: open the page first, then copy the address. Without one, the start page opens with this device’s default page (see “Pages”). The ribbon starts collapsed here, so the widgets get the room; a click on a tab opens its commands, the arrow at the right keeps it open – on this device, for the start page only.'
 			}
 		}
 	},
@@ -50,8 +50,8 @@ const help = {
 			},
 			pages: {
 				title: 'Pages',
-				text: 'A start page can have several pages, for example “News” and “Work”, each with its own widgets and density. “Pages” (tab “Start”) lists them and has “Show first on this device”, “New page”, “Rename page …” and “Remove page”; removing takes its widgets along – “Undo” in the message brings everything back. With more than one page, its name stands in the header and in the footer, where a click opens the list too.',
-				tip: '“Show first on this device” makes the page shown the one the start page opens with – on this device only, even when several devices share one browser profile; chosen again, the first page opens again. Use it for a work page on the office computer and a news page at home.',
+				text: 'A start page can have several pages, for example “News” and “Work”, each with its own widgets and density. “Pages” (tab “Start”) lists them and has “Default on this device”, “New page”, “Rename page …” and “Remove page”; removing takes its widgets along – “Undo” in the message brings everything back. The default page carries the house in the list. With more than one page, its name stands in the header and in the footer, where a click opens the list too.',
+				tip: '“Default on this device” makes the page shown this device’s default: the start page opens with it – on this device only, even when several devices share one browser profile. Until you choose one, the first page is the default; when the default page is removed, the first one is again. Use it for a work page on the office computer and a news page at home.',
 				keys: [['Ctrl', 'Page Up'], ['Ctrl', 'Page Down']]
 			},
 			remove: {
