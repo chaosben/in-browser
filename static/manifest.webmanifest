@@ -17,6 +17,7 @@
 	"file_handlers": [
 		{ "action": "/pdf-editor?open-with", "accept": { "application/pdf": [".pdf"] } },
 		{ "action": "/fonts?open-with", "accept": { "font/ttf": [".ttf"], "font/otf": [".otf"] } },
+		{ "action": "/media-player?open-with", "accept": { "video/*": [".mp4", ".webm", ".mov", ".m4v", ".mkv", ".ogv"], "audio/*": [".mp3", ".wav", ".ogg", ".oga", ".opus", ".m4a", ".aac", ".flac"], "audio/x-mpegurl": [".m3u8", ".m3u"] } },
 		{ "action": "/jwl-files?open-with", "accept": { "application/octet-stream": [".jwlibrary", ".jwlplaylist"] } },
 		{
 			"action": "/text-editor?open-with",
@@ -42,6 +43,7 @@
 		{ "name": "PDF Editor", "url": "/pdf-editor", "icons": [{ "src": "/pdf-editor/icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "/pdf-editor/favicon.svg", "sizes": "any", "type": "image/svg+xml" }] },
 		{ "name": "Fonts", "url": "/fonts", "icons": [{ "src": "/fonts/icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "/fonts/favicon.svg", "sizes": "any", "type": "image/svg+xml" }] },
 		{ "name": "JWL Files", "url": "/jwl-files", "icons": [{ "src": "/jwl-files/icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "/jwl-files/favicon.svg", "sizes": "any", "type": "image/svg+xml" }] },
+		{ "name": "Media Player", "url": "/media-player", "icons": [{ "src": "/media-player/icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "/media-player/favicon.svg", "sizes": "any", "type": "image/svg+xml" }] },
 		{ "name": "Start Page", "url": "/start", "icons": [{ "src": "/start/icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "/start/favicon.svg", "sizes": "any", "type": "image/svg+xml" }] }
 	]
 }

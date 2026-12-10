@@ -13,7 +13,9 @@ export interface LiveKind {
 
 export const LIVE_KINDS: Record<string, LiveKind> = {
 	// A PDF presented: its remote control
-	present: { tool: 'pdf-editor', join: '/pdf-editor/remote' }
+	present: { tool: 'pdf-editor', join: '/pdf-editor/remote' },
+	// Pictures, videos or music played: their remote control
+	play: { tool: 'media-player', join: '/media-player/remote' }
 };
 
 /** The page joining a live session; null for a kind this version doesn't know */

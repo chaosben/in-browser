@@ -14,7 +14,10 @@ describe('formats', () => {
 		const tools = (name: string, fallback = false) => formatsOf(name, 'file', { fallback }).map((f) => `${f.tool}${f.fallback ? '?' : ''}`);
 		expect(tools('Makefile')).toEqual(['text-editor']);
 		expect(tools('photo.png')).toEqual([]);
-		expect(tools('photo.png', true)).toEqual(['text-editor?']);
+		expect(tools('photo.png', true)).toEqual(['media-player?', 'text-editor?']);
+		// Pictures keep Files' preview on a double-click; videos, music and playlists play in the Media Player
+		expect(tools('song.MP3')).toEqual(['media-player']);
+		expect(tools('list.m3u8')).toEqual(['media-player']);
 		expect(tools('a.pdf', true)).toEqual(['pdf-editor', 'text-editor?']);
 		expect(tools('notes.md', true)).toEqual(['text-editor']);
 		expect(formatsOf('x.unknown', 'directory', { fallback: true })).toEqual([]);

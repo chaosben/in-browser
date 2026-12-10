@@ -6,7 +6,7 @@ const help: typeof enHelp = {
 		items: {
 			what: {
 				title: 'Wofür die Startseite da ist',
-				text: 'Die Startseite sammelt, was du zuerst sehen willst: deine Links, deine Lieblings-Tools der Suite, Suchen, Nachrichten-Feeds, das Wetter, die zuletzt geöffneten Dokumente, einen Ordner deiner Dateien, eine Notiz und den Zustand deiner Geräte. Jedes davon ist ein Widget. Widgets, ihre Plätze und deine Seiten liegen bei deinen Dateien in einem versteckten Ordner, deine anderen Geräte zeigen also dieselbe Startseite (siehe die Hilfe zum Synchronisieren). Nur „Zuletzt geöffnet“ zeigt, was auf dem Gerät geöffnet wurde, an dem du gerade bist.',
+				text: 'Die Startseite sammelt, was du zuerst sehen willst: deine Links, deine Lieblings-Tools der Suite, Suchen, Nachrichten-Feeds, das Wetter, die zuletzt geöffneten Dokumente, einen Ordner deiner Dateien, Bilder, Videos oder Musik, eine Notiz und den Zustand deiner Geräte. Jedes davon ist ein Widget. Widgets, ihre Plätze und deine Seiten liegen bei deinen Dateien in einem versteckten Ordner, deine anderen Geräte zeigen also dieselbe Startseite (siehe die Hilfe zum Synchronisieren). Nur „Zuletzt geöffnet“ zeigt, was auf dem Gerät geöffnet wurde, an dem du gerade bist.',
 				link: { href: '/help/sync', label: 'Zwischen Geräten synchronisieren' }
 			},
 			home: {
@@ -20,7 +20,7 @@ const help: typeof enHelp = {
 		items: {
 			add: {
 				title: 'Widgets hinzufügen',
-				text: '„Widget hinzufügen“ (Tab „Start“) bietet jede Art an. Ein neues Widget kommt unter die anderen, ein Drittel der Seite breit, dorthin, wo am meisten Platz ist; Links, Tools, Suchen, Feeds, das Wetter und ein Ordner öffnen gleich ihre Einstellungen. Eine neue Notiz bekommt sofort ihre Datei.'
+				text: '„Widget hinzufügen“ (Tab „Start“) bietet jede Art an. Ein neues Widget kommt unter die anderen, ein Drittel der Seite breit, dorthin, wo am meisten Platz ist; Links, Tools, Suchen, Feeds, das Wetter, ein Ordner und Medien öffnen gleich ihre Einstellungen. Eine neue Notiz bekommt sofort ihre Datei.'
 			},
 			select: {
 				title: 'Auswählen',
@@ -63,7 +63,7 @@ const help: typeof enHelp = {
 		items: {
 			views: {
 				title: 'Wie ein Widget seinen Inhalt zeigt',
-				text: '„Ansicht“ (Tab „Widget“, das Menü oder die Einstellungen) bietet an, was zum Widget passt: Links als Zeilen, in Spalten oder als Kacheln; Tools als Kacheln oder Zeilen; Feeds mit Text, nur als Titel (jeweils mit Uhrzeit von heute, sonst dem Tag), mit Bildern oder als Kacheln; zuletzt geöffnete Dokumente und einen Ordner als Liste oder Kacheln; den Zustand der Suite und das Wetter ausführlich oder kompakt; eine Suche mit einem Feld, einem Feld je Suche oder den Feldern nebeneinander. Jedes Widget behält seine eigene Ansicht, auf allen deinen Geräten.'
+				text: '„Ansicht“ (Tab „Widget“, das Menü oder die Einstellungen) bietet an, was zum Widget passt: Links als Zeilen, in Spalten oder als Kacheln; Tools als Kacheln oder Zeilen; Feeds mit Text, nur als Titel (jeweils mit Uhrzeit von heute, sonst dem Tag), mit Bildern oder als Kacheln; zuletzt geöffnete Dokumente und einen Ordner als Liste oder Kacheln; den Zustand der Suite und das Wetter ausführlich oder kompakt; eine Suche mit einem Feld, einem Feld je Suche oder den Feldern nebeneinander; Medien mit Bild oder kompakt (nur Name und Bedienleiste, für Musik). Jedes Widget behält seine eigene Ansicht, auf allen deinen Geräten.'
 			},
 			density: {
 				title: 'Dichte',
@@ -105,6 +105,11 @@ const help: typeof enHelp = {
 			folder: {
 				title: 'Ordner',
 				text: 'Zeigt einen Ordner deiner Dateien – erst Ordner, dann Dateien. Ein Dokument öffnet sich in seinem Tool, ein Ordner oder eine Datei, die kein Tool öffnet, in Dateien. „In Dateien zeigen“ am Ende öffnet den ganzen Ordner. Den Ordner wählst du mit „Wählen …“ in den Einstellungen.'
+			},
+			media: {
+				title: 'Medien',
+				text: 'Spielt die Bilder, Videos und Musik eines Ordners, einer Playlist oder einer einzelnen Datei ab – „Ordner wählen …“ oder „Datei wählen …“ in den Einstellungen, dazu die „Bilddauer“ (standardmäßig 5 Sekunden). Nur Bilder laufen von selbst als Diashow, ohne Ton; Videos und Musik starten, wenn du auf Abspielen klickst. Am Ende beginnt die Liste von vorn („Wiederholen“), eine einzelne Datei immer wieder; „Zufällige Reihenfolge“ mischt sie. Der Knopf rechts in der Bedienleiste zeigt es im Vollbild. Sein Menü hat „Im Medienplayer öffnen“ und „In Dateien zeigen“. Die Wiedergabe endet, wenn du die Startseite verlässt.',
+				link: { href: '/help/media-player', label: 'Der Medienplayer' }
 			},
 			note: {
 				title: 'Notiz',

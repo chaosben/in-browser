@@ -21,6 +21,7 @@ export const TOOL_ICONS: Record<ToolSlug, ToolIcon> = {
 	'pdf-editor': { glyph: 'picture-as-pdf-outline', color: '#16a34a', class: 'icon-[material-symbols-light--picture-as-pdf-outline]' },
 	fonts: { glyph: 'font-download-outline', color: '#7c3aed', class: 'icon-[material-symbols-light--font-download-outline]' },
 	'jwl-files': { glyph: 'menu-book-outline', color: '#5b3c88', class: 'icon-[material-symbols-light--menu-book-outline]' },
+	'media-player': { glyph: 'play-circle-outline', color: '#db2777', class: 'icon-[material-symbols-light--play-circle-outline]' },
 	start: { glyph: 'space-dashboard-outline', color: '#2563eb', class: 'icon-[material-symbols-light--space-dashboard-outline]' }
 };
 

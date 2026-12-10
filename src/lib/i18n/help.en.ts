@@ -435,7 +435,7 @@ const help = {
 						},
 						live: {
 							title: 'Live with a guest or your devices',
-							text: 'When the guest – or one of your own devices – starts something live with what you share, e.g. presents a PDF, every in-browser tool on your side says so in a message (“Your guest presents …”) with the way in (“Remote control”) – in a tab that was in the back as soon as you come back to it; while it lasts, the menu of the sync symbol at the bottom right lists it too. These live connections are direct between the two browsers like the share itself and need in-browser open on both. The page you open for it takes over the connections of this browser from its other tabs, so a phone keeps them even when those tabs sleep.',
+							text: 'When the guest – or one of your own devices – starts something live with what you share, e.g. presents a PDF or plays pictures in the Media Player, every in-browser tool on your side says so in a message (“Your guest presents …”) with the way in (“Remote control”) – in a tab that was in the back as soon as you come back to it; while it lasts, the menu of the sync symbol at the bottom right lists it too. These live connections are direct between the two browsers like the share itself and need in-browser open on both. The page you open for it takes over the connections of this browser from its other tabs, so a phone keeps them even when those tabs sleep.',
 							link: { href: '/help/pdf-editor#present', label: 'Presenting with a remote control' }
 						},
 						end: {

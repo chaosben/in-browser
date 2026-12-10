@@ -6,6 +6,8 @@
 	import { chooseFiles } from '@in-browser/files/dialog.svelte.js';
 	import { filesMessages } from '@in-browser/files/i18n/index.svelte.js';
 	import { displayPath } from '@in-browser/files/sources/registry.js';
+	import { parent } from '@in-browser/files/path.js';
+	import { PLAYABLE_EXTENSIONS } from '@in-browser/media/sources.js';
 	import { openMenuBelow, type MenuEntry } from '@in-browser/brand/ui/context-menu.svelte.js';
 	import ColorButton from '@in-browser/graphics/ColorButton.svelte';
 	import IconPicker from '@in-browser/graphics/IconPicker.svelte';
@@ -42,6 +44,8 @@
 	let places = $state<Place[] | null>(null);
 	let placeNote = $state('');
 	let folder = $state(typeof widget?.config.path === 'string' ? widget.config.path : '/');
+	let mediaPath = $state(widget?.type === 'media' && typeof widget?.config.path === 'string' ? widget.config.path : '');
+	let seconds = $state(typeof widget?.config.seconds === 'number' ? widget.config.seconds : 5);
 	let notePath = $state(typeof widget?.config.path === 'string' ? widget.config.path : '');
 	let iconFor = $state<string | null>(null);
 	let newFeed = $state('');
@@ -125,6 +129,16 @@
 		if (picked?.[0]) folder = picked[0];
 	}
 
+	async function chooseMediaFolder() {
+		const picked = await chooseFiles({ mode: 'folder', folder: mediaPath ? parent(mediaPath) : '/', accept: [], title: m.media.chooseFolder });
+		if (picked?.[0]) mediaPath = picked[0];
+	}
+
+	async function chooseMediaFile() {
+		const picked = await chooseFiles({ mode: 'open', folder: mediaPath ? parent(mediaPath) : '/', accept: [...PLAYABLE_EXTENSIONS], title: m.media.chooseFileTitle });
+		if (picked?.[0]) mediaPath = picked[0];
+	}
+
 	async function chooseNote() {
 		const picked = await chooseNoteFile(notePath || null);
 		if (picked) notePath = picked;
@@ -152,6 +166,7 @@
 		else if (type === 'weather') config = { place: $state.snapshot(place), every };
 		else if (type === 'recent') config = { count };
 		else if (type === 'folder') config = { path: folder };
+		else if (type === 'media') config = { ...(mediaPath ? { path: mediaPath } : {}), seconds };
 		else if (type === 'note' && notePath) config = { path: notePath };
 		if (kind?.views.length) config = { ...config, view };
 		try {
@@ -430,6 +445,21 @@
 						<button type="button" class="btn btn-sm" onclick={() => void chooseFolder()}>{m.folder.choose}</button>
 					</div>
 				</div>
+			{:else if type === 'media'}
+				<div class="flex flex-col gap-1">
+					<span class="text-sm">{m.media.source}</span>
+					<div class="flex flex-wrap items-center gap-2">
+						<span class="min-w-0 flex-1 truncate">{mediaPath ? displayPath(mediaPath, filesMessages().root) : '–'}</span>
+						<button type="button" class="btn btn-sm" onclick={() => void chooseMediaFolder()}>{m.media.chooseFolder}</button>
+						<button type="button" class="btn btn-sm" onclick={() => void chooseMediaFile()}>{m.media.chooseFile}</button>
+					</div>
+				</div>
+				<label class="flex flex-col gap-1">
+					<span class="text-sm">{m.media.seconds}</span>
+					<select class="select select-sm w-fit" bind:value={seconds}>
+						{#each [3, 5, 10, 15, 30, 60] as n (n)}<option value={n}>{m.media.secondsOption(n)}</option>{/each}
+					</select>
+				</label>
 			{:else if type === 'note'}
 				<div class="flex flex-col gap-1">
 					<span class="text-sm">{m.note.file}</span>

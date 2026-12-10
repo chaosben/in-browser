@@ -160,6 +160,7 @@ const de: FilesMessages = {
 
 	live: {
 		present: (title, peer) => (peer ? `${peer} präsentiert „${title}“` : `Dein Gast präsentiert „${title}“`),
+		play: (title, peer) => (peer ? `${peer} spielt „${title}“ ab` : `Dein Gast spielt „${title}“ ab`),
 		control: 'Fernsteuern',
 		join: 'Teilnehmen'
 	},

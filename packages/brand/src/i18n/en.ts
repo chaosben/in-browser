@@ -14,6 +14,7 @@ const en = {
 		'pdf-editor': 'PDF Editor',
 		fonts: 'Fonts',
 		'jwl-files': 'JWL Files',
+		'media-player': 'Media Player',
 		start: 'Start Page'
 	},
 

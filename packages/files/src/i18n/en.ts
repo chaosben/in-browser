@@ -174,6 +174,7 @@ const en = {
 	/** What other browsers offer live (`live-sessions.ts`) */
 	live: {
 		present: (title: string, peer: string) => (peer ? `${peer} presents “${title}”` : `Your guest presents “${title}”`),
+		play: (title: string, peer: string) => (peer ? `${peer} plays “${title}”` : `Your guest plays “${title}”`),
 		control: 'Remote control',
 		join: 'Join'
 	},

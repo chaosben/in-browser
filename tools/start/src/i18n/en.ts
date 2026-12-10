@@ -73,6 +73,7 @@ const en = {
 		feed: { titles: 'Titles only', text: 'With text (default)', images: 'With pictures', tiles: 'Tiles' },
 		recent: { list: 'List (default)', tiles: 'Tiles' },
 		folder: { list: 'List (default)', tiles: 'Tiles' },
+		media: { picture: 'Picture (default)', compact: 'Compact' },
 		status: { detailed: 'Detailed (default)', compact: 'Compact' },
 		search: { one: 'One field (default)', each: 'One field per search', side: 'Fields side by side' },
 		tools: { tiles: 'Tiles (default)', rows: 'Rows' },
@@ -87,6 +88,7 @@ const en = {
 		feed: 'Feeds',
 		recent: 'Recently opened',
 		folder: 'Folder',
+		media: 'Media',
 		note: 'Note',
 		status: 'State of the suite'
 	} as Record<string, string>,
@@ -218,6 +220,20 @@ const en = {
 		missing: 'This folder doesn’t exist (any more).',
 		showInFiles: 'Show in Files',
 		more: (n: number) => `${n} more`
+	},
+
+	media: {
+		source: 'Folder, playlist or file',
+		chooseFolder: 'Choose folder …',
+		chooseFile: 'Choose file …',
+		chooseFileTitle: 'A picture, video, music or playlist',
+		seconds: 'Picture duration',
+		secondsOption: (s: number) => `${s} seconds`,
+		notSet: 'Choose a folder, a playlist or a file in the settings.',
+		missing: 'This folder or file isn’t there (any more).',
+		empty: 'There are no pictures, videos or music here.',
+		openIn: (tool: string) => `Open in ${tool}`,
+		showInFiles: 'Show in Files'
 	},
 
 	note: {

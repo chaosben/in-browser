@@ -13,6 +13,7 @@ const de: BrandMessages = {
 		'pdf-editor': 'PDF-Editor',
 		fonts: 'Schriften',
 		'jwl-files': 'JWL-Dateien',
+		'media-player': 'Medienplayer',
 		start: 'Startseite'
 	},
 

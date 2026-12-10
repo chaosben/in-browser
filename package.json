@@ -39,6 +39,8 @@
 		"@in-browser/jobs": "*",
 		"@in-browser/jwl": "*",
 		"@in-browser/jwl-files": "*",
+		"@in-browser/media": "*",
+		"@in-browser/media-player": "*",
 		"@in-browser/pdf": "*",
 		"@in-browser/pdf-editor": "*",
 		"@in-browser/screen-capture": "*",

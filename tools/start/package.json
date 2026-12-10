@@ -19,6 +19,7 @@
 		"@in-browser/brand": "*",
 		"@in-browser/files": "*",
 		"@in-browser/graphics": "*",
-		"@in-browser/jobs": "*"
+		"@in-browser/jobs": "*",
+		"@in-browser/media": "*"
 	}
 }

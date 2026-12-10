@@ -423,6 +423,19 @@
 		];
 	}
 
+	/** A media widget's source: play it in the Media Player, show it in Files */
+	function mediaEntries(id: string): MenuEntry[] {
+		const w = board.widget(id);
+		const path = w?.type === 'media' && typeof w.config.path === 'string' ? w.config.path : null;
+		if (!path) return [];
+		const player = `/media-player/player?path=${encodeURIComponent(path)}`;
+		return [
+			{ separator: true },
+			{ label: m.media.openIn(toolName('media-player')), icon: 'icon-[material-symbols-light--play-circle-outline]', href: player, run: () => navigate(player) },
+			{ label: m.media.showInFiles, icon: 'icon-[material-symbols-light--open-in-new]', href: filesUrl(path), run: () => navigate(filesUrl(path)) }
+		];
+	}
+
 	/** The complete menu of a widget */
 	function menu(id: string): MenuEntry[] {
 		board.selected = id;
@@ -433,6 +446,7 @@
 			follow(c.view, viewMenu),
 			...(isFeed ? [entry(c.markRead)] : []),
 			...noteEntries(id),
+			...mediaEntries(id),
 			{ separator: true },
 			...(stacked ? [] : [follow(c.width, widthMenu)]),
 			follow(c.height, heightMenu),

@@ -8,6 +8,7 @@
 	<url><loc>https://in-browser.org/fonts</loc></url>
 	<url><loc>https://in-browser.org/start</loc></url>
 	<url><loc>https://in-browser.org/jwl-files</loc></url>
+	<url><loc>https://in-browser.org/media-player</loc></url>
 	<url><loc>https://in-browser.org/help</loc></url>
 	<url><loc>https://in-browser.org/help/storage</loc></url>
 	<url><loc>https://in-browser.org/help/sync</loc></url>
@@ -22,4 +23,5 @@
 	<url><loc>https://in-browser.org/help/fonts</loc></url>
 	<url><loc>https://in-browser.org/help/start</loc></url>
 	<url><loc>https://in-browser.org/help/jwl-files</loc></url>
+	<url><loc>https://in-browser.org/help/media-player</loc></url>
 </urlset>

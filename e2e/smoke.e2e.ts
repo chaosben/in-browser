@@ -9,7 +9,8 @@ const TOOLS = [
 	{ path: '/screen-capture', name: 'Screen Capture' },
 	{ path: '/pdf-editor', name: 'PDF Editor' },
 	{ path: '/jwl-files', name: 'JWL Files' },
-	{ path: '/start', name: 'Start Page' }
+	{ path: '/start', name: 'Start Page' },
+	{ path: '/media-player', name: 'Media Player' }
 ];
 
 test('overview, every tool and the 404 page load', async ({ page, problems }) => {

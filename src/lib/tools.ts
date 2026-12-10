@@ -36,6 +36,12 @@ export const TOOLS: readonly Tool[] = [
 		requires: 'displayCapture'
 	},
 	{
+		id: 'mediaPlayer',
+		url: '/media-player',
+		icon: '/media-player/favicon.svg',
+		category: 'media'
+	},
+	{
 		id: 'files',
 		url: '/files',
 		icon: '/files/favicon.svg',

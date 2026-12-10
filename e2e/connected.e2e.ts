@@ -169,7 +169,9 @@ test('videos play in pieces through the Service Worker, also from My files', asy
 		await writable.close();
 	});
 	await page.reload();
-	await page.getByRole('option', { name: 'clip.webm' }).dblclick();
+	// A double click opens the Media Player; Space shows the preview
+	await page.getByRole('option', { name: 'clip.webm' }).click();
+	await page.keyboard.press(' ');
 	const video = page.getByRole('dialog').locator('video');
 	await expect(video).toHaveAttribute('src', /^\/_live\//);
 	await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.readyState)).toBeGreaterThanOrEqual(1);

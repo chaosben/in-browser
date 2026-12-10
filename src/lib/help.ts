@@ -9,6 +9,8 @@ import fontsDe from '@in-browser/fonts/i18n/help.de.js';
 import fontsEn from '@in-browser/fonts/i18n/help.en.js';
 import startDe from '@in-browser/start/i18n/help.de.js';
 import startEn from '@in-browser/start/i18n/help.en.js';
+import mediaPlayerDe from '@in-browser/media-player/i18n/help.de.js';
+import mediaPlayerEn from '@in-browser/media-player/i18n/help.en.js';
 import jwlDe from '@in-browser/jwl-files/i18n/help.de.js';
 import jwlEn from '@in-browser/jwl-files/i18n/help.en.js';
 import pdfEditorDe from '@in-browser/pdf-editor/i18n/help.de.js';
@@ -35,6 +37,7 @@ export const SUITE_PAGES: readonly { id: SuitePage; path: string; icon: string }
 /** Help of each tool in both languages (tools without help have no entry) */
 export const TOOL_HELP: Record<Tool['id'], Record<Locale, HelpContent>> = {
 	screenCapture: { en: screenCaptureEn, de: screenCaptureDe },
+	mediaPlayer: { en: mediaPlayerEn, de: mediaPlayerDe },
 	files: { en: filesEn, de: filesDe },
 	textEditor: { en: textEditorEn, de: textEditorDe },
 	pdfEditor: { en: pdfEditorEn, de: pdfEditorDe },

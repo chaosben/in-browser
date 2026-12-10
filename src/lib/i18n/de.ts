@@ -77,6 +77,11 @@ const de: Messages = {
 			summary: 'Deine Startseite mit Links, Suchen, Nachrichten-Feeds, Wetter und letzten Dokumenten',
 			keywords: 'start page, startseite, homepage, dashboard, neuer tab, widgets, links, lesezeichen, rss, atom, feeds, nachrichten, notizen, suche, wetter'
 		},
+		mediaPlayer: {
+			name: brand.tools['media-player'],
+			summary: 'Bilder, Videos und Musik eines Ordners oder einer Playlist – als Diashow im Vollbild, gesteuert vom Handy',
+			keywords: 'medienplayer, media player, video, musik, audio, bilder, fotos, diashow, playlist, wiedergabeliste, m3u, m3u8, mp3, mp4, fernbedienung, vollbild'
+		},
 		'jwl-files': {
 			name: brand.tools['jwl-files'],
 			summary: 'Sicherungen und Playlists von JW Library zusammenführen, aufräumen und bearbeiten',

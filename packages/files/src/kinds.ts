@@ -31,6 +31,9 @@ const PREVIEW: Record<Exclude<PreviewKind, null>, readonly string[]> = {
 	text: TEXT_EXTENSIONS
 };
 
+/** The extensions of pictures, videos or music (what the Media Player plays) */
+export const mediaExtensions = (kind: 'image' | 'video' | 'audio'): readonly string[] => PREVIEW[kind];
+
 /** How a file can be previewed in Files; `null`: no preview */
 export function previewKind(name: string): PreviewKind {
 	const ext = extname(name);

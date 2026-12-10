@@ -5,6 +5,7 @@ import { firstTools } from '#lib/model/tools.js';
 import FeedWidget from './FeedWidget.svelte';
 import FolderWidget from './FolderWidget.svelte';
 import LinksWidget from './LinksWidget.svelte';
+import MediaWidget from './MediaWidget.svelte';
 import NoteWidget from './NoteWidget.svelte';
 import RecentWidget from './RecentWidget.svelte';
 import SearchWidget from './SearchWidget.svelte';
@@ -43,6 +44,7 @@ export const WIDGET_KINDS: readonly WidgetKind[] = [
 	{ type: 'feed', icon: 'icon-[material-symbols-light--rss-feed]', defaults: () => ({ feeds: [], count: DEFAULT_COUNT, every: DEFAULT_EVERY }), component: FeedWidget, setUp: true, views: ['text', 'titles', 'images', 'tiles'], rows: 63 },
 	{ type: 'recent', icon: 'icon-[material-symbols-light--history]', defaults: () => ({ count: 10 }), component: RecentWidget, setUp: false, views: ['list', 'tiles'], rows: 42 },
 	{ type: 'folder', icon: 'icon-[material-symbols-light--folder-outline]', defaults: () => ({ path: '/' }), component: FolderWidget, setUp: true, views: ['list', 'tiles'], rows: 49 },
+	{ type: 'media', icon: 'icon-[material-symbols-light--play-circle-outline]', defaults: () => ({ seconds: 5 }), component: MediaWidget, setUp: true, views: ['picture', 'compact'], rows: 42 },
 	{ type: 'note', icon: 'icon-[material-symbols-light--sticky-note-2-outline]', defaults: () => ({}), component: NoteWidget, setUp: false, views: [], rows: 28 },
 	{ type: 'status', icon: 'icon-[material-symbols-light--monitor-heart-outline]', defaults: () => ({}), component: StatusWidget, setUp: false, views: ['detailed', 'compact'], rows: 35 }
 ];

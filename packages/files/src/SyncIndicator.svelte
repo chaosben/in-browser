@@ -73,8 +73,8 @@
 	const heldFolders = $derived([...syncStatus.pendingFolders, ...view.pendingFolders]);
 	const visible = $derived(!!syncStatus.folder || view.state === 'removed' || devices || view.live.length > 0);
 
-	const liveLabel = (s: Pick<LiveView, 'kind' | 'title' | 'peer'>) => (s.kind === 'present' ? t.live.present(s.title, s.peer) : s.title);
-	const liveAction = (s: Pick<LiveView, 'kind'>) => (s.kind === 'present' ? t.live.control : t.live.join);
+	const liveLabel = (s: Pick<LiveView, 'kind' | 'title' | 'peer'>) => (s.kind === 'present' ? t.live.present(s.title, s.peer) : s.kind === 'play' ? t.live.play(s.title, s.peer) : s.title);
+	const liveAction = (s: Pick<LiveView, 'kind'>) => (s.kind === 'present' || s.kind === 'play' ? t.live.control : t.live.join);
 
 	type Tone = 'ok' | 'busy' | 'warn' | 'idle';
 	const status = $derived.by((): { label: string; tone: Tone } => {

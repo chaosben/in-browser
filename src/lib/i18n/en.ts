@@ -83,6 +83,11 @@ const en = {
 			summary: 'Your start page with links, searches, news feeds, weather and recent documents',
 			keywords: 'start page, home page, dashboard, new tab, widgets, links, bookmarks, rss, atom, feeds, news, notes, search, weather'
 		},
+		mediaPlayer: {
+			name: brand.tools['media-player'],
+			summary: 'Pictures, videos and music of a folder or playlist – a slideshow in full screen, steered from your phone',
+			keywords: 'media player, video, music, audio, pictures, photos, slideshow, playlist, m3u, m3u8, mp3, mp4, remote control, full screen'
+		},
 		'jwl-files': {
 			name: brand.tools['jwl-files'],
 			summary: 'Merge, tidy up and edit JW Library backups and playlists',

@@ -73,6 +73,7 @@ const de: Messages = {
 		feed: { titles: 'Nur Titel', text: 'Mit Text (Standard)', images: 'Mit Bildern', tiles: 'Kacheln' },
 		recent: { list: 'Liste (Standard)', tiles: 'Kacheln' },
 		folder: { list: 'Liste (Standard)', tiles: 'Kacheln' },
+		media: { picture: 'Bild (Standard)', compact: 'Kompakt' },
 		status: { detailed: 'Ausführlich (Standard)', compact: 'Kompakt' },
 		search: { one: 'Ein Feld (Standard)', each: 'Ein Feld je Suche', side: 'Felder nebeneinander' },
 		tools: { tiles: 'Kacheln (Standard)', rows: 'Zeilen' },
@@ -87,6 +88,7 @@ const de: Messages = {
 		feed: 'Feeds',
 		recent: 'Zuletzt geöffnet',
 		folder: 'Ordner',
+		media: 'Medien',
 		note: 'Notiz',
 		status: 'Zustand der Suite'
 	},
@@ -218,6 +220,20 @@ const de: Messages = {
 		missing: 'Diesen Ordner gibt es nicht (mehr).',
 		showInFiles: 'In Dateien zeigen',
 		more: (n: number) => `${n} weitere`
+	},
+
+	media: {
+		source: 'Ordner, Playlist oder Datei',
+		chooseFolder: 'Ordner wählen …',
+		chooseFile: 'Datei wählen …',
+		chooseFileTitle: 'Ein Bild, Video, Musik oder eine Playlist',
+		seconds: 'Bilddauer',
+		secondsOption: (s: number) => `${s} Sekunden`,
+		notSet: 'Wähle in den Einstellungen einen Ordner, eine Playlist oder eine Datei.',
+		missing: 'Dieser Ordner oder diese Datei ist nicht (mehr) da.',
+		empty: 'Hier gibt es keine Bilder, Videos oder Musik.',
+		openIn: (tool: string) => `Im ${tool} öffnen`,
+		showInFiles: 'In Dateien zeigen'
 	},
 
 	note: {

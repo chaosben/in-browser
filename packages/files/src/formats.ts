@@ -1,5 +1,5 @@
 import type { ToolSlug } from '@in-browser/brand/i18n/index.svelte.js';
-import { isTextName, TEXT_EXTENSIONS } from './kinds.js';
+import { isTextName, mediaExtensions, TEXT_EXTENSIONS } from './kinds.js';
 import { extname, parent } from './path.js';
 
 // Which tool opens which files. A **package** is a folder `Name.<ext>/` with `project.json` (`{ format, version, … }`)
@@ -52,6 +52,7 @@ export function migrateFormat(raw: unknown, format: string, version: number, mig
 export const PACKAGE_MANIFEST = 'project.json';
 
 const TEXT_EDITOR = { kind: 'file', tool: 'text-editor', open: '/text-editor/editor' } as const;
+const MEDIA_PLAYER = { kind: 'file', tool: 'media-player', open: '/media-player/player' } as const;
 
 export const FORMATS: readonly Format[] = [
 	{
@@ -93,7 +94,11 @@ export const FORMATS: readonly Format[] = [
 		tool: 'pdf-editor',
 		open: '/pdf-editor/editor'
 	},
-	...TEXT_EXTENSIONS.map((ext): Format => ({ ext, ...TEXT_EDITOR }))
+	...TEXT_EXTENSIONS.map((ext): Format => ({ ext, ...TEXT_EDITOR })),
+	// Videos, music and playlists play in the Media Player; pictures only under “Open with …” – a double-click shows
+	// them in Files' preview (decided by the user, 2026-12-10)
+	...[...mediaExtensions('video'), ...mediaExtensions('audio'), '.m3u8', '.m3u'].map((ext): Format => ({ ext, ...MEDIA_PLAYER })),
+	...mediaExtensions('image').map((ext): Format => ({ ext, ...MEDIA_PLAYER, fallback: true }))
 ];
 
 /**
@@ -103,7 +108,7 @@ export const FORMATS: readonly Format[] = [
  */
 export function formatsOf(name: string, kind: 'file' | 'directory', { fallback = false } = {}): Format[] {
 	const ext = extname(name);
-	const found = ext ? FORMATS.filter((f) => f.ext === ext && (f.kind === 'package') === (kind === 'directory')) : [];
+	const found = ext ? FORMATS.filter((f) => f.ext === ext && (f.kind === 'package') === (kind === 'directory') && (fallback || !f.fallback)) : [];
 	if (kind === 'directory') return found;
 	// Text files known by their whole name (Makefile …)
 	if (!found.length && isTextName(name)) found.push({ ext, ...TEXT_EDITOR });

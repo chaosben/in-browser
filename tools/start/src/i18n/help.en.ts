@@ -9,7 +9,7 @@ const help = {
 		items: {
 			what: {
 				title: 'What the start page is for',
-				text: 'The start page collects what you want to see first: your links, your favourite tools of the suite, searches, news feeds, the weather, the documents you opened last, a folder of your files, a note and the state of your devices. Each of these is a widget. Widgets, their places and your pages are kept with your files in a hidden folder, so your other devices show the same start page (see the help on syncing). Only “Recently opened” shows what was opened on the device you are using.',
+				text: 'The start page collects what you want to see first: your links, your favourite tools of the suite, searches, news feeds, the weather, the documents you opened last, a folder of your files, pictures, videos or music, a note and the state of your devices. Each of these is a widget. Widgets, their places and your pages are kept with your files in a hidden folder, so your other devices show the same start page (see the help on syncing). Only “Recently opened” shows what was opened on the device you are using.',
 				link: { href: '/help/sync', label: 'Sync between devices' }
 			},
 			home: {
@@ -23,7 +23,7 @@ const help = {
 		items: {
 			add: {
 				title: 'Adding widgets',
-				text: '“Add widget” (tab “Start”) offers every kind. A new widget goes below the others, a third of the page wide, where there is the most room; links, tools, searches, feeds, the weather and a folder open their settings right away. A new note gets its file at once.'
+				text: '“Add widget” (tab “Start”) offers every kind. A new widget goes below the others, a third of the page wide, where there is the most room; links, tools, searches, feeds, the weather, a folder and media open their settings right away. A new note gets its file at once.'
 			},
 			select: {
 				title: 'Selecting',
@@ -66,7 +66,7 @@ const help = {
 		items: {
 			views: {
 				title: 'How a widget shows its content',
-				text: '“View” (tab “Widget”, the menu, or the settings) offers what fits the widget: links as rows, in columns or as tiles; tools as tiles or rows; feeds with text, as titles only (each with its time today, else its day), with pictures or as tiles; recently opened documents and a folder as a list or tiles; the state of the suite and the weather detailed or compact; a search with one field, one field per search, or the fields side by side. Every widget keeps its own view, on all your devices.'
+				text: '“View” (tab “Widget”, the menu, or the settings) offers what fits the widget: links as rows, in columns or as tiles; tools as tiles or rows; feeds with text, as titles only (each with its time today, else its day), with pictures or as tiles; recently opened documents and a folder as a list or tiles; the state of the suite and the weather detailed or compact; a search with one field, one field per search, or the fields side by side; media with the picture or compact (only the name and the controls, for music). Every widget keeps its own view, on all your devices.'
 			},
 			density: {
 				title: 'Density',
@@ -108,6 +108,11 @@ const help = {
 			folder: {
 				title: 'Folder',
 				text: 'Shows a folder of your files – folders first, then files. A document opens in its tool, a folder or a file no tool opens in Files. “Show in Files” at the end opens the whole folder. Choose the folder with “Choose …” in the settings.'
+			},
+			media: {
+				title: 'Media',
+				text: 'Plays the pictures, videos and music of a folder, a playlist or a single file – “Choose folder …” or “Choose file …” in the settings, with the “Picture duration” (5 seconds by default). Pictures alone run as a slideshow by themselves, without sound; videos and music start when you click play. The list starts again at its end (“Repeat”), a single file over and over; “Shuffle” mixes it. The button at the right of the controls shows it on the whole screen. Its menu has “Open in Media Player” and “Show in Files”. Playing ends when you leave the start page.',
+				link: { href: '/help/media-player', label: 'The Media Player' }
 			},
 			note: {
 				title: 'Note',
