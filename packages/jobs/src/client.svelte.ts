@@ -3,7 +3,7 @@ import { FilesError, list, readText, remove, watch, write } from '@in-browser/fi
 import { askDevice } from '@in-browser/files/p2p/p2p.svelte.js';
 import type { Json } from '@in-browser/files/p2p/rpc.js';
 import { DEVICES, JOB_FORMAT, JOBS_ROOT, jobPath, parseExecutor, parseJob, type Executor, type Job, type JobError } from './job.js';
-import { careOf, clampEvery, keyOf, wantsRefresh, type Care } from './frame.js';
+import { careOf, clampEvery, keyOf, wantedAt, wantsRefresh, type Care } from './frame.js';
 import { kindOf } from './kinds/index.js';
 import { JobFailure, type Kind, type Net } from './kinds/kind.js';
 import { JobRunner, type JobStore, type Outcome } from './runner.js';
@@ -160,7 +160,8 @@ class Jobs {
 
 	/**
 	 * The page needs this job, done every `every` ms (the user's choice): its file is made, or its interval and
-	 * `wanted` brought up to date. Returns its key, `null` for a request the kind refuses.
+	 * `wanted` brought up to date – with the day as `wanted` (`wantedAt`), so devices doing the same write the same
+	 * file. Returns its key, `null` for a request the kind refuses.
 	 */
 	async want(kindName: string, raw: unknown, every?: number): Promise<string | null> {
 		const kind = kindOf(kindName);
@@ -174,7 +175,8 @@ class Jobs {
 		const job = this.files.get(path);
 		const now = Date.now();
 		if (job && job.every === interval && !wantsRefresh(job, kind, now)) return key;
-		const next: Job = job ? { ...job, every: interval, wanted: now } : { format: JOB_FORMAT, kind: kind.kind, request, every: interval, wanted: now };
+		const wanted = wantedAt(now);
+		const next: Job = job ? { ...job, every: interval, wanted } : { format: JOB_FORMAT, kind: kind.kind, request, every: interval, wanted };
 		this.files.set(path, next);
 		await store.write(path, JSON.stringify(next));
 		if (!job) setTimeout(() => this.work(), 100);

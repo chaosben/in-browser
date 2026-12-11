@@ -5,7 +5,8 @@
 	import { untrack } from 'svelte';
 	import { jobs } from '@in-browser/jobs/client.svelte.js';
 	import type { Weather } from '@in-browser/jobs/kinds/weather.js';
-	import { placeOf, weatherEveryOf, weatherRequest } from '#lib/model/weather.js';
+	import { board } from '#lib/model/board.svelte.js';
+	import { placeOf, weatherEveryFor, weatherRequest } from '#lib/model/weather.js';
 	import { intlLocale, m } from '#lib/i18n/index.js';
 	import { viewOf, type WidgetProps } from './index.js';
 
@@ -15,12 +16,13 @@
 	const request = $derived(place ? weatherRequest(place) : null);
 	const compact = $derived(viewOf(widget) === 'compact');
 
-	// The page keeps the job of the place it shows
+	// The page keeps the job of the place it shows; of all widgets showing the place the shortest interval counts
+	const every = $derived(request ? weatherEveryFor(request, [...board.files.keys()].map((id) => board.widget(id))) * 60_000 : 0);
 	$effect(() => {
 		const asked = request;
-		const every = weatherEveryOf(widget) * 60_000;
+		const interval = every;
 		if (!asked) return;
-		untrack(() => void jobs.want('weather', asked, every).catch((e: unknown) => console.warn('[start] weather', e)));
+		untrack(() => void jobs.want('weather', asked, interval).catch((e: unknown) => console.warn('[start] weather', e)));
 		return () => jobs.release('weather', asked);
 	});
 

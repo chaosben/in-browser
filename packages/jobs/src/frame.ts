@@ -5,6 +5,7 @@ import type { Kind } from './kinds/kind.js';
 // kind): every deadline comes from the job's `every` or its kind.
 
 const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
 
 /** The key of a request: equal requests share one job file */
 export const keyOf = (request: unknown) => shortHash(canonical(request));
@@ -32,6 +33,12 @@ export function isDue(job: Job, every: number, checked: number | undefined, now:
 
 /** Nobody said they need it for the kind's `keep` (a time in the future counts as now) */
 export const isExpired = (job: Job, kind: Kind, now: number) => now - pastOr(job.wanted, now, now) > kind.keep;
+
+/**
+ * The time a tool writes as `wanted`: the start of its day (UTC). Every device that makes or refreshes the job on
+ * that day writes the same file, so nothing differs between them for the sync.
+ */
+export const wantedAt = (now: number) => now - (now % DAY);
 
 /** A tool says again that it needs the job after a quarter of `keep` */
 export const wantsRefresh = (job: Job, kind: Kind, now: number) => now - pastOr(job.wanted, now, 0) > kind.keep / 4;

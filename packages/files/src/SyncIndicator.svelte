@@ -77,7 +77,8 @@
 	const liveAction = (s: Pick<LiveView, 'kind'>) => (s.kind === 'present' || s.kind === 'play' ? t.live.control : t.live.join);
 
 	type Tone = 'ok' | 'busy' | 'warn' | 'idle';
-	const status = $derived.by((): { label: string; tone: Tone } => {
+	/** `quiet`: only the symbol shows it (the label is the tooltip; the menu names the device) */
+	const status = $derived.by((): { label: string; tone: Tone; quiet?: true } => {
 		const p = t.p2p;
 		if (view.state === 'removed') return { label: p.removed, tone: 'warn' };
 		if (syncing?.syncing) return { label: p.syncingWith(syncing.name, syncing.syncing.done, syncing.syncing.total), tone: 'busy' };
@@ -95,7 +96,7 @@
 			return { label, tone: 'warn' };
 		}
 		if (selfBehind) return { label: p.selfBehind, tone: 'warn' };
-		if (behind) return { label: p.probablyBehind(behind.name), tone: 'warn' };
+		if (behind) return { label: p.probablyBehind(behind.name), tone: 'warn', quiet: true };
 		if (devices && !online.length) return allUpToDate ? { label: p.allUpToDate, tone: 'ok' } : { label: p.waiting, tone: 'idle' };
 		if (devices) return { label: p.connected(online.length, others.length), tone: 'ok' };
 		return { label: t.indicator.synced, tone: 'ok' };
@@ -162,7 +163,7 @@ if (syncStatus.folder) {
 	<button
 		class={['btn btn-ghost btn-xs max-w-80 min-w-0 font-normal', status.tone === 'warn' && 'text-warning']}
 		onclick={menu}
-		title={t.indicator.label}
+		title={status.quiet ? status.label : t.indicator.label}
 		aria-label="{t.indicator.label}: {status.label}"
 		data-live={view.live.length}
 	>
@@ -177,6 +178,8 @@ if (syncStatus.folder) {
 {:else}
 			<span class="icon-[material-symbols-light--cloud-done-outline] text-success size-4 shrink-0" aria-hidden="true"></span>
 		{/if}
-		<span class="hidden truncate sm:inline">{status.label}</span>
+		{#if !status.quiet}
+			<span class="hidden truncate sm:inline">{status.label}</span>
+		{/if}
 	</button>
 {/if}

@@ -6,6 +6,7 @@ import type { LogFn } from './log.js';
 import { stateOf } from './scan.js';
 import { unchanged, type Tree } from './tree.js';
 import { versioned, type VersionReason } from './versions.js';
+import type { Stamp } from '../p2p/ledger.js';
 
 // The single steps of a sync on a tree, with the rules that keep the user's data (see `apply.ts`): writing a file via a
 // hidden temporary file, deleting and renaming only what is still as planned, conflict copies, content hashes – and
@@ -16,10 +17,13 @@ export interface Other {
 	hash(paths: string[]): Promise<Record<string, string | null>>;
 	/** Writes the file into `target`; returns its state */
 	get(path: string, target: WritableStream<Uint8Array>): Promise<FileState>;
-	/** `expect`: the state the plan saw there (`null`: none); `keep`: label for a conflict copy of the version there */
-	put(path: string, upload: ReadableStream<Uint8Array>, options: { keep?: string; expect: FileState | null }): Promise<PutResult>;
-	mkdir(path: string): Promise<void>;
-	remove(path: string, kind: FileState['kind'], expect: FileState | null): Promise<Outcome>;
+	/**
+	 * `expect`: the state the plan saw there (`null`: none); `keep`: label for a conflict copy of the version there;
+	 * `stamp`: the version the path has after the step, for a side that keeps a ledger (`p2p/ledger.ts`)
+	 */
+	put(path: string, upload: ReadableStream<Uint8Array>, options: { keep?: string; expect: FileState | null; stamp?: Stamp }): Promise<PutResult>;
+	mkdir(path: string, stamp?: Stamp): Promise<void>;
+	remove(path: string, kind: FileState['kind'], expect: FileState | null, stamp?: Stamp): Promise<Outcome>;
 	rename(from: string, to: string, expect: FileState | null): Promise<Outcome>;
 }
 

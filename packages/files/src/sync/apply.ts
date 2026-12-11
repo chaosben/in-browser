@@ -5,6 +5,8 @@ import { DIR, stateOf } from './scan.js';
 import { packageOf } from '../formats.js';
 import { capped, discard, hashFile, hasGrown, isGone, receive, renameIn, validName, type Other, type PackageCopies, type PutResult } from './tree-ops.js';
 import type { Tree } from './tree.js';
+import { hiddenData } from './versions.js';
+import type { Stamp } from '../p2p/ledger.js';
 
 // Carrying out a plan (`plan.ts`) between this side's tree and the other side – shared by the folder sync (the other
 // side is a folder on disk) and the P2P sync (another device, over RPC). Rules that keep the user's data:
@@ -27,6 +29,14 @@ export interface SyncOptions {
 	allowDeletes?: boolean;
 	/** New folders that are large or don't fit wait for confirmation (`holdLarge`) */
 	holdLarge?: HoldLimits;
+	/** Paths whose losing version is not kept as a conflict copy (default: hidden tool data, `hiddenData`) */
+	copyless?: (path: string) => boolean;
+	/** Of a file changed on both sides: whose version holds (`null`: the newer file, as planned) */
+	prefer?: (path: string) => 'mine' | 'theirs' | null;
+	/** The version a path has after a step, handed to the other side with it (devices, `p2p/ledger.ts`) */
+	stamp?: (op: Op) => Stamp | undefined;
+	/** A step is done: the path as it is on both sides now (`null`: not there) */
+	onApplied?: (op: Op, local: FileState | null, remote: FileState | null) => void;
 	onWrite?: (path: string) => void;
 	onProgress?: (done: number, total: number) => void;
 	log?: LogFn;
@@ -85,6 +95,21 @@ export async function runSync(mine: Tree, other: Other, local: Snapshot, remote:
 	const base = renamed.base;
 
 	let ops = plan(local, remote, base);
+	// What a rename left as it was is the same on both sides: said once more, for a side that notes versions
+	for (const rename of renamed.renames) {
+		for (const [path, b] of base) {
+			if (path !== rename.path && !path.startsWith(rename.path + '/')) continue;
+			const l = local.get(path);
+			const d = remote.get(path);
+			if (l && d && unchangedSince(l, b.local) && unchangedSince(d, b.disk)) ops.push({ type: 'remember', path });
+		}
+	}
+	if (options.prefer) {
+		ops = ops.map((op) => {
+			const holds = (op.type === 'toLocal' || op.type === 'toDisk') && op.both ? options.prefer!(op.path) : null;
+			return holds ? { type: holds === 'mine' ? 'toDisk' : 'toLocal', path: op.path, both: true } : op;
+		});
+	}
 	ops = await sameContent(mine, other, ops, local, remote, log);
 	if (log) {
 		// Every step with what it is based on: this side, the other side and the state after the last sync
@@ -160,6 +185,8 @@ export async function runSync(mine: Tree, other: Other, local: Snapshot, remote:
 	return result;
 }
 
+const unchangedSince = (now: FileState, then: FileState) => now.kind === then.kind && now.size === then.size && now.modified === then.modified;
+
 /** Copies between files of equal size changed on both sides become `remember` when the content is the same */
 async function sameContent(mine: Tree, other: Other, ops: Op[], local: Snapshot, remote: Snapshot, log?: LogFn): Promise<Op[]> {
 	const candidates = ops.filter(
@@ -189,6 +216,9 @@ async function apply(
 	copies: PackageCopies
 ): Promise<'applied' | 'skipped' | 'none'> {
 	const { path } = op;
+	const done = options.onApplied;
+	/** The label of the losing version's copy, where one is kept */
+	const keep = (side: 'mine' | 'theirs') => ('both' in op && op.both && !(options.copyless ?? hiddenData)(path) ? options.conflictLabel(side) : undefined);
 	/** A package is one document: a conflict inside it is the package's */
 	const conflict = (copy: string, kept: 'here' | 'there') => {
 		const document = packageOf(path) ?? path;
@@ -201,7 +231,7 @@ async function apply(
 			let received: Awaited<ReturnType<typeof receive<FileState>>>;
 			try {
 				received = await receive(mine, path, (target) => other.get(path, capped(target, remote.get(path)?.size ?? Infinity)), {
-					keep: op.both ? options.conflictLabel('mine') : undefined,
+					keep: keep('mine'),
 					expect: local.get(path) ?? null,
 					onWrite: write,
 					packages: copies,
@@ -214,7 +244,9 @@ async function apply(
 			}
 			if ('stale' in received) return 'skipped';
 			if (received.copy) conflict(received.copy, 'here');
-			base.set(path, { local: (await mine.stat(path))!, disk: received.result });
+			const now = (await mine.stat(path))!;
+			base.set(path, { local: now, disk: received.result });
+			done?.(op, now, received.result);
 			return 'applied';
 		}
 		case 'toDisk': {
@@ -222,7 +254,7 @@ async function apply(
 			let reply: PutResult;
 			try {
 				file = await mine.read(path);
-				reply = await other.put(path, file.stream(), { keep: op.both ? options.conflictLabel('theirs') : undefined, expect: remote.get(path) ?? null });
+				reply = await other.put(path, file.stream(), { keep: keep('theirs'), expect: remote.get(path) ?? null, stamp: options.stamp?.(op) });
 			} catch (e) {
 				// Gone here since the plan (e.g. the trash was emptied while a large entry was on its way)
 				if ((await mine.stat(path).catch(() => undefined)) === null) return 'skipped';
@@ -231,6 +263,7 @@ async function apply(
 			if ('stale' in reply) return 'skipped';
 			if (reply.copy) conflict(reply.copy, 'there');
 			base.set(path, { local: stateOf(file), disk: reply.state });
+			done?.(op, stateOf(file), reply.state);
 			return 'applied';
 		}
 		case 'mkdirLocal':
@@ -238,24 +271,28 @@ async function apply(
 			write(path);
 			await mine.mkdir(path);
 			base.set(path, { local: DIR, disk: DIR });
+			done?.(op, DIR, DIR);
 			return 'applied';
 		case 'mkdirDisk':
-			await other.mkdir(path);
+			await other.mkdir(path, options.stamp?.(op));
 			base.set(path, { local: DIR, disk: DIR });
+			done?.(op, DIR, DIR);
 			return 'applied';
 		case 'deleteLocal':
 		case 'deleteDisk': {
 			const outcome =
 				op.type === 'deleteLocal'
 					? await discard(mine, path, op.kind, local.get(path) ?? null, write)
-					: await other.remove(path, op.kind, remote.get(path) ?? null);
+					: await other.remove(path, op.kind, remote.get(path) ?? null, options.stamp?.(op));
 			if (outcome === 'stale') return 'skipped';
 			// A folder that isn't empty stays: what is new inside gets synced back as new
 			base.delete(path);
+			if (outcome === 'done') done?.(op, null, null);
 			return 'applied';
 		}
 		case 'remember':
 			base.set(path, { local: local.get(path)!, disk: remote.get(path)! });
+			done?.(op, local.get(path)!, remote.get(path)!);
 			return 'none';
 		case 'forget':
 			base.delete(path);

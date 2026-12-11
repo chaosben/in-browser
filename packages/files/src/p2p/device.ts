@@ -37,7 +37,8 @@ import { rpcLiveCall } from './live-client.js';
 import { serveLive } from './live-server.js';
 import { RemoteError, Rpc, type Handler, type Json } from './rpc.js';
 import { exclude as excludeFolder, include as includeFolder, inScope } from './scope.js';
-import { drive, Gate, serve, type DriveResult, type Tree } from './session.js';
+import { reconcile, seed, type Ledger } from './ledger.js';
+import { drive, Gate, serve, type DriveResult, type Keeper, type Tree } from './session.js';
 import { staleness } from './staleness.js';
 import { OFF_VIEW, type DeviceView, type P2pView, type ShareView } from './view.js';
 import type { P2pState, Store } from './store.js';
@@ -188,6 +189,34 @@ export class Device {
 	private reannounce: ReturnType<typeof setTimeout>[] = [];
 	private gate = new Gate();
 	private ownWrites = new Map<string, number>();
+	/** The ledger as last read or saved (one session at a time works on it, `Gate`) */
+	private ledger: Ledger | null = null;
+	/**
+	 * This device's ledger for its sessions: brought up to the tree before each one, limited to its folders (a folder
+	 * left out loses its entries without a deletion). A device from before the ledger makes its first one from the
+	 * bases of its last syncs.
+	 */
+	private readonly keeper: Keeper = {
+		device: '',
+		now: () => this.now(),
+		open: async (scan) => {
+			const { store } = this.options;
+			const keep = (path: string) => inScope(path, this.state.scope);
+			const known = this.ledger ?? (await store.loadLedger());
+			const now = this.now();
+			const ledger = known
+				? reconcile(known, scan, this.identity.id, now, keep)
+				: seed(scan, await Promise.all(Object.keys(this.state.devices).map((peer) => store.loadBase(peer))), this.identity.id, now, keep);
+			if (!known) this.log('ledger.seeded', { entries: ledger.size });
+			this.ledger = ledger;
+			await store.saveLedger(ledger);
+			return ledger;
+		},
+		save: async (ledger) => {
+			this.ledger = ledger;
+			await this.options.store.saveLedger(ledger);
+		}
+	};
 	/** Until when held deletions may go through (the user confirmed them) */
 	private allowDeletesUntil = 0;
 	/** Deletions held for confirmation, per device (from the last session with it, whoever drove) */
@@ -242,6 +271,7 @@ export class Device {
 
 	async start() {
 		this.identity = await this.options.store.identity();
+		this.keeper.device = this.identity.id;
 		this.canPass = !!this.options.meeting || (!!this.options.direct && (await passSupported()));
 		this.state = await this.options.store.load();
 		this.state.invites = this.state.invites.filter((invite) => invite.expires > this.now());
@@ -586,6 +616,7 @@ export class Device {
 		if (this.group) throw new Error('Already in a group');
 		if (this.state.removed) {
 			this.identity = await this.options.store.resetIdentity();
+			this.keeper.device = this.identity.id;
 			this.state = { ...this.state, removed: undefined, ops: [], rooms: undefined, devices: {}, log: [], vector: {}, hub: undefined };
 		}
 		const room = this.enter(await roomId('pair', code), code);
@@ -654,7 +685,9 @@ export class Device {
 		const peers = Object.keys(this.state.devices);
 		this.leaveDevices();
 		await this.options.store.clearBases(peers);
+		this.ledger = null;
 		this.identity = await this.options.store.resetIdentity();
+		this.keeper.device = this.identity.id;
 		this.state = { ...this.state, ops: [], rooms: undefined, devices: {}, log: [], vector: {}, invites: [], removed: undefined, hub: undefined };
 		this.group = null;
 		await this.save();
@@ -667,7 +700,8 @@ export class Device {
 		this.log('scope.set', { scope: next, newlyExcluded: dropped });
 		this.state.scope = next;
 		// Forget the base below newly excluded folders: deleting the local copy must not count as a deletion later,
-		// and including them again starts like a first sync (nothing gets deleted)
+		// and including them again starts like a first sync (nothing gets deleted). The ledger drops what lies
+		// outside the folders by itself (`keeper`)
 		if (dropped.length) {
 			for (const peer of Object.keys(this.state.devices)) {
 				const base = await this.options.store.loadBase(peer);
@@ -900,6 +934,7 @@ export class Device {
 				free: () => this.free(),
 				limit: () => this.limit(),
 				room: async () => (await this.options.roomLeft?.().catch(() => null)) ?? null,
+				ledger: this.keeper,
 				onEnd: (summary) => {
 					if (!peerId) return;
 					this.setPending(peerId, summary.pendingDeletes);
@@ -1413,6 +1448,7 @@ export class Device {
 				scope: { mine: this.state.scope, theirs: info?.scope ?? [] },
 				base,
 				saveBase: (b) => this.options.store.saveBase(peer.id, b),
+				ledger: this.keeper,
 				conflictLabel: (side) => this.options.conflictLabel(names(side === 'mine' ? this.identity.id : peer.id)),
 				onTheirScope: (scope) => {
 					const known = this.state.devices[peer.id];

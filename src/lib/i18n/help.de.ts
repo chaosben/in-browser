@@ -110,7 +110,7 @@ const help: typeof enHelp = {
 						},
 						when: {
 							title: 'Wann sich Geräte synchronisieren',
-							text: 'Zwei Geräte synchronisieren sich, solange auf beiden in-browser offen ist – ein Tab reicht, die Seite mit allen Tools oder irgendein Tool, auch im Hintergrund. Auf dem Telefon muss die Seite im Vordergrund sein. Wechselst du von einem Tool in ein anderes, zur Übersicht oder zu einem anderen Dokument, bleiben die Verbindungen dieses Tabs bestehen; nur wenn die Seite neu geladen (oder der Tab geschlossen) wird, sucht er deine Geräte neu – das dauert ein paar Sekunden. Was ein Gerät verpasst hat, holt es nach, sobald es wieder auf eines der anderen trifft – auch über ein drittes: Was dein Laptop vom Hub bekommen hat, bekommt dein Telefon vom Laptop. Jedes Gerät weiß, was die anderen haben, auch wenn es das über ein anderes Gerät erfahren hat: Ein Gerät, das nicht offen ist, zeigt „aktuell“ mit wann und von wem es zuletzt gesehen wurde („zuletzt vor 2 Stunden von Laptop gesehen“), und die Fußzeile sagt „Alle Geräte aktuell“. Der Hinweis „Wahrscheinlich nicht aktuell“ zeigt, welchem Gerät noch Änderungen fehlen könnten; „Dieses Gerät ist nicht aktuell“, dass ein anderes Änderungen hat, die diesem noch fehlen.',
+							text: 'Zwei Geräte synchronisieren sich, solange auf beiden in-browser offen ist – ein Tab reicht, die Seite mit allen Tools oder irgendein Tool, auch im Hintergrund. Auf dem Telefon muss die Seite im Vordergrund sein. Wechselst du von einem Tool in ein anderes, zur Übersicht oder zu einem anderen Dokument, bleiben die Verbindungen dieses Tabs bestehen; nur wenn die Seite neu geladen (oder der Tab geschlossen) wird, sucht er deine Geräte neu – das dauert ein paar Sekunden. Was ein Gerät verpasst hat, holt es nach, sobald es wieder auf eines der anderen trifft – auch über ein drittes: Was dein Laptop vom Hub bekommen hat, bekommt dein Telefon vom Laptop. Jedes Gerät weiß, was die anderen haben, auch wenn es das über ein anderes Gerät erfahren hat: Ein Gerät, das nicht offen ist, zeigt „aktuell“ mit wann und von wem es zuletzt gesehen wurde („zuletzt vor 2 Stunden von Laptop gesehen“), und die Fußzeile sagt „Alle Geräte aktuell“. Ein Gerät, dem noch Änderungen fehlen könnten, zeigt die Fußzeile nur als Warnsymbol – sein Tooltip und sein Menü nennen das Gerät („Laptop wahrscheinlich nicht aktuell“); „Dieses Gerät ist nicht aktuell“ sagt, dass ein anderes Änderungen hat, die diesem noch fehlen.',
 							tip: 'Sind deine Geräte selten gleichzeitig offen, richte einen Hub auf einem Rechner oder Heimserver ein, der immer läuft: Er synchronisiert sich mit jedem Gerät, sobald es offen ist.'
 						},
 						hub: {
@@ -162,8 +162,8 @@ const help: typeof enHelp = {
 					title: 'Änderungen, Konflikte und Löschen',
 					items: {
 						newer: {
-							title: 'Die neuere Version gewinnt',
-							text: 'Hat sich eine Datei seit dem letzten Sync auf zwei Geräten geändert, behält die neuere Version den Namen, die andere bleibt als Konfliktkopie daneben erhalten. Ein Projekt der Bildschirmaufnahme ist ein Dokument: Dort bleibt das ganze Dokument, wie es auf diesem Gerät war, als Kopie erhalten, z. B. „Reise (Konflikt Laptop)“ neben „Reise“. Nichts geht verloren; sieh dir beide an und lösche die, die du nicht brauchst.',
+							title: 'Auf zwei Geräten geändert',
+							text: 'Jedes Gerät weiß, welche Änderungen in seiner Fassung einer Datei stecken. Ein Gerät, das nur noch eine ältere Fassung hat, übernimmt die neuere, von welchem deiner Geräte es sie auch zuerst bekommt – ohne Kopie, und egal, welche Uhr was sagt. Nur wenn eine Datei auf zwei Geräten geändert wurde, bevor eines die Änderung des anderen hatte, bleiben beide Fassungen: Die später geänderte behält den Namen, die andere bleibt als Konfliktkopie daneben erhalten. Ein Projekt der Bildschirmaufnahme ist ein Dokument: Dort bleibt das ganze Dokument, wie es auf diesem Gerät war, als Kopie erhalten, z. B. „Reise (Konflikt Laptop)“ neben „Reise“. Nichts geht verloren; sieh dir beide an und lösche die, die du nicht brauchst. Versteckte Daten der Tools (etwa die Widgets der Startseite oder die Einstellungen) behalten keine Kopie – dort gilt die spätere Änderung. Dafür brauchen alle deine Geräte dieselbe Version von in-browser; ein älteres sagt das und wartet auf sein Update.',
 							tip: 'Bevor du auf einem Gerät weitermachst, das länger nicht offen war, öffne zuerst in-browser auf einem deiner anderen Geräte und lass es synchronisieren. Dateien warnt dich, wenn dieses Gerät wahrscheinlich hinterher ist.'
 						},
 						open: {
@@ -182,7 +182,7 @@ const help: typeof enHelp = {
 						},
 						deletions: {
 							title: 'Löschen',
-							text: 'Was du auf einem Gerät löschst, wird auch auf den anderen gelöscht und landet im Papierkorb. Wurden auf einem anderen Gerät viele Dateien auf einmal gelöscht, fragt Dateien vorher: „Hier auch löschen“.'
+							text: 'Was du auf einem Gerät löschst, wird auch auf den anderen gelöscht und landet im Papierkorb – auch auf einem Gerät, das inzwischen aus war, egal welches der anderen es zuerst trifft. Eine Datei, die auf einem anderen Gerät geändert wurde, bevor es von der Löschung wusste, bleibt. Eine Löschung wird 180 Tage gemerkt; ein Gerät, das länger weg war, bringt die Datei zurück. Wurden auf einem anderen Gerät viele Dateien auf einmal gelöscht, fragt Dateien vorher: „Hier auch löschen“.'
 						},
 						large: {
 							title: 'Große neue Ordner warten',

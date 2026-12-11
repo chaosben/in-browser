@@ -30,6 +30,20 @@ export const weatherRequest = (place: Place): WeatherRequest | null => weatherKi
 export const weatherEveryOf = (widget: Widget): number =>
 	WEATHER_EVERY_CHOICES.find((n) => n === widget.config.every) ?? DEFAULT_WEATHER_EVERY;
 
+/**
+ * Minutes between fetches of a place's forecast: of every widget showing it (one job for all of them), the shortest
+ * time counts – the same on every device, so none writes another interval into the job
+ */
+export function weatherEveryFor(request: WeatherRequest, widgets: readonly (Widget | null)[]): number {
+	const key = keyOf(request);
+	const times = widgets.flatMap((w) => {
+		const place = placeOf(w);
+		const asked = place && weatherRequest(place);
+		return w && asked && keyOf(asked) === key ? [weatherEveryOf(w)] : [];
+	});
+	return times.length ? Math.min(...times) : DEFAULT_WEATHER_EVERY;
+}
+
 /** Places named like `query`, in the browser's language */
 export async function findPlaces(query: string, lang: string): Promise<Place[]> {
 	const params = new URLSearchParams({ name: query.trim(), count: '8', language: lang, format: 'json' });

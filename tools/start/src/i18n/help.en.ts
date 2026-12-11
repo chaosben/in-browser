@@ -98,7 +98,7 @@ const help = {
 			},
 			weather: {
 				title: 'Weather',
-				text: 'The weather of a place: now, today’s highest and lowest temperature, the next 24 hours and seven days. In the settings, type a town or postcode, choose “Search” and pick the place; “Refresh” sets how often the forecast is fetched (every 30 minutes, every hour – the default –, every 3 or 6 hours). “Refresh” in the tab “Start” fetches it now. Temperatures in °C, wind in km/h.',
+				text: 'The weather of a place: now, today’s highest and lowest temperature, the next 24 hours and seven days. In the settings, type a town or postcode, choose “Search” and pick the place; “Refresh” sets how often the forecast is fetched (every 30 minutes, every hour – the default –, every 3 or 6 hours); it applies on all your devices, and if two widgets show the same place, the shorter time counts. “Refresh” in the tab “Start” fetches it now. Temperatures in °C, wind in km/h.',
 				link: { href: '/help/hub#jobs', label: 'Who fetches it' }
 			},
 			recent: {

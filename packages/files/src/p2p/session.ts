@@ -1,13 +1,15 @@
 import { runSync, type SyncOptions, type SyncResult } from '../sync/apply.js';
 import { GONE, treeSide, type Other, type Outcome, type PackageCopies } from '../sync/tree-ops.js';
 import type { LogFn } from '../sync/log.js';
-import type { Base, FileState, HeldFolder, Snapshot } from '../sync/plan.js';
-import { stateOf } from '../sync/scan.js';
+import type { Base, FileState, HeldFolder, Op, Snapshot } from '../sync/plan.js';
+import { DIR, stateOf } from '../sync/scan.js';
+import { hiddenData } from '../sync/versions.js';
 import type { Tree } from '../sync/tree.js';
 import { FilesError } from '../entry.js';
 import { normalize } from '../path.js';
 import type { Json, Rpc } from './rpc.js';
-import { intersect } from './scope.js';
+import { inScope, intersect } from './scope.js';
+import { baseOf, bump, compare, fromWire as ledgerFromWire, goneApart, isPlain, joined, later, snapshotOf, stampOf, toWire as ledgerToWire, type Entry, type Ledger, type Stamp } from './ledger.js';
 
 export type { Tree } from '../sync/tree.js';
 export { conflictPath, hashFile } from '../sync/tree-ops.js';
@@ -16,6 +18,33 @@ export { conflictPath, hashFile } from '../sync/tree-ops.js';
 // answers requests (`serve`) – in the role of the “disk” side of the plan. Only paths both devices take part in are
 // synced (their folder choices). Deletions held for confirmation can be confirmed on either device: the answering
 // one passes its permission on in `begin`, the driver reports what it held back in `end`.
+//
+// Devices of a group compare their ledgers (`ledger.ts`, `Keeper`): what changed is told by the versions, not by
+// what the two last saw of each other. Each side notes the version of what a step left there – the driver its own,
+// the answering side from the stamp that came with the step or from a `note`. A guest share has no ledger: it is a
+// sync of two against the state of their last run (`base`).
+
+/** A device's ledger, as its sessions use it */
+export interface Keeper {
+	/** This device (changes made here count under its name) */
+	device: string;
+	/** The ledger brought up to the tree as it is now (`reconcile`) */
+	open(scan: Snapshot): Promise<Ledger>;
+	save(ledger: Ledger): Promise<void>;
+	now(): number;
+}
+
+/** A version for the answering side to take over where its path is still as `expect` (`null`: not there) */
+interface Note {
+	path: string;
+	expect: FileState | null;
+	/** A deleted path as it last was */
+	was?: FileState;
+	stamp: Stamp;
+}
+
+const stamped = (entry: Entry): Stamp => ({ version: entry.version, changed: entry.changed });
+const sameState = (a: FileState | null, b: FileState | null) => (!a || !b ? a === b : a.kind === b.kind && a.size === b.size && a.modified === b.modified);
 
 /** Only one session at a time per device (it may drive one or answer one) */
 export class Gate {
@@ -60,6 +89,8 @@ export interface ServeOptions {
 	keep?: (path: string) => boolean;
 	/** Files the driver deletes go here instead of being removed (a guest's deletions: this device's trash) */
 	trash?: (path: string) => Promise<void>;
+	/** This device's ledger (sessions with the devices of its group) */
+	ledger?: Keeper;
 	log?: LogFn;
 }
 
@@ -85,7 +116,7 @@ const stateToJson = (s: FileState | null): Json => (s ? { kind: s.kind, size: s.
  * Answers the requests of the driving device. Returns a function to call when the connection ends: it frees this
  * device for other sessions if the driver vanished in the middle of one.
  */
-export function serve(rpc: Pick<Rpc, 'handle'>, { tree, gate, onWrite, scope, allowDeletes, onEnd, setup, allowFolders, free, limit, room, reach, keep, trash, log }: ServeOptions): () => void {
+export function serve(rpc: Pick<Rpc, 'handle'>, { tree, gate, onWrite, scope, allowDeletes, onEnd, setup, allowFolders, free, limit, room, reach, keep, trash, ledger: keeper, log }: ServeOptions): () => void {
 	const reachable = (path: unknown) => typeof path === 'string' && (!reach || reach(normalize(path)));
 	const within = (path: unknown): string => {
 		if (!reachable(path)) throw new Error(`Not here: ${String(path)}`);
@@ -98,7 +129,22 @@ export function serve(rpc: Pick<Rpc, 'handle'>, { tree, gate, onWrite, scope, al
 	// A guest's deletions go into the trash, not into the earlier versions
 	const trashing = trash ? treeSide({ ...tree, remove: trash, keep: undefined }, { onWrite, log }) : side;
 	let holding = false;
+	// The ledger of the running session: what its steps leave here is noted with the version that came along
+	let ledger: Ledger | null = null;
+	let unsaved = 0;
+	const keepLedger = async (force = false) => {
+		if (!keeper || !ledger || !unsaved || (!force && unsaved < 50)) return;
+		unsaved = 0;
+		await keeper.save(ledger);
+	};
+	const noted = (path: string, entry: Entry) => {
+		if (!ledger) return;
+		ledger.set(path, entry);
+		unsaved++;
+	};
 	const release = () => {
+		void keepLedger(true).catch((e: unknown) => log?.('serve.ledgerFailed', { error: e instanceof Error ? e.message : String(e) }));
+		ledger = null;
 		if (holding) gate.leave();
 		holding = false;
 	};
@@ -112,12 +158,33 @@ export function serve(rpc: Pick<Rpc, 'handle'>, { tree, gate, onWrite, scope, al
 		return { value };
 	});
 	rpc.handle('end', async (params) => {
+		await keepLedger(true);
 		release();
 		if (params) onEnd?.(params as unknown as SessionSummary);
 	});
 	rpc.handle('snapshot', async () => {
 		const entries = toWire(await tree.scan()).filter(([path]) => reachable(path));
 		return { value: { scope: scope?.(), entries } as unknown as Json };
+	});
+	rpc.handle('ledger', async () => {
+		if (!keeper || !holding) throw new Error('No session');
+		ledger = await keeper.open(await tree.scan());
+		return { value: { scope: scope?.(), entries: ledgerToWire(ledger, reachable) } as unknown as Json };
+	});
+	// Versions both sides agreed on without a step here (the same content, a conflict decided for this side's file,
+	// a deletion passed on): taken over only where the path is still as the driver saw it
+	rpc.handle('note', async (params) => {
+		if (!ledger || !Array.isArray(params)) return;
+		for (const { path, expect, was, stamp: raw } of params as unknown as Note[]) {
+			const stamp = stampOf(raw);
+			if (!stamp || !reachable(path)) continue;
+			const entry = ledger.get(path);
+			const here = entry ? (entry.gone ? null : entry.state) : await tree.stat(path);
+			if (!sameState(here, expect ?? null)) continue;
+			const state = here ?? entry?.state ?? was;
+			if (state) noted(path, { state, ...(here ? {} : { gone: true as const }), ...stamp });
+		}
+		await keepLedger();
 	});
 	rpc.handle('hash', async (params) => ({ value: await side.hash((params as string[]).filter(reachable)) }));
 	rpc.handle('get', async (params) => {
@@ -127,7 +194,7 @@ export function serve(rpc: Pick<Rpc, 'handle'>, { tree, gate, onWrite, scope, al
 		return { value: stateToJson(stateOf(file)), download: file.stream() };
 	});
 	rpc.handle('put', async (params, upload) => {
-		const { path, keep, expect } = params as { path: string; keep?: string; expect: FileState | null };
+		const { path, keep, expect, stamp } = params as { path: string; keep?: string; expect: FileState | null; stamp?: unknown };
 		if (!upload) throw new Error(`No content: ${path}`);
 		if (!reachable(path)) {
 			await upload.cancel().catch(() => {});
@@ -136,14 +203,26 @@ export function serve(rpc: Pick<Rpc, 'handle'>, { tree, gate, onWrite, scope, al
 		const left = (await room?.()) ?? null;
 		const reply = await side.put(path, left === null ? upload : upload.pipeThrough(atMost(left, path)), { keep, expect });
 		const value: Json = 'stale' in reply ? { stale: true } : { state: stateToJson(reply.state), copy: reply.copy };
+		const version = stampOf(stamp);
+		if (version && !('stale' in reply)) noted(path, { state: reply.state, ...version });
+		await keepLedger();
 		return { value };
 	});
-	rpc.handle('mkdir', async (params) => void (await side.mkdir(within(params))));
+	rpc.handle('mkdir', async (params) => {
+		const { path, stamp } = typeof params === 'string' ? { path: params, stamp: null } : (params as { path: string; stamp?: unknown });
+		await side.mkdir(within(path));
+		const version = stampOf(stamp);
+		if (version) noted(path, { state: DIR, ...version });
+	});
 	rpc.handle('remove', async (params) => {
-		const { path, kind, expect } = params as { path: string; kind: FileState['kind']; expect: FileState | null };
+		const { path, kind, expect, stamp } = params as { path: string; kind: FileState['kind']; expect: FileState | null; stamp?: unknown };
 		within(path);
 		if (keep?.(path)) throw new Error(`Kept: ${path}`);
-		return { value: await (kind === 'file' ? trashing : side).remove(path, kind, expect) };
+		const outcome = await (kind === 'file' ? trashing : side).remove(path, kind, expect);
+		const version = stampOf(stamp);
+		const was = ledger?.get(path)?.state ?? expect;
+		if (version && outcome === 'done' && was) noted(path, { state: was, gone: true, ...version });
+		return { value: outcome };
 	});
 	rpc.handle('rename', async (params) => {
 		const { from, to, expect } = params as { from: string; to: string; expect: FileState | null };
@@ -172,14 +251,15 @@ function rpcSide(rpc: Rpc): Other {
 	return {
 		hash: async (paths) => (await rpc.call('hash', paths)) as Record<string, string | null>,
 		get: async (path, target) => (await rpc.call('get', path, { download: target })) as unknown as FileState,
-		async put(path, upload, { keep, expect }) {
-			const reply = (await rpc.call('put', { path, ...(keep ? { keep } : {}), expect: stateToJson(expect) }, { upload })) as unknown as
+		async put(path, upload, { keep, expect, stamp }) {
+			const reply = (await rpc.call('put', { path, ...(keep ? { keep } : {}), expect: stateToJson(expect), ...(stamp ? { stamp: stamp as unknown as Json } : {}) }, { upload })) as unknown as
 				| { state: FileState; copy: string | null }
 				| { stale: true };
 			return reply;
 		},
-		mkdir: async (path) => void (await rpc.call('mkdir', path)),
-		remove: async (path, kind, expect) => (await rpc.call('remove', { path, kind, expect: stateToJson(expect) })) as Outcome,
+		mkdir: async (path, stamp) => void (await rpc.call('mkdir', stamp ? { path, stamp: stamp as unknown as Json } : path)),
+		remove: async (path, kind, expect, stamp) =>
+			(await rpc.call('remove', { path, kind, expect: stateToJson(expect), ...(stamp ? { stamp: stamp as unknown as Json } : {}) })) as Outcome,
 		rename: async (from, to, expect) => (await rpc.call('rename', { from, to, expect: stateToJson(expect) })) as Outcome
 	};
 }
@@ -191,9 +271,14 @@ export interface DriveOptions {
 	scope: { mine: string[]; theirs: string[] };
 	/** The other device's current excluded folders, from its snapshot */
 	onTheirScope?: (scope: string[]) => void;
-	/** State after the last sync with this device */
+	/**
+	 * State after the last sync with this device. With a ledger only for files from before it, which have no
+	 * version: they are compared as they always were
+	 */
 	base: Base;
 	saveBase: (base: Base) => Promise<void>;
+	/** This device's ledger: the session compares versions (devices of a group) */
+	ledger?: Keeper;
 	/** Label of a conflict copy, e.g. `conflict Laptop` (the device whose version lost) */
 	conflictLabel: (side: 'mine' | 'theirs') => string;
 	/** Deletions that would wait for confirmation go through (after the user confirmed) */
@@ -245,7 +330,7 @@ export async function drive(rpc: Rpc, options: DriveOptions): Promise<DriveResul
 			allowed: [...options.holdLarge.allowed, ...(begun.allowFolders ?? [])]
 		};
 		try {
-			const ran = await run(rpc, { ...options, allowDeletes }, hold);
+			const ran = await (options.ledger ? runLedger(rpc, { ...options, allowDeletes }, options.ledger, hold) : run(rpc, { ...options, allowDeletes }, hold));
 			if (!ran) return (result = { ...empty, waiting: true });
 			const { held: _, heldFolders, ...rest } = ran;
 			// Folders held on their way to the other device are its to confirm
@@ -304,6 +389,91 @@ async function run(rpc: Rpc, options: DriveOptions, holdLarge?: SyncOptions['hol
 		onProgress: options.onProgress,
 		log: options.log
 	});
+}
+
+/** One sync by the ledgers of both devices: the versions say what changed, `runSync` carries it out */
+async function runLedger(rpc: Rpc, options: DriveOptions, keeper: Keeper, holdLarge?: SyncOptions['holdLarge']): Promise<SyncResult> {
+	const { tree, log } = options;
+	const reply = (await rpc.call('ledger')) as unknown as { scope?: string[]; entries: unknown };
+	const scope = { mine: options.scope.mine, theirs: reply.scope ?? options.scope.theirs };
+	options.onTheirScope?.(scope.theirs);
+	const shared = (ledger: Ledger): Ledger => new Map([...ledger].filter(([path]) => inScope(path, scope.mine) && inScope(path, scope.theirs)));
+	// Everything this device knows; the session works on the paths both take part in and notes what it did
+	const all = await keeper.open(await tree.scan());
+	const mine = shared(all);
+	const theirs = shared(ledgerFromWire(reply.entries));
+	const local = snapshotOf(mine);
+	const remote = snapshotOf(theirs);
+	const now = keeper.now();
+	const unversioned = (path: string) => isPlain(mine.get(path)?.version) && isPlain(theirs.get(path)?.version);
+	const base = baseOf(mine, theirs, intersect(options.base, scope.mine, scope.theirs));
+	log?.('sync.start', { scope, local: local.size, remote: remote.size, ledger: { mine: mine.size, theirs: theirs.size } });
+
+	// The version both sides hold after agreeing on a path: one for both, whichever of them notes it
+	const agreed = new Map<string, Stamp>();
+	const agree = (path: string, holds: 'mine' | 'theirs', differs: boolean): Stamp => {
+		const known = agreed.get(path);
+		if (known) return known;
+		const stamp = joined(mine.get(path), theirs.get(path), holds, differs, keeper.device, now);
+		agreed.set(path, stamp);
+		return stamp;
+	};
+	const notes: Note[] = [];
+	const stamp = (op: Op): Stamp | undefined => {
+		const m = mine.get(op.path);
+		if (op.type === 'toDisk') return op.both ? agree(op.path, 'mine', true) : m && stamped(m);
+		if (op.type === 'mkdirDisk' || op.type === 'deleteDisk') return m && stamped(m);
+		return undefined;
+	};
+	const onApplied = (op: Op, here: FileState | null, there: FileState | null) => {
+		const { path } = op;
+		const m = mine.get(path);
+		const t = theirs.get(path);
+		if (op.type === 'toLocal' && here) {
+			all.set(path, { state: here, ...(op.both ? agree(path, 'theirs', true) : t ? stamped(t) : { version: {}, changed: now }) });
+			if (op.both) notes.push({ path, expect: there, stamp: agree(path, 'theirs', true) });
+		} else if (op.type === 'toDisk' && here && op.both) all.set(path, { state: here, ...agree(path, 'mine', true) });
+		else if (op.type === 'mkdirLocal') all.set(path, { state: DIR, ...(t ? stamped(t) : { version: {}, changed: now }) });
+		else if (op.type === 'deleteLocal' && m) all.set(path, { state: m.state, gone: true, ...(t ? stamped(t) : { version: bump(m.version, keeper.device, now), changed: now }) });
+		else if (op.type === 'remember' && here && there) {
+			const both = agree(path, later(m, t) ?? 'mine', false);
+			if (!m || compare(m.version, both.version) !== 'same') all.set(path, { state: here, ...both });
+			if (!t || compare(t.version, both.version) !== 'same') notes.push({ path, expect: there, stamp: both });
+		}
+	};
+	const tell = async () => {
+		for (let i = 0; i < notes.length; i += 500) await rpc.call('note', notes.slice(i, i + 500) as unknown as Json);
+		notes.length = 0;
+	};
+	const result = await runSync(tree, rpcSide(rpc), local, remote, {
+		base,
+		// Of the base only what stands for files without a version is kept; the rest is in the ledger
+		saveBase: async (known) => {
+			await options.saveBase(new Map([...known].filter(([path]) => unversioned(path) && isPlain(all.get(path)?.version) && all.has(path))));
+			await keeper.save(all);
+		},
+		conflictLabel: options.conflictLabel,
+		hold: ['deleteLocal', 'deleteDisk'],
+		allowDeletes: options.allowDeletes,
+		holdLarge,
+		// Of two files without a version nobody knows which one is the newer: both are kept, hidden data too
+		copyless: (path) => hiddenData(path) && !unversioned(path),
+		prefer: (path) => later(mine.get(path), theirs.get(path)),
+		stamp,
+		onApplied,
+		onWrite: options.onWrite,
+		onProgress: options.onProgress,
+		log: log && ((event, data) => log(event, event === 'sync.plan' && typeof data?.path === 'string' ? { ...data, mine: mine.get(data.path)?.version ?? null, theirs: theirs.get(data.path)?.version ?? null } : data))
+	});
+	// Deletions the other side doesn't know yet, and the other way round
+	for (const gone of goneApart(mine, theirs, now)) {
+		const state = (mine.get(gone.path) ?? theirs.get(gone.path))!.state;
+		if (gone.mine) all.set(gone.path, { state, gone: true, ...gone.stamp });
+		if (gone.theirs) notes.push({ path: gone.path, expect: null, was: state, stamp: gone.stamp });
+	}
+	await tell();
+	await keeper.save(all);
+	return result;
 }
 
 /**

@@ -3,11 +3,13 @@ import { dirname, join } from 'node:path';
 import { identityOf, type Identity } from '@in-browser/files/p2p/identity.js';
 import { migrateState, STATE_VERSION, type Store } from '@in-browser/files/p2p/store.js';
 import type { Base, BaseEntry } from '@in-browser/files/sync/plan.js';
+import type { Entry } from '@in-browser/files/p2p/ledger.js';
 import { canFlush, syncDir } from './durable.js';
 import { readJson as readStrict } from './json.js';
 
 // What the hub keeps about the sync, as JSON files in its instance folder (readable by its user only):
-// `identity.json` (key pair), `state.json`, `bases/<device>.json`. Unlike the browser, the private key must be
+// `identity.json` (key pair), `state.json`, `ledger.json` (what it knows of every path), `bases/<device>.json`
+// (files from before the ledger). Unlike the browser, the private key must be
 // stored exportable – the folder's permissions protect it.
 
 // `state.json` has the version of `P2pState` (`STATE_VERSION`): an older one is migrated on load and kept as
@@ -53,6 +55,7 @@ export async function fileStore(dir: string): Promise<Store> {
 	await mkdir(join(dir, 'bases'), { recursive: true, mode: 0o700 });
 	const identityFile = join(dir, 'identity.json');
 	const stateFile = join(dir, 'state.json');
+	const ledgerFile = join(dir, 'ledger.json');
 	const baseFile = (peer: string) => join(dir, 'bases', `${safe(peer)}.json`);
 	return {
 		async identity() {
@@ -66,10 +69,16 @@ export async function fileStore(dir: string): Promise<Store> {
 			if (old && old.v !== STATE_VERSION) await copyFile(stateFile, join(dir, `state.v${old.v}.json`));
 			await writeJson(stateFile, state);
 		},
+		async loadLedger() {
+			const stored = await readJson<[string, Entry][]>(ledgerFile);
+			return stored ? new Map(stored) : null;
+		},
+		saveLedger: (ledger) => writeJson(ledgerFile, [...ledger]),
 		loadBase: async (peer) => new Map((await readJson<[string, BaseEntry][]>(baseFile(peer))) ?? []) as Base,
 		saveBase: (peer, entries) => writeJson(baseFile(peer), [...entries]),
 		async clearBases(peers) {
 			for (const peer of peers) await rm(baseFile(peer), { force: true });
+			await rm(ledgerFile, { force: true });
 		}
 	};
 }

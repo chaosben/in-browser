@@ -4,16 +4,18 @@ import { idbDelete, idbGet, idbSet } from '../sync/idb.js';
 import type { Base, BaseEntry } from '../sync/plan.js';
 import { identityOf, createIdentity, type Identity } from './identity.js';
 import type { Change, DeviceInfo, Vector } from './knowledge.js';
+import type { Entry, Ledger } from './ledger.js';
 import type { Op } from './members.js';
 
 // What a device keeps about the P2P sync (IndexedDB in the app, memory in the specs)
 
 /**
- * Version of what a device keeps (`P2pState` and the bases). Raise it with every change older code can't read, add
- * the step to `MIGRATIONS` and a test. A newer state is never read (`StateError`): an older page or hub that
- * finds one leaves the sync to a newer one instead of writing over it.
+ * Version of what a device keeps (`P2pState`, the ledger and the bases). Raise it with every change older code
+ * can't read, add the step to `MIGRATIONS` and a test. A newer state is never read (`StateError`): an older page or
+ * hub that finds one leaves the sync to a newer one instead of writing over it.
+ * 2: the ledger (`ledger.ts`) says what changed – code from before it would sync past it.
  */
-export const STATE_VERSION = 1;
+export const STATE_VERSION = 2;
 
 /** The stored state was written by a newer version */
 export class StateError extends Error {
@@ -24,7 +26,10 @@ export class StateError extends Error {
 }
 
 /** `MIGRATIONS[n]` brings a state of version n to n + 1 */
-const MIGRATIONS: Record<number, (state: Record<string, unknown>) => Record<string, unknown>> = {};
+const MIGRATIONS: Record<number, (state: Record<string, unknown>) => Record<string, unknown>> = {
+	// The state itself stays as it is; the ledger is made from the bases at the first sync (`seed`)
+	1: (state) => state
+};
 
 /** A stored state as this version reads it (`null`: none stored) */
 export function migrateState(stored: unknown): P2pState {
@@ -67,13 +72,19 @@ export interface Store {
 	resetIdentity(): Promise<Identity>;
 	load(): Promise<P2pState>;
 	save(state: P2pState): Promise<void>;
+	/** `null`: none yet (a device from before the ledger: it is made from its bases, `seed`) */
+	loadLedger(): Promise<Ledger | null>;
+	saveLedger(ledger: Ledger): Promise<void>;
+	/** What is left of the state after the last sync with a device: files from before the ledger (`baseOf`) */
 	loadBase(peer: string): Promise<Base>;
 	saveBase(peer: string, base: Base): Promise<void>;
+	/** Forgets the ledger and the bases (the device left its group) */
 	clearBases(peers: string[]): Promise<void>;
 }
 
 const IDENTITY = 'p2p-identity';
 const STATE = 'p2p-state';
+const LEDGER = 'p2p-ledger';
 const base = (peer: string) => `p2p-base:${peer}`;
 
 export const idbStore: Store = {
@@ -91,10 +102,16 @@ export const idbStore: Store = {
 	},
 	load: async () => migrateState(await idbGet<unknown>(STATE)),
 	save: (state) => idbSet(STATE, state),
+	async loadLedger() {
+		const stored = await idbGet<[string, Entry][]>(LEDGER);
+		return stored ? new Map(stored) : null;
+	},
+	saveLedger: (ledger) => idbSet(LEDGER, [...ledger]),
 	loadBase: async (peer) => new Map((await idbGet<[string, BaseEntry][]>(base(peer))) ?? []),
 	saveBase: (peer, entries) => idbSet(base(peer), [...entries]),
 	async clearBases(peers) {
 		for (const peer of peers) await idbDelete(base(peer));
+		await idbDelete(LEDGER);
 	}
 };
 
@@ -103,13 +120,19 @@ export function memoryStore(): Store {
 	let identity: Identity | null = null;
 	let state = emptyState();
 	const bases = new Map<string, Base>();
+	let ledger: Ledger | null = null;
 	return {
 		identity: async () => (identity ??= await createIdentity()),
 		resetIdentity: async () => (identity = await createIdentity()),
 		load: async () => structuredClone(state),
 		save: async (next) => void (state = structuredClone(next)),
+		loadLedger: async () => ledger && structuredClone(ledger),
+		saveLedger: async (next) => void (ledger = structuredClone(next)),
 		loadBase: async (peer) => new Map(bases.get(peer) ?? []),
 		saveBase: async (peer, entries) => void bases.set(peer, new Map(entries)),
-		clearBases: async (peers) => peers.forEach((peer) => bases.delete(peer))
+		clearBases: async (peers) => {
+			peers.forEach((peer) => bases.delete(peer));
+			ledger = null;
+		}
 	};
 }

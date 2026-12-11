@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { careOf, clampEvery, isDue, isExpired } from './frame.js';
+import { careOf, clampEvery, isDue, isExpired, wantedAt } from './frame.js';
 import type { Job } from './job.js';
 import { feedKind } from './kinds/feed.js';
 import type { Kind } from './kinds/kind.js';
@@ -27,6 +27,9 @@ describe('the frame of jobs', () => {
 		expect(isExpired(job({ wanted: now() - 31 * 24 * 60 * MIN }), kind, now())).toBe(true);
 		expect(isExpired(job({ wanted: now() - 29 * 24 * 60 * MIN }), kind, now())).toBe(false);
 		expect(isExpired(job({ wanted: now() + 1e9 }), kind, now())).toBe(false);
+		// Two devices asking for a job on the same day write the same time: their files don't differ for the sync
+		const day = Date.UTC(2026, 11, 11);
+		expect([wantedAt(day), wantedAt(day + 13 * 60 * MIN), wantedAt(day + 24 * 60 * MIN - 1)]).toEqual([day, day, day]);
 	});
 
 	it('tells who looks after a job, by the job’s interval', () => {

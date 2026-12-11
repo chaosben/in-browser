@@ -34,8 +34,11 @@ User help is on the site, not here: https://in-browser.org/help (pages in `src/r
 Your devices sync their files directly with each other over WebRTC. They find each other through the user's hub
 where one is reached (each device keeps a one-time ticket to it, `packages/files/src/p2p/meet.ts`), otherwise through
 public Nostr relays, which only see encrypted connection offers. Devices that can't connect directly sync through
-the hub, which passes their frames on encrypted end to end (`packages/files/src/p2p/pass.ts`). Both syncs (devices and a folder on disk) share one way of applying changes
-(`packages/files/src/sync/apply.ts`): the newer version wins, the other one becomes a conflict copy, and what the user
+the hub, which passes their frames on encrypted end to end (`packages/files/src/p2p/pass.ts`). Every device keeps a ledger of what it has (`packages/files/src/p2p/ledger.ts`): a version per file says which
+changes of which devices it holds, so a device with an older version takes the newer one from any other device,
+and only changes made apart are a conflict. Both syncs (devices and a folder on disk) share one way of applying changes
+(`packages/files/src/sync/apply.ts`): of two versions changed apart the later one wins, the other one becomes a
+conflict copy (none for hidden tool data under `/.apps`), and what the user
 deletes goes into the synced trash `/.in-browser-trash/` (`packages/files/src/trash.ts`); what a sync replaces or
 deletes is kept per device as an earlier version (`packages/files/src/sync/versions.ts`). Folders a device doesn't
 sync open live from a device that has them (live requests on the same connections, `packages/files/src/p2p/live.ts`).

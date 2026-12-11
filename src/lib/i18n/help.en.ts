@@ -114,7 +114,7 @@ const help = {
 						},
 						when: {
 							title: 'When devices sync',
-							text: 'Two devices sync while both have in-browser open – one tab is enough, the page with all tools or any tool, also in the background. On a phone the page has to be in front. Going from one tool to another, to the overview or to another document keeps the connections of that tab; only loading the page anew (or closing the tab) makes it find your devices again, which takes a few seconds. What a device missed is caught up the next time it meets one of the others – also through a third one: what your laptop got from the hub, your phone gets from the laptop. Each device knows what the others have, also when it learned that through another device: a device that isn’t open shows “up to date” with when and by whom it was last seen (“last seen 2 hours ago by Laptop”), and the footer says “All devices up to date”. The hint “Probably not up to date” shows which device may still lack changes; “This device is not up to date” that another one has changes this device doesn’t have yet.',
+							text: 'Two devices sync while both have in-browser open – one tab is enough, the page with all tools or any tool, also in the background. On a phone the page has to be in front. Going from one tool to another, to the overview or to another document keeps the connections of that tab; only loading the page anew (or closing the tab) makes it find your devices again, which takes a few seconds. What a device missed is caught up the next time it meets one of the others – also through a third one: what your laptop got from the hub, your phone gets from the laptop. Each device knows what the others have, also when it learned that through another device: a device that isn’t open shows “up to date” with when and by whom it was last seen (“last seen 2 hours ago by Laptop”), and the footer says “All devices up to date”. A device that may still lack changes shows as the warning symbol alone in the footer – its tooltip and its menu name the device (“Laptop probably not up to date”); “This device is not up to date” says that another one has changes this device doesn’t have yet.',
 							tip: 'If your devices are rarely open at the same time, set up a hub on a computer or home server that is always on: it syncs with each device whenever that one is open.'
 						},
 						hub: {
@@ -166,8 +166,8 @@ const help = {
 					title: 'Changes, conflicts and deletions',
 					items: {
 						newer: {
-							title: 'The newer version wins',
-							text: 'When a file changed on two devices since they last synced, the newer version keeps the name and the other one is kept as a conflict copy next to it. A project of Screen Capture is one document: there the whole document as it was on this device is kept as a copy, e.g. “Trip (conflict Laptop)” next to “Trip”. Nothing is lost; look at both and delete the one you don’t need.',
+							title: 'Changed on two devices',
+							text: 'Every device knows which changes its version of a file contains. A device that merely still has an older version takes the newer one, from whichever of your devices it meets first – no copy, and no matter which clock says what. Only when a file was changed on two devices before either had the other’s change, both versions stay: the one changed later keeps the name and the other one is kept as a conflict copy next to it. A project of Screen Capture is one document: there the whole document as it was on this device is kept as a copy, e.g. “Trip (conflict Laptop)” next to “Trip”. Nothing is lost; look at both and delete the one you don’t need. Hidden data of the tools (such as the widgets of the Start Page or the settings) keeps no copy – there the later change holds. All your devices need the same version of in-browser for this; one that is older says so and waits for its update.',
 							tip: 'Before you continue on a device that wasn’t open for a while, open in-browser on one of your other devices first and let it sync. Files warns you when this device is probably behind.'
 						},
 						open: {
@@ -186,7 +186,7 @@ const help = {
 						},
 						deletions: {
 							title: 'Deleting',
-							text: 'What you delete on one device is deleted on the others too and goes into the trash. When many files were deleted at once on another device, Files asks first: “Delete here too”.'
+							text: 'What you delete on one device is deleted on the others too and goes into the trash – also on a device that was off meanwhile, whichever of the others it meets first. A file changed on another device before it learned of the deletion stays. A deletion is remembered for 180 days; a device away for longer brings the file back. When many files were deleted at once on another device, Files asks first: “Delete here too”.'
 						},
 						large: {
 							title: 'Large new folders wait',

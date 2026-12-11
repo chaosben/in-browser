@@ -95,7 +95,7 @@ const help: typeof enHelp = {
 			},
 			weather: {
 				title: 'Wetter',
-				text: 'Das Wetter eines Orts: jetzt, die höchste und tiefste Temperatur von heute, die nächsten 24 Stunden und sieben Tage. Tippe in den Einstellungen einen Ort oder eine Postleitzahl, wähle „Suchen“ und dann den Ort; „Aktualisieren“ legt fest, wie oft die Vorhersage abgeholt wird (alle 30 Minuten, stündlich – der Standard –, alle 3 oder 6 Stunden). „Aktualisieren“ im Tab „Start“ holt sie sofort. Temperaturen in °C, Wind in km/h.',
+				text: 'Das Wetter eines Orts: jetzt, die höchste und tiefste Temperatur von heute, die nächsten 24 Stunden und sieben Tage. Tippe in den Einstellungen einen Ort oder eine Postleitzahl, wähle „Suchen“ und dann den Ort; „Aktualisieren“ legt fest, wie oft die Vorhersage abgeholt wird (alle 30 Minuten, stündlich – der Standard –, alle 3 oder 6 Stunden); das gilt auf allen deinen Geräten, und zeigen zwei Widgets denselben Ort, zählt die kürzere Zeit. „Aktualisieren“ im Tab „Start“ holt sie sofort. Temperaturen in °C, Wind in km/h.',
 				link: { href: '/help/hub#jobs', label: 'Wer sie abholt' }
 			},
 			recent: {

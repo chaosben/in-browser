@@ -17,7 +17,8 @@ import { mergeOps, resolve, verifyOps, type Group, type Op } from './members.js'
 /** 2: sessions check the expected state before overwriting or deleting, renames, deletions confirmed on either side */
 /** 3: a device being set up answers sessions with `setup`; large new folders held for confirmation on either side */
 /** 4: removals carry only the hash of the new room secret; secrets and what devices know follow after the sign-in */
-export const PROTOCOL = 4;
+/** 5: sessions compare ledgers (`ledger.ts`) – what changed is told by versions, steps carry them */
+export const PROTOCOL = 5;
 
 export interface HelloAnswer {
 	v: number;

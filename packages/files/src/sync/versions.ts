@@ -36,7 +36,13 @@ export const versionInfoPath = (entry: string) => `/${entry}/${VERSION_INFO}`;
 export const versionDataPath = (entry: string) => `/${entry}/${VERSION_DATA}`;
 
 /** Files worth keeping: the user's, not the trash (emptied on purpose), tool data or what the syncs ignore */
-export const versioned = (path: string) => !inTrash(path) && !isInside(path, '/.apps') && path !== '/.apps' && !ignored(path);
+export const versioned = (path: string) => !inTrash(path) && !hiddenData(path) && !ignored(path);
+
+/**
+ * Hidden tool data (`/.apps/…`): nobody would read a second version of it, so none is kept – neither an earlier
+ * version nor a conflict copy; the newer one holds
+ */
+export const hiddenData = (path: string) => path === '/.apps' || isInside(path, '/.apps');
 
 /**
  * Starts a version: writes its info and returns the entry; the caller then moves the file to `versionDataPath(entry)`

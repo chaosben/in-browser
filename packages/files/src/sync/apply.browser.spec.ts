@@ -41,6 +41,17 @@ describe('runSync between two trees', () => {
 		expect(await readText(disk, '/n (conflict folder).md')).toBe('older change in the folder');
 	});
 
+	it('keeps no copy of hidden tool data: the newer version holds', async () => {
+		await writeText(mine, '/.apps/start/layout.json', 'base');
+		await sync();
+		await writeText(disk, '/.apps/start/layout.json', 'older change in the folder');
+		await later();
+		await writeText(mine, '/.apps/start/layout.json', 'newer change in the browser');
+		expect((await sync()).conflicts).toEqual([]);
+		expect(await disk.names('/.apps/start')).toEqual(['layout.json']);
+		expect(await readText(disk, '/.apps/start/layout.json')).toBe('newer change in the browser');
+	});
+
 	it('keeps the losing version of a package as a whole package, once – never as files inside it', async () => {
 		for (const name of ['project.json', 'pages/1.json', 'pages/2.json', 'media/big.bin']) await writeText(mine, `/Trip.screencapture/${name}`, 'base');
 		await sync();
