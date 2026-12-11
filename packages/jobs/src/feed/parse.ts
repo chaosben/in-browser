@@ -293,5 +293,8 @@ export function parseFeed(text: string, url: string): Feed {
 				});
 			});
 	} else throw new NotAFeed(`not a feed: ${kind}`);
+	// Feeds repeat a guid now and then: the first one stays
+	const seen = new Set<string>();
+	entries = entries.filter((e) => !seen.has(e.id) && !!seen.add(e.id));
 	return { title: cut(plainText(title), MAX_TITLE), link, entries };
 }

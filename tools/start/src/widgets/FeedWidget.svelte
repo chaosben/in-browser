@@ -36,21 +36,27 @@
 
 	const isFeed = (v: unknown): v is Feed => !!v && typeof v === 'object' && Array.isArray((v as Feed).entries);
 
-	const feeds = $derived(
-		urls.flatMap((url): FeedState[] => {
+	// Two spellings of one address are one feed
+	const feeds = $derived.by(() => {
+		const keys = new Set<string>();
+		return urls.flatMap((url): FeedState[] => {
 			const key = feedKey(url);
-			if (!key) return [];
+			if (!key || keys.has(key)) return [];
+			keys.add(key);
 			const view = jobs.view('feed', { url });
 			return [{ url, key, view, feed: isFeed(view.job?.result) ? view.job.result : null }];
-		})
-	);
+		});
+	});
 
-	const entries = $derived(
-		feeds
+	// A result fetched before the reader dropped repeated ids (or by an older hub) may still repeat one
+	const entries = $derived.by(() => {
+		const seen = new Set<string>();
+		return feeds
 			.flatMap((f) => (f.feed?.entries ?? []).map((e) => ({ ...e, key: f.key, source: f.feed?.title || hostOf(f.url) })))
+			.filter((e) => !seen.has(`${e.key} ${e.id}`) && !!seen.add(`${e.key} ${e.id}`))
 			.sort((a, b) => (b.date ?? 0) - (a.date ?? 0))
-			.slice(0, countOf(widget))
-	);
+			.slice(0, countOf(widget));
+	});
 
 	// What the feeds no longer have leaves this reader's file
 	$effect(() => {
@@ -150,7 +156,7 @@
 {:else}
 	{#if entries.length}
 		<ul class={view === 'tiles' ? 'grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-2' : ['flex flex-col', ROW_GAP[density]]}>
-			{#each entries as entry (entry.key + entry.id)}
+			{#each entries as entry (`${entry.key} ${entry.id}`)}
 				{@const read = readState.isRead(entry.key, entry.id)}
 				<li class="min-w-0">
 					{#if entry.link}
