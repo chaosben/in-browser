@@ -39,7 +39,8 @@ const de: Messages = {
 
 	footer: {
 		openSource: 'Open Source auf GitHub',
-		licenses: 'Lizenzen'
+		licenses: 'Lizenzen',
+		privacy: 'Datenschutz'
 	},
 
 	requires: {
@@ -86,6 +87,81 @@ const de: Messages = {
 			name: brand.tools['jwl-files'],
 			summary: 'Sicherungen und Playlists von JW Library zusammenführen, aufräumen und bearbeiten',
 			keywords: 'jw library, jwlibrary, jwlplaylist, sicherung, backup, zusammenführen, notizen, markierungen, lesezeichen, tags, playlist, jwl files, jwl-dateien'
+		}
+	},
+
+	privacy: {
+		title: 'Datenschutz',
+		summary: 'in-browser lädt nichts von dir hoch. Deine Dateien und Eingaben bleiben auf deinen Geräten – kein Konto, keine Cookies, kein Tracking, keine Werbung.',
+		who: {
+			title: 'Wer deine IP-Adresse sieht',
+			intro: 'Jeder Server, den ein Browser erreicht, sieht die IP-Adresse, von der er kommt – das lässt sich nicht vermeiden. Dies sind die einzigen, die in-browser von sich aus erreicht. Keiner davon bekommt deine Dateien oder Eingaben.',
+			columns: { who: 'Wer', when: 'Wann', sees: 'Was er sieht' }
+		},
+		parties: {
+			hosting: {
+				who: 'Cloudflare, das die Website ausliefert',
+				when: 'Wenn du eine Seite öffnest und wenn in-browser nach einem Update sieht; ein Hub sieht einmal pro Stunde nach.',
+				sees: 'IP-Adresse, die angefragte Seite und den Browser – wie bei jeder Website.'
+			},
+			stun: {
+				who: 'STUN-Server von Cloudflare und Google',
+				when: 'Nur wenn sich deine Geräte verbinden: Sync, eine Freigabe, eine Fernbedienung.',
+				sees: 'Nur die IP-Adresse: Sie sagen jedem Gerät seine öffentliche Adresse.'
+			},
+			relays: {
+				who: 'Öffentliche Nostr-Relays',
+				when: 'Nur wenn sich deine Geräte suchen und kein Hub von dir ihnen hilft.',
+				sees: 'IP-Adresse, Zeitpunkt und verschlüsselte Verbindungsangebote – nicht deine Dateien, Dateinamen oder Gerätenamen.'
+			},
+			fonts: {
+				who: 'Fontsource und jsDelivr',
+				when: 'Nur wenn du in Schriften den Katalog freier Schriften durchsuchst.',
+				sees: 'IP-Adresse und welche Schriften du lädst; wonach du suchst, bleibt auf deinem Gerät.'
+			},
+			weather: {
+				who: 'Open-Meteo',
+				when: 'Nur mit einem Wetter-Widget auf deiner Startseite – gefragt von deinem Hub, wenn du einen hast, sonst von deinem Browser.',
+				sees: 'IP-Adresse und den Ort, auf etwa 1 km gerundet; während du einen Ort suchst, was du eintippst.'
+			},
+			yours: {
+				who: 'Server, die du selbst einträgst',
+				when: 'Verbundene Speicher, Feeds der Startseite und ihre Bilder, Links und Suchen, die du öffnest.',
+				sees: 'Was du mit ihnen austauschst – es gelten ihre eigenen Regeln.'
+			},
+			devices: {
+				who: 'Deine Geräte und deine Gäste',
+				when: 'Während deine Geräte synchronisieren und wenn jemand öffnet, was du freigibst.',
+				sees: 'Gegenseitig die IP-Adresse: Sie verbinden sich direkt.'
+			}
+		},
+		hosts: 'Adressen',
+		details: {
+			title: 'Im Detail',
+			items: {
+				storage: {
+					title: 'Gespeichert in deinem Browser',
+					text: 'Dateien, Dokumente und Einstellungen liegen im Speicher deines Browsers auf deinem Gerät. Es gibt kein Konto und kein Cookie. Löschst du die Website-Daten in deinem Browser, sind sie weg.'
+				},
+				sync: {
+					title: 'Synchronisieren',
+					text: 'Dateien gehen direkt und verschlüsselt zwischen deinen Geräten. Relays und STUN-Server helfen ihnen nur, sich zu finden. Wo es keinen direkten Weg gibt, gehen sie durch deinen eigenen Hub, Ende-zu-Ende-verschlüsselt.',
+					link: { href: '/help/sync#privacy', label: 'Sync und Datenschutz' }
+				},
+				hub: {
+					title: 'Hub',
+					text: 'Ein Hub läuft auf deinem eigenen Rechner. Er lädt seine Updates von der Website von in-browser, erreicht dieselben Relays und STUN-Server und holt Feeds und Wetter für deine Geräte.',
+					link: { href: '/help/hub', label: 'Hub' }
+				},
+				tracking: {
+					title: 'Kein Tracking',
+					text: 'Keine Analyse, keine Werbung, keine Skripte anderer Websites: Die Website lässt nur ihre eigenen Skripte laufen.'
+				},
+				open: {
+					title: 'Open Source',
+					text: 'Der Quellcode ist öffentlich – jeder kann prüfen, was auf dieser Seite steht.'
+				}
+			}
 		}
 	},
 

@@ -76,6 +76,11 @@ test('overview, every tool and the 404 page load', async ({ page, problems }) =>
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('PDF Editor help');
 	await expect(page.getByRole('link', { name: 'Open PDF Editor' })).toHaveAttribute('href', '/pdf-editor');
 
+	// The privacy page from the footer, with the relays the sync really uses
+	await page.getByRole('contentinfo').getByRole('link', { name: 'Privacy' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Privacy');
+	await expect(page.getByText('relay.nostr.net', { exact: false })).toBeVisible();
+
 	const response = await page.goto('/does-not-exist');
 	expect(response?.status()).toBe(404);
 	// The browser logs the intended 404 itself

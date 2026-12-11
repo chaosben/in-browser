@@ -43,7 +43,8 @@ const en = {
 	footer: {
 		openSource: 'Open source on GitHub',
 		/** Third-party software the site ships, with its licenses */
-		licenses: 'Licenses'
+		licenses: 'Licenses',
+		privacy: 'Privacy'
 	},
 
 	/** What a tool needs and this browser lacks: badge legend and the hidden text at the tool name */
@@ -92,6 +93,82 @@ const en = {
 			name: brand.tools['jwl-files'],
 			summary: 'Merge, tidy up and edit JW Library backups and playlists',
 			keywords: 'jw library, jwlibrary, jwlplaylist, backup, merge, notes, highlights, bookmarks, tags, playlist, jwl files'
+		}
+	},
+
+	/** The privacy page (`/data-protection`): who sees what, from the short version to the details (`#lib/third-parties.ts`) */
+	privacy: {
+		title: 'Privacy',
+		summary: 'in-browser uploads nothing of yours. Your files and what you type stay on your devices – no account, no cookies, no tracking, no ads.',
+		who: {
+			title: 'Who sees your IP address',
+			intro: 'Every server a browser reaches sees the IP address it comes from – that can’t be avoided. These are the only ones in-browser reaches by itself. None of them gets your files or what you type.',
+			columns: { who: 'Who', when: 'When', sees: 'What it sees' }
+		},
+		parties: {
+			hosting: {
+				who: 'Cloudflare, which hosts the website',
+				when: 'When you open a page and when in-browser looks for an update; a hub looks once an hour.',
+				sees: 'IP address, the page asked for and the browser – as with any website.'
+			},
+			stun: {
+				who: 'STUN servers of Cloudflare and Google',
+				when: 'Only when your devices connect to each other: sync, a share, a remote control.',
+				sees: 'The IP address only: they tell each device its public address.'
+			},
+			relays: {
+				who: 'Public Nostr relays',
+				when: 'Only when your devices look for each other and no hub of yours helps them.',
+				sees: 'IP address, time and encrypted connection offers – not your files, file names or device names.'
+			},
+			fonts: {
+				who: 'Fontsource and jsDelivr',
+				when: 'Only when you search the catalog of free fonts in Fonts.',
+				sees: 'IP address and which fonts you load; what you search for stays on your device.'
+			},
+			weather: {
+				who: 'Open-Meteo',
+				when: 'Only with a weather widget on your Start Page – asked by your hub if you have one, else by your browser.',
+				sees: 'IP address and the place, rounded to about 1 km; while you search a place, what you type.'
+			},
+			yours: {
+				who: 'Servers you enter yourself',
+				when: 'Connected storage, feeds of the Start Page and their pictures, links and searches you open.',
+				sees: 'What you exchange with them – their own rules apply.'
+			},
+			devices: {
+				who: 'Your devices and your guests',
+				when: 'While your devices sync, and when someone opens what you share.',
+				sees: 'Each other’s IP address: they connect directly.'
+			}
+		},
+		hosts: 'Addresses',
+		details: {
+			title: 'In detail',
+			items: {
+				storage: {
+					title: 'Stored in your browser',
+					text: 'Files, documents and settings lie in your browser’s storage on your device. There is no account and no cookie. Deleting the site data in your browser removes them.'
+				},
+				sync: {
+					title: 'Syncing',
+					text: 'Files travel between your devices directly and encrypted. Relays and STUN servers only help them find each other. Where no direct way exists, they pass through your own hub, encrypted end to end.',
+					link: { href: '/help/sync#privacy', label: 'Sync and privacy' }
+				},
+				hub: {
+					title: 'Hub',
+					text: 'A hub runs on your own computer. It loads its updates from the in-browser website, reaches the same relays and STUN servers and fetches feeds and weather for your devices.',
+					link: { href: '/help/hub', label: 'Hub' }
+				},
+				tracking: {
+					title: 'No tracking',
+					text: 'No analytics, no ads, no scripts of other websites: the website lets only its own scripts run.'
+				},
+				open: {
+					title: 'Open source',
+					text: 'The source code is public – anyone can check what this page says.'
+				}
+			}
 		}
 	},
 

@@ -252,7 +252,8 @@ const help = {
 						},
 						relays: {
 							title: 'What third parties see',
-							text: 'With a hub, your devices look for it where they last reached it and find each other through it; nobody else takes part. Without a hub, or when it can’t be reached, devices post encrypted connection offers on public Nostr relays to find each other. The relays see IP addresses and timing, but not your files, file names or device names. STUN servers of Cloudflare and Google tell each device its public address (it asks both, so one failing doesn’t keep your devices apart); they see the address, nothing else.'
+							text: 'With a hub, your devices look for it where they last reached it and find each other through it; nobody else takes part. Without a hub, or when it can’t be reached, devices post encrypted connection offers on public Nostr relays to find each other. The relays see IP addresses and timing, but not your files, file names or device names. STUN servers of Cloudflare and Google tell each device its public address (it asks both, so one failing doesn’t keep your devices apart); they see the address, nothing else.',
+							link: { href: '/data-protection', label: 'Who sees what' }
 						}
 					}
 				},
@@ -789,7 +790,8 @@ const help = {
 					items: {
 						nothing: {
 							title: 'No account, no tracking',
-							text: 'There is no account, no cookies, no analytics and no ads. The website only delivers the program; everything else happens on your device.'
+							text: 'There is no account, no cookies, no analytics and no ads. The website only delivers the program; everything else happens on your device.',
+							link: { href: '/data-protection', label: 'Who sees what' }
 						},
 						encrypted: {
 							title: 'Encrypted folders',

@@ -47,7 +47,8 @@ gets a copy kept in sync by the same sessions (`packages/files/src/p2p/session.t
 when the share ends. The hub also does **jobs** for the user's devices (`packages/jobs`): a job is a synced file
 holding a request and its result, done by whoever can – the hub, or a browser where it may (a feed whose server
 lets web pages read it) – never by a backend of ours. How this looks to users:
-https://in-browser.org/help/sync and https://in-browser.org/help/connected.
+https://in-browser.org/help/sync and https://in-browser.org/help/connected; which servers see an IP address:
+https://in-browser.org/data-protection (`src/lib/third-parties.ts`, checked against the code by `third-parties.spec.ts`).
 
 Stack: SvelteKit with Svelte 5 (runes), Tailwind CSS 4 + daisyUI 5, TypeScript, Vitest, Playwright. The UI is
 available in English and German (following the browser language).

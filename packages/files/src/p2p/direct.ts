@@ -1,7 +1,7 @@
 import { idbGet, idbSet } from '../sync/idb.js';
 import { connectionFingerprints, connectionStats, sdpFingerprints, type Link } from './link.js';
 import { hubOffer, pairFingerprints, pieceLink, type Direct } from './meet.js';
-import { STUN } from './trystero.js';
+import { STUN } from './servers.js';
 
 // A browser's side of the meeting point (`meet.ts`): a certificate kept in IndexedDB (the hub knows its fingerprint),
 // reaching the hub with a ticket, and connections to other devices whose offer and answer pass through the hub.

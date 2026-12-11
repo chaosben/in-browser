@@ -248,7 +248,8 @@ const help: typeof enHelp = {
 						},
 						relays: {
 							title: 'Was Dritte sehen',
-							text: 'Mit einem Hub suchen deine Geräte ihn dort, wo sie ihn zuletzt erreicht haben, und finden sich über ihn; niemand sonst ist beteiligt. Ohne Hub, oder wenn er nicht erreichbar ist, legen die Geräte verschlüsselte Verbindungsangebote auf öffentlichen Nostr-Relays ab, um sich zu finden. Die Relays sehen IP-Adressen und Zeitpunkte, aber weder deine Dateien noch Datei- oder Gerätenamen. STUN-Server von Cloudflare und Google nennen jedem Gerät seine öffentliche Adresse (es fragt beide, damit ein ausgefallener deine Geräte nicht trennt); sie sehen die Adresse, sonst nichts.'
+							text: 'Mit einem Hub suchen deine Geräte ihn dort, wo sie ihn zuletzt erreicht haben, und finden sich über ihn; niemand sonst ist beteiligt. Ohne Hub, oder wenn er nicht erreichbar ist, legen die Geräte verschlüsselte Verbindungsangebote auf öffentlichen Nostr-Relays ab, um sich zu finden. Die Relays sehen IP-Adressen und Zeitpunkte, aber weder deine Dateien noch Datei- oder Gerätenamen. STUN-Server von Cloudflare und Google nennen jedem Gerät seine öffentliche Adresse (es fragt beide, damit ein ausgefallener deine Geräte nicht trennt); sie sehen die Adresse, sonst nichts.',
+							link: { href: '/data-protection', label: 'Wer was sieht' }
 						}
 					}
 				},
@@ -785,7 +786,8 @@ const help: typeof enHelp = {
 					items: {
 						nothing: {
 							title: 'Kein Konto, kein Tracking',
-							text: 'Es gibt kein Konto, keine Cookies, keine Statistik und keine Werbung. Die Website liefert nur das Programm aus; alles andere passiert auf deinem Gerät.'
+							text: 'Es gibt kein Konto, keine Cookies, keine Statistik und keine Werbung. Die Website liefert nur das Programm aus; alles andere passiert auf deinem Gerät.',
+							link: { href: '/data-protection', label: 'Wer was sieht' }
 						},
 						encrypted: {
 							title: 'Verschlüsselte Ordner',

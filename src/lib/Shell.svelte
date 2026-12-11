@@ -78,6 +78,7 @@
 			<span><span class="font-semibold">{BRAND.suite}</span> – {m.brand.claim}</span>
 			<span class="ml-auto">{#if SyncIndicator}<SyncIndicator />{/if}</span>
 			<a class="link link-hover" href={resolve('/help')}>{m.help.title}</a>
+			<a class="link link-hover" href={resolve('/data-protection')}>{m.footer.privacy}</a>
 			<a class="link link-hover" href={BRAND.repoUrl} target="_blank" rel="noopener">
 				{m.footer.openSource}
 			</a>

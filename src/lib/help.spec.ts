@@ -34,7 +34,8 @@ describe('help pages', () => {
 	});
 
 	it('only link to existing help pages', () => {
-		const paths = new Set(helpPaths());
+		// The privacy page is no help page, but help links to it
+		const paths = new Set([...helpPaths(), '/data-protection']);
 		const contents: HelpContent[] = [...TOOLS.flatMap((tool) => Object.values(TOOL_HELP[tool.id])), ...[en, de].flatMap((m) => SUITE_PAGES.map((page) => m.help.pages[page.id].topics))];
 		for (const content of contents) {
 			for (const topic of Object.values(content)) {
