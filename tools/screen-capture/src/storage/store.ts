@@ -39,7 +39,8 @@ export async function listProjects(): Promise<Project[]> {
 export async function loadProject(path: string): Promise<Project> {
 	path = normalize(path);
 	const project = parseProject(JSON.parse(await readText(join(path, PACKAGE_MANIFEST))));
-	return { ...project, id: path };
+	// Named after its package (renamed in Files); the name stored in the file doesn't count
+	return { ...project, id: path, name: documentName(path) };
 }
 
 export async function saveProject(project: Project): Promise<void> {
