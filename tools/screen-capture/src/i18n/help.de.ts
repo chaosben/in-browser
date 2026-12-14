@@ -6,7 +6,7 @@ const help: typeof enHelp = {
 		items: {
 			layout: {
 				title: 'Aufbau',
-				text: 'Oben das Menüband mit allen Befehlen in Registerkarten: „Datei“ (Gruppe „Projekt“: „Speichern unter …“, „Freigeben …“ – das Projekt für einen Gast, siehe die Hilfeseite zum Freigeben –, „In Dateien zeigen“, „Exportieren“; Gruppe „Bild“: „Bild kopieren“, „Bild speichern“), „Start“ (Wiedergabe, Schneiden, Zwischenablage, Auswahl), „Einfügen“ (Aufnahme, Medien, Markierungen, Text, Icon und Barcode, Zoom, Bibliothek), „Leinwand“ (Leinwandgröße, Hintergrund), „Ansicht“ (Timeline, Timeline-Zoom, Bereiche); mit einer Auswahl erscheinen dahinter „Eigenschaften“ (die Einstellungen des ausgewählten Elements), „Textfeld“ (ein Text oder eine Sprechblase), „Anordnen“ und „Clip“, und das Menüband wechselt von selbst zu einer davon – zu der, die du zuletzt benutzt hast – und zurück, wenn die Auswahl endet. Der Editor öffnet mit „Start“; Rückgängig und Wiederholen stehen links der Registerkarten. Die obere Leiste darüber zeigt nur den Namen des Projekts. Links die Bereiche mit allem, was du hinzufügst (Medien, Bibliothek, Icons, Markierungen, Text, Zoom) – die Symbole der schmalen Leiste öffnen und schließen sie. In der Mitte die Vorschau, darunter die Timeline. Größe, Zeit des Abspielkopfs und ein laufender Import stehen in der Fußzeile.'
+				text: 'Oben das Menüband mit allen Befehlen in Registerkarten: „Datei“ (Gruppe „Projekt“: „Speichern unter …“, „Freigeben …“ – das Projekt für einen Gast, siehe die Hilfeseite zum Freigeben –, „In Dateien zeigen“, „Exportieren“; Gruppe „Bild“: „Bild kopieren“, „Bild speichern“), „Start“ (Wiedergabe, Schneiden, Zwischenablage, Auswahl), „Einfügen“ (Aufnahme, Medien, Markierungen, Text, Icon und Barcode, Zoom, Bibliothek), „Leinwand“ (Leinwandgröße, Leinwand an Clip anpassen, Hintergrund), „Ansicht“ (Timeline, Timeline-Zoom, Bereiche); mit einer Auswahl erscheinen dahinter „Eigenschaften“ (die Einstellungen des ausgewählten Elements), „Textfeld“ (ein Text oder eine Sprechblase), „Anordnen“ und „Clip“, und das Menüband wechselt von selbst zu einer davon – zu der, die du zuletzt benutzt hast – und zurück, wenn die Auswahl endet. Der Editor öffnet mit „Start“; Rückgängig und Wiederholen stehen links der Registerkarten. Die obere Leiste darüber zeigt nur den Namen des Projekts. Links die Bereiche mit allem, was du hinzufügst (Medien, Bibliothek, Icons, Markierungen, Text, Zoom) – die Symbole der schmalen Leiste öffnen und schließen sie. In der Mitte die Vorschau, darunter die Timeline. Größe, Zeit des Abspielkopfs und ein laufender Import stehen in der Fußzeile.'
 			},
 			ribbon: {
 				title: 'Menüband',
@@ -262,17 +262,19 @@ const help: typeof enHelp = {
 				tip: 'Wähle das Format des Ortes, an dem das Video gezeigt wird. Größer als deine Aufnahme macht es nicht schärfer – 4K lohnt sich nur, wenn du einen 4K-Bildschirm aufgenommen hast.'
 			},
 			change: {
-				title: 'Ändern',
-				text: '„Leinwandgröße …“ in der Registerkarte „Leinwand“ öffnet die Einstellungen der Leinwand mit offenem Größenfeld; mit „Ändern“ dort setzt du eine neue Größe. Alles behält seine Größe in Pixeln und bleibt mittig; auf einer kleineren Leinwand kann Inhalt über den Rand ragen. Lässt sich rückgängig machen.'
-			},
-			cropCanvas: {
-				title: 'Leinwandgröße des größten Clips',
-				text: '„Ändern“ unter „Leinwandgröße …“ bietet oben in der Größenliste „Größter Clip“ an, sobald der größte Clip mit Bild kleiner als die Leinwand ist; der Eintrag zeigt die neue Größe. Nach „Übernehmen“ bekommt die Leinwand genau die Größe dieses Clips (des Teils auf der Leinwand). Nichts wird skaliert – der Clip füllt die Leinwand danach 1:1, anderer Inhalt behält seine Pixelgröße und kann über den Rand ragen. Lässt sich rückgängig machen.',
-				tip: 'Nimm es, nachdem du eine Bildschirmaufnahme auf ein Fenster zugeschnitten hast: Der Export hat dann die Größe des Fensters statt des ganzen Bildschirms – kleinere Dateien, kein leerer Rand.'
+				title: 'Leinwandgröße ändern',
+				text: '„Leinwandgröße …“ in der Registerkarte „Leinwand“ öffnet eine Liste mit allen Wegen, die Leinwand zu bemessen, oben rechts die jetzige Größe. Wähl einen Eintrag – daneben steht die neue Größe, die Zeile unter der Liste sagt, was mit dem Inhalt passiert – und „Übernehmen“ setzt sie; „Abbrechen“ oder Esc lässt alles, wie es ist. Einträge, die nichts ändern würden, sind ausgegraut. Jede Änderung ist ein Schritt, den du rückgängig machen kannst.',
+				options: {
+					grow: { label: '„Alle Clips 1:1“', text: 'Die Leinwand wächst, bis jeder verkleinert gezeigte Clip in voller Größe hineinpasst. Bisheriger Inhalt behält seine Pixelgröße und rückt in die Mitte. Größerer Export, schärferes Bild.' },
+					largest: { label: '„Größter Clip“', text: 'Die Leinwand schrumpft auf den Rahmen, den der größte Clip mit Bild gerade auf ihr hat. Nichts wird skaliert; Inhalt außerhalb ragt über den Rand.' },
+					clip: { label: '„Originalgröße von …“', text: 'Ein Eintrag je Clip mit Bild (nach seinem Material benannt, der ausgewählte Clip zuerst und vorgewählt): Die Leinwand bekommt die Originalgröße des sichtbaren Teils des Clips – ein Zuschnitt zählt –, mittig auf dem Clip, der sie danach 1:1 füllt. Kann kleiner oder größer werden.' },
+					size: { label: 'Größen und „Eigene“', text: 'Die Formate aus „Leinwandgröße“ oben oder jede gerade Breite und Höhe von 16 bis 7680 Pixeln. Der Inhalt behält seine Pixelgröße und bleibt mittig; auf einer kleineren Leinwand kann er über den Rand ragen.' }
+				},
+				tip: 'Hast du eine Bildschirmaufnahme auf ein Fenster zugeschnitten, nimm „Größter Clip“ (der Clip bleibt so groß wie jetzt) oder die Originalgröße des Clips (das Fenster scharf in seiner eigenen Auflösung). Für ein festes Format wie einen Feed nimm eine Größe.'
 			},
 			fitToClip: {
 				title: 'Leinwand an Clip anpassen',
-				text: '„Leinwand an Clip anpassen“ in der Registerkarte „Clip“ eines Clips mit Bild (auch in seinem Kontextmenü und unter „Inhalt“ in der Registerkarte „Eigenschaften“) gibt der Leinwand die Originalgröße des sichtbaren Teils des Clips – ein Zuschnitt zählt. Unter dem Knopf steht die neue Größe; passt die Leinwand schon zum Clip, ist er ausgegraut. Der Clip füllt die Leinwand danach 1:1; alles andere behält seine Pixelgröße rund um die Mitte des Clips, Webcams an ihrem Standardplatz wandern in die neue Ecke. Die Leinwand kann kleiner oder größer werden. Lässt sich rückgängig machen.',
+				text: '„Leinwand an Clip anpassen“ in den Registerkarten „Leinwand“ und „Clip“ (auch im Kontextmenü eines Clips und unter „Inhalt“ in der Registerkarte „Eigenschaften“) wirkt auf den ausgewählten Clip mit Bild und gibt der Leinwand die Originalgröße des sichtbaren Teils des Clips – ein Zuschnitt zählt. Ohne einen solchen ausgewählten Clip oder wenn die Leinwand schon zu ihm passt, ist der Knopf ausgegraut; unter „Inhalt“ steht die neue Größe darunter. „Leinwandgröße …“ bietet dasselbe für jeden Clip als „Originalgröße von …“ an. Der Clip füllt die Leinwand danach 1:1; alles andere behält seine Pixelgröße rund um die Mitte des Clips, Webcams an ihrem Standardplatz wandern in die neue Ecke. Die Leinwand kann kleiner oder größer werden. Lässt sich rückgängig machen.',
 				tip: 'Nimm es, wenn eine Aufnahme verkleinert angezeigt wird und scharf in ihrer eigenen Auflösung exportiert werden soll, oder um genau einen Clip zu exportieren. Anders als „Größter Clip“ nimmt es die Originalgröße des gewählten Clips, nicht den Rahmen, den er gerade auf der Leinwand hat.'
 			},
 			enlarge: {
@@ -282,7 +284,7 @@ const help: typeof enHelp = {
 					grow: { label: 'Leinwand vergrößern', text: 'Das neue Material erscheint 1:1 und scharf; der bisherige Inhalt behält seine Größe und rückt in die Mitte. Der Export wird größer.' },
 					keep: { label: 'Größe beibehalten', text: 'Die Ausgabegröße bleibt; das neue Material bleibt verkleinert.' }
 				},
-				tip: 'Vergrößere, wenn das neue Material dein Hauptinhalt ist, etwa eine Aufnahme auf einem größeren Bildschirm. Behalte die Größe, wenn das Video in ein festes Format passen muss oder das Material nur Beiwerk ist. Über „Leinwandgröße …“ in der Registerkarte „Ansicht“ kannst du die Leinwand später noch vergrößern („Leinwand vergrößern“) (ausgegraut, solange jeder Clip schon 1:1 erscheint).'
+				tip: 'Vergrößere, wenn das neue Material dein Hauptinhalt ist, etwa eine Aufnahme auf einem größeren Bildschirm. Behalte die Größe, wenn das Video in ein festes Format passen muss oder das Material nur Beiwerk ist. „Leinwandgröße …“ in der Registerkarte „Leinwand“ bietet das später noch als „Alle Clips 1:1“ an.'
 			},
 			background: {
 				title: 'Hintergrund',
@@ -441,7 +443,7 @@ const help: typeof enHelp = {
 			crop: {
 				title: 'Zuschneiden',
 				text: 'Clips mit Bild und Bilder lassen sich zuschneiden. „Zuschneiden“ in der Registerkarte „Clip“ oder „Bild“ (auch unter „Inhalt“ in der Registerkarte „Eigenschaften“, im Kontextmenü, oder Doppelklick auf den Clip oder das Bild in der Vorschau) zeigt den Umriss des ganzen Bildes gestrichelt; zieh die Kanten oder Ecken, um wegzuschneiden, was du nicht zeigen willst. Das Bild bleibt dabei stehen, nur sein Rahmen wird kleiner, und die Kanten rasten ein wie alles andere. Die Felder Links, Oben, Rechts und Unten legen den Schnitt in Pixeln der Aufnahme oder des Bildes fest; der Export zeigt nur den sichtbaren Teil, das Projekt behält das ganze Bild. Ein weiterer Klick auf „Zuschneiden“ (es bleibt beim Zuschneiden gedrückt), Esc oder Enter beendet das Zuschneiden; „Zuschnitt entfernen“ zeigt wieder das ganze Bild (ohne Zuschnitt ausgegraut). „Einpassen“ und „Füllen“ richten sich dann nach dem zugeschnittenen Teil.',
-				tip: 'Um ein Programm mit seinen Dialogen und Menüs zu zeigen, nimm den ganzen Bildschirm auf und schneide auf den Bereich des Programmfensters zu. Danach verkleinert „Größter Clip“ in der Größenliste unter „Leinwandgröße …“ die Leinwand darauf. Gehaltene Frames und geteilte Clips behalten den Zuschnitt.',
+				tip: 'Um ein Programm mit seinen Dialogen und Menüs zu zeigen, nimm den ganzen Bildschirm auf und schneide auf den Bereich des Programmfensters zu. Danach verkleinern „Größter Clip“ oder die „Originalgröße von …“ des Clips unter „Leinwandgröße …“ die Leinwand darauf. Gehaltene Frames und geteilte Clips behalten den Zuschnitt.',
 				keys: [['Esc'], ['Enter']]
 			},
 			shape: {
@@ -634,7 +636,7 @@ const help: typeof enHelp = {
 		items: {
 			tab: {
 				title: 'Die Registerkarte „Eigenschaften“',
-				text: 'Solange ein Element oder ein Zoom-Abschnitt ausgewählt ist, zeigt das Menüband die Registerkarte „Eigenschaften“. Ihre fünf Knöpfe öffnen darunter jeweils die Einstellungen einer Art: „Inhalt“ (Schritt-Nummer, Klick-Stil, „Einpassen“, „Füllen“ und Zuschnitt eines Bildes, Barcode, Zoomstufe, bei Clips die Quelle, „Einpassen“ und „Füllen“, Zuschnitt, Fensterposition und „Leinwand an Clip anpassen“), „Aussehen“ (Farbe, Linienstärke, Schatten, Form – Markierungen und Clips mit Bild), „Hintergrund“ (Texte und Sprechblasen), „Ton“ (Clips mit Ton) und „Zeit“ (Dauer und Blenden – jedes Element). Ein Knopf, der zur Auswahl nicht passt, ist ausgegraut. Schrift, Größe und Formate eines Textes stehen in der Registerkarte „Textfeld“; die Leinwand und die Hintergrundfarbe des Projekts unter „Leinwandgröße …“ in der Registerkarte „Ansicht“.',
+				text: 'Solange ein Element oder ein Zoom-Abschnitt ausgewählt ist, zeigt das Menüband die Registerkarte „Eigenschaften“. Ihre fünf Knöpfe öffnen darunter jeweils die Einstellungen einer Art: „Inhalt“ (Schritt-Nummer, Klick-Stil, „Einpassen“, „Füllen“ und Zuschnitt eines Bildes, Barcode, Zoomstufe, bei Clips die Quelle, „Einpassen“ und „Füllen“, Zuschnitt, Fensterposition und „Leinwand an Clip anpassen“), „Aussehen“ (Farbe, Linienstärke, Schatten, Form – Markierungen und Clips mit Bild), „Hintergrund“ (Texte und Sprechblasen), „Ton“ (Clips mit Ton) und „Zeit“ (Dauer und Blenden – jedes Element). Ein Knopf, der zur Auswahl nicht passt, ist ausgegraut. Schrift, Größe und Formate eines Textes stehen in der Registerkarte „Textfeld“; die Leinwandgröße und die Hintergrundfarbe des Projekts in der Registerkarte „Leinwand“.',
 				tip: 'Ändere eine Sache und schau auf die Vorschau: Jede Änderung zeigt sich sofort und lässt sich Schritt für Schritt rückgängig machen. Knöpfe darin (z. B. „Zuschnitt entfernen“ ohne Zuschnitt) sind ausgegraut, wo sie nicht wirken können, nie versteckt.'
 			},
 			numbers: {

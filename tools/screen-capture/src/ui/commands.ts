@@ -60,7 +60,7 @@ export interface EditorPage {
 	timelineZoom: number;
 	/** Opens a side panel (`icons` for “Icon”) */
 	openPanel(id: string): void;
-	/** Shows the project's properties with the canvas size open */
+	/** Opens the dialog “Canvas size …” */
 	changeCanvas(): void;
 	/** Opens the barcode dialog: for a new code, or to change `edit` */
 	barcode(edit?: BarcodeAnnotation): void;
@@ -579,7 +579,7 @@ export function editorCommands(page: EditorPage) {
 		canvasSize: {
 			id: 'canvasSize',
 			label: m.editor.canvasSize,
-			tip: m.inspector.changeCanvasHint,
+			tip: m.canvasSizeDialog.tip,
 			icon: 'icon-[material-symbols-light--aspect-ratio-outline]',
 			enabled: ready,
 			run: () => page.changeCanvas()

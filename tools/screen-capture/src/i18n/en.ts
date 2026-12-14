@@ -360,6 +360,25 @@ const en = {
 		height: 'Height in pixels'
 	},
 
+	canvasSizeDialog: {
+		title: 'Canvas size',
+		tip: 'A size of its own, or one taken from the clips',
+		current: (size: string) => `Now ${size}`,
+		fromClips: 'From the clips',
+		sizes: 'Sizes',
+		grow: 'All clips 1:1',
+		growNone: 'all 1:1 already',
+		growHint: 'Clips shown shrunk get their full size; existing content keeps its size and moves to the center.',
+		largestNone: 'none smaller',
+		largestHint: 'The canvas takes the frame of the largest clip; nothing is scaled, content outside it reaches over the edge.',
+		clip: (name: string) => `Original size of “${name}”`,
+		clipAny: 'Original size of a clip',
+		clipNone: 'all fit already',
+		clipHint: 'The canvas takes the original size of the clip’s visible part, centered on it; the clip fills it 1:1, everything else keeps its size.',
+		sizeHint: 'Content keeps its size and stays centered; on a smaller canvas it may reach over the edge.',
+		apply: 'Apply'
+	},
+
 	canvasDialog: {
 		title: 'Enlarge canvas?',
 		keep: 'Keep size'
@@ -372,8 +391,7 @@ const en = {
 			appearance: 'Appearance',
 			background: 'Background',
 			audio: 'Audio',
-			time: 'Time',
-			canvas: 'Canvas'
+			time: 'Time'
 		},
 		text: 'Text',
 		style: 'Style',
@@ -421,17 +439,8 @@ const en = {
 		source: 'Source',
 		range: 'From – to',
 		frameAt: 'Frame at',
-		nothing: 'Nothing selected.',
-		nothingHint: 'Click a clip, an annotation or a zoom segment in the timeline, or add something new from the panels on the left or the “Insert” tab.',
-		project: 'Project',
 		canvas: 'Canvas',
 		growCanvasHint: 'Existing content keeps its size and moves to the center.',
-		growCanvasSize: (w: number, h: number) => `Shows every clip 1:1 at ${w} × ${h}.`,
-		growCanvasNone: 'Every clip is already shown 1:1.',
-		cropCanvasHint: 'The canvas takes the size of the largest clip; nothing is scaled, content outside it reaches over the edge.',
-		changeCanvas: 'Change',
-		applyCanvas: 'Apply',
-		changeCanvasHint: 'Content keeps its size and stays centered; on a smaller canvas it may reach over the edge.',
 		fitCanvasToClip: 'Fit canvas to clip',
 		fitCanvasToClipHint: 'The canvas takes the original size of the visible part, the clip fills it 1:1. Everything else keeps its size.',
 		fitCanvasToClipSize: (w: number, h: number) => `New size: ${w} × ${h}.`,

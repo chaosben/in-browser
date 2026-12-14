@@ -28,7 +28,7 @@
 	import { toolName } from '@in-browser/brand/i18n/index.svelte.js';
 	import CanvasDialog from '#lib/components/CanvasDialog.svelte';
 	import PropertyPanel from '#lib/components/PropertyPanel.svelte';
-	import Modal from '@in-browser/brand/Modal.svelte';
+	import CanvasSizeDialog from '#lib/components/CanvasSizeDialog.svelte';
 	import type { PropertySection } from '#lib/components/Inspector.svelte';
 	import { setBrandBar } from '@in-browser/brand/brand-bar.svelte.js';
 	import { saveStateOf, setBrandFooter } from '@in-browser/brand/brand-footer.svelte.js';
@@ -113,7 +113,7 @@
 	/** Duration of the next still frame (“Hold frame” ▾) */
 	let freezeSeconds = $state(3);
 	let overlayEditor = $state<ReturnType<typeof OverlayEditor>>();
-	/** “Canvas size …”: the project's canvas size in a dialog */
+	/** “Canvas size …”: the dialog choosing the canvas size */
 	let canvasDialog = $state(false);
 	/** The project's background when “None” is chosen: fully see-through */
 	const NO_BACKGROUND = '#00000000';
@@ -646,7 +646,7 @@
 		{
 			id: 'canvas',
 			label: m.ribbon.tabs.canvas,
-			groups: [{ id: 'canvas', label: m.ribbon.groups.canvas, items: [c.canvasSize, { id: 'background', label: m.editor.background, custom: backgroundColor }] }]
+			groups: [{ id: 'canvas', label: m.ribbon.groups.canvas, items: [c.canvasSize, c.fitCanvas, { id: 'background', label: m.editor.background, custom: backgroundColor }] }]
 		},
 		{
 			id: 'view',
@@ -1067,15 +1067,7 @@
 	</div>
 
 	{#if canvasDialog && editor}
-		<Modal onclose={() => (canvasDialog = false)} labelledby="canvas-title">
-			<div class="modal-box flex max-w-sm flex-col gap-3">
-				<h3 id="canvas-title" class="text-lg font-bold">{m.editor.canvasSize}</h3>
-				<PropertyPanel {editor} commands={c} only="canvas" />
-				<div class="modal-action mt-0">
-					<button class="btn btn-sm" onclick={() => (canvasDialog = false)}>{m.common.close}</button>
-				</div>
-			</div>
-		</Modal>
+		<CanvasSizeDialog {editor} onclose={() => (canvasDialog = false)} />
 	{/if}
 	{#if barcoding}
 		<BarcodeDialog spec={barcoding.edit?.spec} oninsert={placeBarcode} onclose={() => (barcoding = null)} />

@@ -10,7 +10,7 @@ const help = {
 		items: {
 			layout: {
 				title: 'Layout',
-				text: 'At the top the ribbon with all commands in tabs: “File” (group “Project”: “Save as …”, “Share …” – the project for a guest, see the help page on sharing –, “Show in Files”, “Export”; group “Picture”: “Copy picture”, “Save picture”), “Home” (playback, cutting, clipboard, selection), “Insert” (recording, media, annotations, text, icon and barcode, zoom, library), “Canvas” (canvas size, background), “View” (timeline, timeline zoom, panels); with a selection the tabs “Properties” (the settings of the selected element), “Text box” (a text or speech bubble), “Arrange” and “Clip” appear after them, and the ribbon switches to one by itself – to the one you used last – and back when the selection ends. The editor opens on “Home”; undo and redo sit left of the tabs. The top bar above only shows the project’s name. Left: the panels with everything you add (media, library, icons, annotations, text, zoom) – the icons on the narrow bar open and close them. Middle: the preview, below it the timeline. Size, playhead time and a running import are shown in the footer.'
+				text: 'At the top the ribbon with all commands in tabs: “File” (group “Project”: “Save as …”, “Share …” – the project for a guest, see the help page on sharing –, “Show in Files”, “Export”; group “Picture”: “Copy picture”, “Save picture”), “Home” (playback, cutting, clipboard, selection), “Insert” (recording, media, annotations, text, icon and barcode, zoom, library), “Canvas” (canvas size, fit canvas to clip, background), “View” (timeline, timeline zoom, panels); with a selection the tabs “Properties” (the settings of the selected element), “Text box” (a text or speech bubble), “Arrange” and “Clip” appear after them, and the ribbon switches to one by itself – to the one you used last – and back when the selection ends. The editor opens on “Home”; undo and redo sit left of the tabs. The top bar above only shows the project’s name. Left: the panels with everything you add (media, library, icons, annotations, text, zoom) – the icons on the narrow bar open and close them. Middle: the preview, below it the timeline. Size, playhead time and a running import are shown in the footer.'
 			},
 			ribbon: {
 				title: 'Ribbon',
@@ -266,17 +266,19 @@ const help = {
 				tip: 'Choose the format of the place where the video will be shown. Larger than your recording doesn’t make it sharper – 4K only pays off if you recorded a 4K screen.'
 			},
 			change: {
-				title: 'Change',
-				text: '“Canvas size …” in the “Canvas” tab opens the canvas settings with the size field open; “Change” there sets a new size. Everything keeps its size in pixels and stays centered; on a smaller canvas, content can reach over the edge. Can be undone.'
-			},
-			cropCanvas: {
-				title: 'Canvas size of the largest clip',
-				text: '“Change” under “Canvas size …” offers “Largest clip” at the top of the size list as soon as the largest clip with a picture is smaller than the canvas; the entry shows the new size. After “Apply” the canvas takes exactly the size of that clip (the part on the canvas). Nothing is scaled – the clip then fills the canvas 1:1, other content keeps its pixel size and may reach over the edge. Can be undone.',
-				tip: 'Use it after cropping a screen recording to a window: the export then has the size of the window instead of the whole screen – smaller files, no empty border.'
+				title: 'Change the canvas size',
+				text: '“Canvas size …” in the “Canvas” tab opens one list of every way to size the canvas, the current size at the top right. Pick an entry – its new size stands beside it, the line below the list says what happens to the content – and “Apply” sets it; “Cancel” or Esc leaves everything as it is. Entries that would change nothing are grayed out. Each change is one step you can undo.',
+				options: {
+					grow: { label: '“All clips 1:1”', text: 'The canvas grows until every clip that is shown scaled down fits at its full size. Existing content keeps its size in pixels and moves to the center. Larger export, sharper picture.' },
+					largest: { label: '“Largest clip”', text: 'The canvas shrinks to the frame the largest clip with a picture has on it right now. Nothing is scaled; content outside reaches over the edge.' },
+					clip: { label: '“Original size of …”', text: 'One entry per clip with a picture (named after its media, the selected clip first and chosen): the canvas takes the original size of the clip’s visible part – a crop counts – centered on the clip, which then fills it 1:1. Can get smaller or larger.' },
+					size: { label: 'Sizes and “Custom”', text: 'The formats from “Canvas size” above, or any even width and height from 16 to 7680 pixels. Content keeps its size in pixels and stays centered; on a smaller canvas it can reach over the edge.' }
+				},
+				tip: 'After cropping a screen recording to a window, take “Largest clip” (keeps the clip as large as it is now) or the clip’s original size (the window sharp at its own resolution). For a fixed format such as a feed, take a size.'
 			},
 			fitToClip: {
 				title: 'Fit canvas to clip',
-				text: '“Fit canvas to clip” in the “Clip” tab of a clip with a picture (also in its context menu and under “Content” in the tab “Properties”) gives the canvas the original size of the clip’s visible part – a crop counts. The new size is shown below the button; when the canvas already fits the clip, the button is grayed out. The clip then fills the canvas 1:1; everything else keeps its size in pixels around the clip’s center, webcams in their default place move to the new corner. The canvas can get smaller or larger. Can be undone.',
+				text: '“Fit canvas to clip” in the “Canvas” tab and the “Clip” tab (also in the context menu of a clip and under “Content” in the tab “Properties”) works on the selected clip with a picture and gives the canvas the original size of the clip’s visible part – a crop counts. Without such a clip selected, or when the canvas already fits it, the button is grayed out; under “Content” the new size stands below it. “Canvas size …” offers the same for every clip as “Original size of …”. The clip then fills the canvas 1:1; everything else keeps its size in pixels around the clip’s center, webcams in their default place move to the new corner. The canvas can get smaller or larger. Can be undone.',
 				tip: 'Use it when a recording is shown scaled down and should be exported sharp at its own resolution, or to export exactly one clip. Unlike “Largest clip”, it uses the original size of the clip you chose, not the frame it has on the canvas right now.'
 			},
 			enlarge: {
@@ -286,7 +288,7 @@ const help = {
 					grow: { label: 'Enlarge canvas', text: 'The new material is shown 1:1 and sharp; the existing content keeps its size and moves to the center. The export gets larger.' },
 					keep: { label: 'Keep size', text: 'The output size stays; the new material stays scaled down.' }
 				},
-				tip: 'Enlarge if the new material is your main content, e.g. a recording on a larger screen. Keep the size if the video has to fit a fixed format or the material is only a side element. “Canvas size …” in the “View” tab offers “Enlarge canvas” again later (grayed out while every clip is already shown 1:1).'
+				tip: 'Enlarge if the new material is your main content, e.g. a recording on a larger screen. Keep the size if the video has to fit a fixed format or the material is only a side element. “Canvas size …” in the “Canvas” tab offers it again later as “All clips 1:1”.'
 			},
 			background: {
 				title: 'Background',
@@ -445,7 +447,7 @@ const help = {
 			crop: {
 				title: 'Crop',
 				text: 'Clips with a picture and images can be cropped. “Crop” in the tab “Clip” or “Image” (also under “Content” in the tab “Properties”, in the context menu, or double-click the clip or image in the preview) shows the outline of the whole picture dashed; drag the edges or corners to cut away what you don’t want to show. The picture stays in place, only its frame gets smaller, and the edges snap like everything else. The fields Left, Top, Right and Bottom set the cut in pixels of the recording or image; the export shows only the visible part, the project keeps the whole picture. Clicking “Crop” again (it stays pressed while cropping), Esc or Enter ends cropping; “Remove crop” shows the whole picture again (grayed out without a crop). “Fit” and “Fill” then use the cropped part.',
-				tip: 'To show a program with its dialogs and menus, record the whole screen and crop to the area of the program window. Then “Largest clip” in the size list under “Canvas size …” reduces the canvas to it. Hold frames and split clips keep the crop.',
+				tip: 'To show a program with its dialogs and menus, record the whole screen and crop to the area of the program window. Then “Largest clip” or the clip’s “Original size of …” under “Canvas size …” reduces the canvas to it. Hold frames and split clips keep the crop.',
 				keys: [['Esc'], ['Enter']]
 			},
 			shape: {
@@ -638,7 +640,7 @@ const help = {
 		items: {
 			tab: {
 				title: 'The tab “Properties”',
-				text: 'While an element or a zoom segment is selected, the ribbon shows the tab “Properties”. Its five buttons each open the settings of one kind below them: “Content” (step number, click style, “Fit”, “Fill” and crop of an image, barcode, zoom level, and for clips the source, “Fit” and “Fill”, crop, window position and “Fit canvas to clip”), “Appearance” (color, line width, shadow, shape – annotations and clips with a picture), “Background” (texts and speech bubbles), “Audio” (clips with sound) and “Time” (duration and fades – every element). A button that doesn’t apply to the selection is grayed out. Font, size and formats of a text are in the tab “Text box”; the canvas and the project’s background color under “Canvas size …” in the tab “View”.',
+				text: 'While an element or a zoom segment is selected, the ribbon shows the tab “Properties”. Its five buttons each open the settings of one kind below them: “Content” (step number, click style, “Fit”, “Fill” and crop of an image, barcode, zoom level, and for clips the source, “Fit” and “Fill”, crop, window position and “Fit canvas to clip”), “Appearance” (color, line width, shadow, shape – annotations and clips with a picture), “Background” (texts and speech bubbles), “Audio” (clips with sound) and “Time” (duration and fades – every element). A button that doesn’t apply to the selection is grayed out. Font, size and formats of a text are in the tab “Text box”; the canvas size and the project’s background color in the tab “Canvas”.',
 				tip: 'Change one thing and watch the preview: every change shows at once and can be undone step by step. Buttons inside (e.g. “Remove crop” without a crop) are grayed out where they can’t act, never hidden.'
 			},
 			numbers: {

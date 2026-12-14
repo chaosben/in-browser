@@ -1,17 +1,15 @@
 <script lang="ts" module>
 	/** A section of the properties shown alone (a ribbon popover) */
-	export type PropertySection = 'content' | 'appearance' | 'background' | 'audio' | 'time' | 'canvas';
+	export type PropertySection = 'content' | 'appearance' | 'background' | 'audio' | 'time';
 </script>
 
 <script lang="ts">
-	import CanvasSizeField from './CanvasSizeField.svelte';
 	import ColorField from '@in-browser/graphics/ColorField.svelte';
 	import InspectorField from '@in-browser/brand/InspectorField.svelte';
 	import InspectorSearchField from '@in-browser/brand/InspectorSearchField.svelte';
 	import InspectorSection from '@in-browser/brand/InspectorSection.svelte';
 	import { getInspector } from '@in-browser/brand/inspector.svelte.js';
 	import NumberField from '@in-browser/graphics/NumberField.svelte';
-	import type { Size } from '#lib/project/canvas.js';
 	import { croppedSize, cropInsets, insetsCrop, type CropInsets, type Size as CropSize } from '@in-browser/graphics/crop.js';
 	import { fitRect, FREEZE_ICON, OVERLAY_KINDS, ZOOM_ICON } from '#lib/project/defaults.js';
 	import { zoomRectAt } from '#lib/project/geometry.js';
@@ -67,12 +65,6 @@
 	const overlay = $derived(editor.selectedOverlay);
 	const zoom = $derived(editor.selectedZoom);
 	const clip = $derived(editor.selectedClip);
-	/** Suggestion for the project panel: canvas that shows shrunk clips 1:1 */
-	const largerCanvas = $derived(editor.largerCanvas());
-	const clipCanvas = $derived(editor.clipCanvas());
-	/** Canvas size being chosen in the project panel (`null`: closed) */
-	/** Size being chosen; `clip`: the largest clip, applied with its offset */
-	let canvasDraft = $state<(Size & { clip: boolean }) | null>(null);
 	/** Several selected, without a primary item (e.g. Ctrl+A) */
 	const multiple = $derived(editor.selectedItems.length > 1 && !editor.selectedItem ? editor.selectedItems : null);
 	/** Other items selected along with it (e.g. the group of the clicked clip) */
@@ -184,10 +176,6 @@
 
 	/** Fit the clip or let it fill the canvas (center: canvas center) */
 	const place = (c: Clip, cover: boolean) => placeClip(editor, c, cover);
-
-	// “Canvas size …” (the dialog): the size field open from the start
-	// svelte-ignore state_referenced_locally
-	if (only === 'canvas') canvasDraft = { width: editor.project.width, height: editor.project.height, clip: false };
 
 
 	const CROP_SIDES: { side: keyof CropInsets; label: string }[] = [
@@ -383,64 +371,8 @@
 	{/if}
 {/snippet}
 
-<!-- Nothing selected: the project's canvas and background (also the ribbon's “Canvas” popover, whatever is selected) -->
-{#snippet projectFields()}
-		{@render header('icon-[material-symbols-light--movie-edit-outline]', m.inspector.project)}
-		{#if !only || only === 'canvas'}<InspectorSection id="canvas" title={m.inspector.sections.canvas}>
-			<InspectorField label={m.inspector.canvas} keywords={[m.inspector.changeCanvas, m.editor.growCanvas, m.canvasSize.largestClip]}>
-				<div class="flex flex-col gap-1">
-					<span class="flex items-center justify-between text-xs">
-						<span class="opacity-70">{m.inspector.canvas}</span>
-						<span class="flex items-center gap-1">
-							<span class="tabular-nums">{editor.project.width} × {editor.project.height}</span>
-							<button
-								class="btn btn-ghost btn-xs"
-								onclick={() => (canvasDraft = canvasDraft ? null : { width: editor.project.width, height: editor.project.height, clip: false })}
-								aria-expanded={!!canvasDraft}
-							>
-								{m.inspector.changeCanvas}
-							</button>
-						</span>
-					</span>
-					{#if canvasDraft}
-						{@const draft = canvasDraft}
-						<CanvasSizeField value={draft} largestClip={clipCanvas?.size} onchange={(s, clip) => (canvasDraft = { ...s, clip })} />
-						<p class="text-xs opacity-60">{draft.clip ? m.inspector.cropCanvasHint : m.inspector.changeCanvasHint}</p>
-						<button
-							class="btn btn-sm btn-primary"
-							onclick={() => {
-								if (draft.clip && clipCanvas) editor.resizeCanvas(clipCanvas.size, clipCanvas.offset);
-								else editor.resizeCanvas({ width: draft.width, height: draft.height });
-								canvasDraft = null;
-							}}
-						>
-							{m.inspector.applyCanvas}
-						</button>
-					{/if}
-					<button class="btn btn-sm" disabled={!largerCanvas} onclick={() => largerCanvas && editor.resizeCanvas(largerCanvas)}>
-						<span class="icon-[material-symbols-light--open-in-full] size-5" aria-hidden="true"></span>
-						{m.editor.growCanvas}
-					</button>
-					<p class="text-xs opacity-60">
-						{largerCanvas ? m.inspector.growCanvasSize(largerCanvas.width, largerCanvas.height) : m.inspector.growCanvasNone}
-						{m.inspector.growCanvasHint}
-					</p>
-
-				</div>
-			</InspectorField>
-		</InspectorSection>{/if}
-		{#if !search.active && !only}
-			<div class="flex flex-col gap-2 text-xs opacity-70">
-				<p>{m.inspector.nothing}</p>
-				<p>{m.inspector.nothingHint}</p>
-			</div>
-		{/if}
-{/snippet}
-
 <div class={['flex flex-col gap-4 text-sm', only ? 'max-h-[70vh] w-80 max-w-full overflow-y-auto' : 'p-3']}>
-	{#if only === 'canvas'}
-		{@render projectFields()}
-	{:else if multiple && !only}
+	{#if multiple && !only}
 		<h3 class="flex items-center gap-2 font-semibold">
 			<span class="icon-[material-symbols-light--select-all] size-5" aria-hidden="true"></span>
 			{m.inspector.selected(multiple.length)}
@@ -901,8 +833,6 @@
 				c.start + clipDuration(c)
 			)}
 		</InspectorSection>{/if}
-	{:else}
-		{@render projectFields()}
 	{/if}
 
 	{#if others > 0 && !only}

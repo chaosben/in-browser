@@ -359,6 +359,25 @@ const de: Messages = {
 		height: 'Höhe in Pixeln'
 	},
 
+	canvasSizeDialog: {
+		title: 'Leinwandgröße',
+		tip: 'Eine eigene Größe oder eine aus den Clips',
+		current: (size) => `Jetzt ${size}`,
+		fromClips: 'Aus den Clips',
+		sizes: 'Größen',
+		grow: 'Alle Clips 1:1',
+		growNone: 'schon alle 1:1',
+		growHint: 'Verkleinert gezeigte Clips bekommen ihre volle Größe; bisheriger Inhalt behält seine Größe und rückt in die Mitte.',
+		largestNone: 'keiner kleiner',
+		largestHint: 'Die Leinwand bekommt den Rahmen des größten Clips; nichts wird skaliert, Inhalt außerhalb ragt über den Rand.',
+		clip: (name) => `Originalgröße von „${name}“`,
+		clipAny: 'Originalgröße eines Clips',
+		clipNone: 'alle passen schon',
+		clipHint: 'Die Leinwand bekommt die Originalgröße des sichtbaren Teils des Clips, mittig auf ihm; der Clip füllt sie 1:1, alles andere behält seine Größe.',
+		sizeHint: 'Der Inhalt behält seine Größe und bleibt mittig; auf einer kleineren Leinwand ragt er evtl. über den Rand.',
+		apply: 'Übernehmen'
+	},
+
 	canvasDialog: {
 		title: 'Leinwand vergrößern?',
 		keep: 'Größe beibehalten'
@@ -371,8 +390,7 @@ const de: Messages = {
 			appearance: 'Aussehen',
 			background: 'Hintergrund',
 			audio: 'Ton',
-			time: 'Zeit',
-			canvas: 'Leinwand'
+			time: 'Zeit'
 		},
 		text: 'Text',
 		style: 'Schriftschnitt',
@@ -420,18 +438,8 @@ const de: Messages = {
 		source: 'Quelle',
 		range: 'Von – bis',
 		frameAt: 'Frame bei',
-		nothing: 'Nichts ausgewählt.',
-		nothingHint:
-			'Klicke einen Clip, eine Markierung oder einen Zoom-Abschnitt in der Timeline an, oder füge über die Bereiche links oder die Registerkarte „Einfügen“ etwas Neues hinzu.',
-		project: 'Projekt',
 		canvas: 'Leinwand',
 		growCanvasHint: 'Bisheriger Inhalt behält seine Größe und rückt in die Mitte.',
-		growCanvasSize: (w, h) => `Zeigt bei ${w} × ${h} jeden Clip 1:1.`,
-		growCanvasNone: 'Jeder Clip wird schon 1:1 gezeigt.',
-		cropCanvasHint: 'Die Leinwand bekommt die Größe des größten Clips; nichts wird skaliert, Inhalt außerhalb ragt über den Rand.',
-		changeCanvas: 'Ändern',
-		applyCanvas: 'Übernehmen',
-		changeCanvasHint: 'Der Inhalt behält seine Größe und bleibt mittig; auf einer kleineren Leinwand ragt er evtl. über den Rand.',
 		fitCanvasToClip: 'Leinwand an Clip anpassen',
 		fitCanvasToClipHint: 'Die Leinwand bekommt die Originalgröße des sichtbaren Teils, der Clip füllt sie 1:1. Alles andere behält seine Größe.',
 		fitCanvasToClipSize: (w, h) => `Neue Größe: ${w} × ${h}.`,
