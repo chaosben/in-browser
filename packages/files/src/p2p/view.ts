@@ -44,6 +44,9 @@ export interface P2pView {
 	lastSync: number;
 	/** Another device is known to have changes this one is missing */
 	behind: boolean;
+	/** Connections to devices in the same network fail: the browser may not use the local network (an operating
+	 * system's permission), or the network keeps its devices apart */
+	localBlocked?: boolean;
 	/** Folders shared with a guest right now */
 	shares: ShareView[];
 	/** What the other ends of connections offer live now (`live-ends.ts`), with this device's paths */

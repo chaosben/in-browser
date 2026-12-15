@@ -138,6 +138,12 @@
 				{m.devices.selfAhead}
 			</p>
 		{/if}
+		{#if view.localBlocked}
+			<p role="alert" class="text-warning flex gap-1.5 text-xs">
+				<span class="icon-[material-symbols-light--wifi-off] size-4 shrink-0" aria-hidden="true"></span>
+				<span>{m.devices.localBlocked} <a class="link" href={resolve('/help/sync') + '#trouble'} target="_blank" rel="noopener">{m.devices.localBlockedHelp}</a></span>
+			</p>
+		{/if}
 		<ul class="flex flex-col gap-2">
 			{#if self}
 				<li class="flex items-start gap-2">

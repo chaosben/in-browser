@@ -316,6 +316,10 @@ const en = {
 		lastSeenVia: (ago: string, via: string) => `last seen ${ago} by ${via}`,
 		never: 'not seen yet',
 		unreachable: 'Online, but can’t be reached. The network probably blocks direct connections (e.g. mobile data or a company network).',
+		/** Connections to devices in the same network fail (`P2pView.localBlocked`) */
+		localBlocked:
+			'This browser can’t reach devices in your own network. On Android, allow the browser “Nearby devices” in the system settings (Apps → your browser → Permissions). Otherwise the Wi-Fi may keep its devices apart.',
+		localBlockedHelp: 'More about this',
 		outdated: 'Needs an update: open in-browser there and reload the page.',
 		newer: 'Runs a newer version: reload this page.',
 		lastSync: (ago: string) => `last synced ${ago}`,

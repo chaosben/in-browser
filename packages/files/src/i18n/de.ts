@@ -222,6 +222,7 @@ const de: FilesMessages = {
 		lastSeenVia: (ago, via) => `zuletzt ${ago} von ${via} gesehen`,
 		never: 'noch nicht gesehen',
 		unreachable: 'online, aber nicht erreichbar',
+		localBlocked: 'Dieser Browser erreicht keine Geräte in deinem Netz',
 		outdated: 'braucht ein Update von in-browser',
 		newer: 'hat eine neuere Version – lade diese Seite neu',
 		missing: (n, more) => (more ? `mehr als ${n} Änderungen fehlen` : n === 1 ? '1 Änderung fehlt' : `${n} Änderungen fehlen`),

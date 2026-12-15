@@ -34,6 +34,9 @@ const log = (...args: unknown[]) => console.log(new Date().toISOString(), ...arg
 const german = /^de\b/i.test(process.env.LC_ALL || process.env.LC_MESSAGES || process.env.LANG || Intl.DateTimeFormat().resolvedOptions().locale);
 const messages = german ? de : en;
 
+/** What `hub.log` always tells (the rest of the sync's log only with `IN_BROWSER_DEBUG`): who signed in on which
+ * way, and who held the one session at a time for how long – enough to see why a device waited, no paths */
+const LOGGED = new Set(['signIn.ok', 'signIn.rejected', 'peer.closed', 'session.end', 'session.error', 'serve.begin', 'serve.end', 'pass.failed', 'meet.failed']);
 /** What the sync replaces or deletes here is kept for a while (`sync/versions.ts`), next to the device's state */
 const versionsDir = join(instanceDir ?? '', 'versions');
 const tree = fsTree(folder, { versions: versionsDir });
@@ -82,7 +85,9 @@ async function device(onChange?: (view: P2pView) => void, meeting?: MeetingPoint
 			const disk = await statfs(folder);
 			return Math.max(0, disk.bavail * disk.bsize - DISK_RESERVE);
 		},
-		log: process.env.IN_BROWSER_DEBUG ? (event, data) => log(event, JSON.stringify(data)) : undefined
+		log: (event, data) => {
+			if (process.env.IN_BROWSER_DEBUG || LOGGED.has(event)) log(event, JSON.stringify(data));
+		}
 	});
 }
 

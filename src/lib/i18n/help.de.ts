@@ -256,6 +256,11 @@ const help: typeof enHelp = {
 				trouble: {
 					title: 'Wenn sich Geräte nicht verbinden',
 					items: {
+						localNetwork: {
+							title: '„Dieser Browser erreicht keine Geräte in deinem Netz“',
+							text: 'Steht in der Geräteliste und im Menü des Sync-Symbols, wenn Verbindungen zu Geräten in deinem eigenen Netz immer wieder scheitern, während das Internet funktioniert. Die Geräte verbinden sich dann bestenfalls über einen Hub („über den Hub verbunden“) oder gar nicht. Ab Android 17 lässt das System eine App nur mit der Berechtigung „Geräte in der Nähe“ ins lokale Netz – auch den Browser, und ein Update des Browsers kann das von einem Tag auf den anderen auslösen. Eine Website kann diese Berechtigung nicht anfragen; du gibst sie in den Systemeinstellungen: „Apps“ → dein Browser → „Berechtigungen“ → „Geräte in der Nähe“ → „Zulassen“. Danach verbinden sich die Geräte innerhalb einer Minute. Ist die Berechtigung da, trennt vielleicht das WLAN seine Geräte voneinander (Gastnetze, „Client-Isolation“ im Router).',
+							tip: 'Es ging bis vor Kurzem und die Geräte sind im selben WLAN? Prüfe zuerst die Berechtigung des Browsers. Es ging in diesem WLAN noch nie? Sieh im Router nach der Einstellung für Gäste oder getrennte Geräte.'
+						},
 						unreachable: {
 							title: '„Online, aber nicht erreichbar“',
 							text: 'Beide Geräte sind online, aber das Netz blockiert direkte Verbindungen – oft Mobilfunk, Firmen- oder Hotel-WLAN. Einen Umweg-Server von uns für Dateien gibt es nicht. Mit einem Hub, den beide Geräte erreichen, verbinden sie sich stattdessen über ihn: In der Geräteliste steht dann „über den Hub verbunden“. Das ist langsamer als eine direkte Verbindung, und die Dateien laufen verschlüsselt durch deinen Hub, sodass er sie nicht lesen kann. Ohne Hub versuch es im selben WLAN, oder richte zu Hause einen Hub mit freigegebenen Ports ein: Den erreichen deine Geräte fast überall.',
@@ -521,7 +526,7 @@ const help: typeof enHelp = {
 						},
 						logs: {
 							title: 'Protokoll',
-							text: 'Unter Linux mit „journalctl --user -u in-browser-hub@home -f“; auf jedem System in der Datei „hub.log“ im Ordner der Instanz.'
+							text: 'Unter Linux mit „journalctl --user -u in-browser-hub@home -f“; auf jedem System in der Datei „hub.log“ im Ordner der Instanz. Es nennt, welche Geräte online sind, wann sich eines angemeldet hat und auf welchem Weg, und wie lange jeder Abgleich mit einem Gerät gedauert hat – der Hub gleicht mit einem Gerät zugleich ab, die anderen warten so lange. Keine Dateinamen, außer bei Konfliktkopien.'
 						},
 						remove: {
 							title: 'Entfernen',
@@ -772,7 +777,7 @@ const help: typeof enHelp = {
 							options: {
 								folder: { label: 'Ordner auf deinem Rechner', text: 'Nur Chrome und Edge am Rechner.' },
 								screen: { label: 'Bildschirmaufnahme', text: 'Nur am Rechner; Systemton und Installieren nicht in Firefox.' },
-								sync: { label: 'Synchronisieren zwischen Geräten', text: 'Alle unterstützten Browser; auf dem Telefon nur, solange die Seite im Vordergrund ist.' }
+								sync: { label: 'Synchronisieren zwischen Geräten', text: 'Alle unterstützten Browser; auf dem Telefon nur, solange die Seite im Vordergrund ist. Ab Android 17 braucht der Browser die Systemberechtigung „Geräte in der Nähe“, um Geräte in deinem eigenen Netz zu erreichen.' }
 							}
 						},
 						language: {

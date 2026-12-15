@@ -260,6 +260,11 @@ const help = {
 				trouble: {
 					title: 'When devices don’t connect',
 					items: {
+						localNetwork: {
+							title: '“This browser can’t reach devices in your network”',
+							text: 'Shown in the device list and in the sync symbol’s menu when connections to devices in your own network keep failing while the internet works. Devices then connect through a hub at best (“connected through the hub”), or not at all. On Android 17 and later the system lets an app into the local network only with the permission “Nearby devices” – also the browser, and an update of the browser can bring this about from one day to the next. A website can’t ask for that permission; you give it in the system settings: “Apps” → your browser → “Permissions” → “Nearby devices” → “Allow”. The devices connect within a minute after that. If the permission is there, the Wi-Fi may keep its devices apart (guest networks, “client isolation” in the router).',
+							tip: 'It worked until recently and the devices are in the same Wi-Fi? Check the browser’s permission first. It never worked in this Wi-Fi? Look at the router’s setting for guests or isolated devices.'
+						},
 						unreachable: {
 							title: '“Online, but can’t be reached”',
 							text: 'Both devices are online, but the network blocks direct connections – often mobile data, company or hotel networks. There is no relay server of ours for files. With a hub that both devices reach, they connect through it instead: the device list then says “connected through the hub”. That is slower than a direct connection, and the files pass through your hub encrypted, so it can’t read them. Without a hub, try the same Wi-Fi, or set up a hub at home with forwarded ports: devices can reach it from almost anywhere.',
@@ -525,7 +530,7 @@ const help = {
 						},
 						logs: {
 							title: 'Logs',
-							text: 'On Linux with “journalctl --user -u in-browser-hub@home -f”; on every system in the file “hub.log” in the folder of the instance.'
+							text: 'On Linux with “journalctl --user -u in-browser-hub@home -f”; on every system in the file “hub.log” in the folder of the instance. It names which devices are online, when one signed in and on which way, and how long each sync with a device took – the hub syncs with one device at a time, the others wait that long. No file names, except for conflict copies.'
 						},
 						remove: {
 							title: 'Removing it',
@@ -776,7 +781,7 @@ const help = {
 							options: {
 								folder: { label: 'Folder on your computer', text: 'Only Chrome and Edge on a computer.' },
 								screen: { label: 'Screen recording', text: 'Only on a computer; system audio and installing not in Firefox.' },
-								sync: { label: 'Sync between devices', text: 'All supported browsers; on phones only while the page is in front.' }
+								sync: { label: 'Sync between devices', text: 'All supported browsers; on phones only while the page is in front. On Android 17 and later the browser needs the system permission “Nearby devices” to reach devices in your own network.' }
 							}
 						},
 						language: {

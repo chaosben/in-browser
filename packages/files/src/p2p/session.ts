@@ -49,13 +49,22 @@ const sameState = (a: FileState | null, b: FileState | null) => (!a || !b ? a ==
 /** Only one session at a time per device (it may drive one or answer one) */
 export class Gate {
 	busy = false;
-	enter(): boolean {
+	/** Who the running session is with and since when (for the log: why another device was turned away) */
+	holder = '';
+	since = 0;
+	enter(holder = ''): boolean {
 		if (this.busy) return false;
 		this.busy = true;
+		this.holder = holder;
+		this.since = Date.now();
 		return true;
 	}
 	leave() {
 		this.busy = false;
+	}
+	/** How long the running session has lasted, in ms */
+	get held(): number {
+		return this.busy ? Date.now() - this.since : 0;
 	}
 }
 
@@ -91,6 +100,8 @@ export interface ServeOptions {
 	trash?: (path: string) => Promise<void>;
 	/** This device's ledger (sessions with the devices of its group) */
 	ledger?: Keeper;
+	/** The driving device's name, for the log */
+	who?: () => string;
 	log?: LogFn;
 }
 
@@ -116,7 +127,7 @@ const stateToJson = (s: FileState | null): Json => (s ? { kind: s.kind, size: s.
  * Answers the requests of the driving device. Returns a function to call when the connection ends: it frees this
  * device for other sessions if the driver vanished in the middle of one.
  */
-export function serve(rpc: Pick<Rpc, 'handle'>, { tree, gate, onWrite, scope, allowDeletes, onEnd, setup, allowFolders, free, limit, room, reach, keep, trash, ledger: keeper, log }: ServeOptions): () => void {
+export function serve(rpc: Pick<Rpc, 'handle'>, { tree, gate, onWrite, scope, allowDeletes, onEnd, setup, allowFolders, free, limit, room, reach, keep, trash, ledger: keeper, who, log }: ServeOptions): () => void {
 	const reachable = (path: unknown) => typeof path === 'string' && (!reach || reach(normalize(path)));
 	const within = (path: unknown): string => {
 		if (!reachable(path)) throw new Error(`Not here: ${String(path)}`);
@@ -145,15 +156,20 @@ export function serve(rpc: Pick<Rpc, 'handle'>, { tree, gate, onWrite, scope, al
 	const release = () => {
 		void keepLedger(true).catch((e: unknown) => log?.('serve.ledgerFailed', { error: e instanceof Error ? e.message : String(e) }));
 		ledger = null;
-		if (holding) gate.leave();
+		if (holding) {
+			log?.('serve.end', { ms: gate.held });
+			gate.leave();
+		}
 		holding = false;
 	};
 	rpc.handle('begin', async () => {
-		holding = gate.enter();
+		// Refused: the log says which session is in the way and for how long already
+		const busy = gate.busy ? { busyWith: gate.holder || '?', busyFor: gate.held } : {};
+		holding = gate.enter(who?.() ?? '');
 		copies = new Map();
 		const allow = holding && !!allowDeletes?.();
 		const settingUp = !!setup?.();
-		log?.('serve.begin', { accepted: holding, allowDeletes: allow, setup: settingUp });
+		log?.('serve.begin', { accepted: holding, allowDeletes: allow, setup: settingUp, ...busy });
 		const value = { accepted: holding, allowDeletes: allow, setup: settingUp, allowFolders: allowFolders?.() ?? [], free: (await free?.()) ?? null, limit: (await limit?.()) ?? null };
 		return { value };
 	});
@@ -294,6 +310,8 @@ export interface DriveOptions {
 	confirm?: (local: Snapshot, remote: Snapshot) => boolean | Promise<boolean>;
 	onWrite?: (path: string) => void;
 	onProgress?: (done: number, total: number) => void;
+	/** The other device's name, for the log */
+	who?: string;
 	log?: LogFn;
 }
 
@@ -314,7 +332,10 @@ export interface DriveResult extends Omit<SyncResult, 'held'> {
 export async function drive(rpc: Rpc, options: DriveOptions): Promise<DriveResult> {
 	const { gate } = options;
 	const empty: DriveResult = { applied: 0, failed: 0, skipped: 0, conflicts: [], pendingDeletes: 0, heldFolders: [] };
-	if (!gate.enter()) return { ...empty, busy: true };
+	if (!gate.enter(options.who ?? '')) {
+		options.log?.('session.waits', { busyWith: gate.holder || '?', busyFor: gate.held });
+		return { ...empty, busy: true };
+	}
 	try {
 		const begun = (await rpc.call('begin')) as unknown as Begun;
 		if (!begun.accepted) return { ...empty, busy: true };

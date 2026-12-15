@@ -61,7 +61,10 @@ export interface P2pState {
 	/** Just joined: waits for the user's folder choice before anything is transferred */
 	setupPending?: true;
 	/** How this device reaches the hub directly next time (`meet.ts`; only this device's own, never passed on) */
-	hub?: HubTicket;
+	hub?: HubTicket & {
+		/** Starts at which the hub didn't answer it (`dialHub`) */
+		tries?: number;
+	};
 }
 
 export const emptyState = (): P2pState => ({ v: STATE_VERSION, ops: [], scope: [], log: [], vector: {}, devices: {}, invites: [] });

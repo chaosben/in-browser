@@ -183,4 +183,27 @@ describe('the hub as meeting point', { timeout: 60_000 }, () => {
 		await until(() => online(a3, 'H'), 15_000, 'A directly');
 		expect(await foundAs(a3, 'H')).toBe('ticket');
 	});
+
+	it('keeps a ticket the hub didn’t answer once and reaches the hub with it at the next start', async () => {
+		const network = relays();
+		const meeting = meetingPoint();
+		const h = await device(network, 'H', { meeting });
+		const a = await device(network, 'A', { direct: { ...browserDirect, dial: (ticket) => meeting.dial(ticket) } });
+		await h.device.createGroup('H');
+		await a.device.join((await h.device.invite()).code, 'A');
+		await until(() => !!a.device.state.hub, 20_000, 'ticket');
+		const first = a.device.state.hub!.ticket.ufrag;
+
+		// The hub is away for a moment, and A doesn't find it on the relays either: no new ticket
+		a.device.stop();
+		const silent: Direct = { ...browserDirect, dial: () => Promise.reject(new Error('timeout')) };
+		const a2 = await device(relays(), 'A', { direct: silent }, a.store, a.tree);
+		await until(() => a2.device.state.hub?.tries === 1, 10_000, 'the try is counted');
+		expect(a2.device.state.hub!.ticket.ufrag).toBe(first);
+
+		a2.device.stop();
+		const a3 = await device(relays(), 'A', { direct: { ...browserDirect, dial: (ticket) => meeting.dial(ticket) } }, a2.store, a2.tree);
+		await until(() => online(a3, 'H'), 15_000, 'A directly');
+		expect(await foundAs(a3, 'H')).toBe('ticket');
+	});
 });

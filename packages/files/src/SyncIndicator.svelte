@@ -96,6 +96,7 @@
 			return { label, tone: 'warn' };
 		}
 		if (selfBehind) return { label: p.selfBehind, tone: 'warn' };
+		if (view.localBlocked) return { label: p.localBlocked, tone: 'warn', quiet: true };
 		if (behind) return { label: p.probablyBehind(behind.name), tone: 'warn', quiet: true };
 		if (devices && !online.length) return allUpToDate ? { label: p.allUpToDate, tone: 'ok' } : { label: p.waiting, tone: 'idle' };
 		if (devices) return { label: p.connected(online.length, others.length), tone: 'ok' };
@@ -134,6 +135,8 @@
 		if (view.live.length) entries.push({ separator: true });
 		if (devices) {
 			for (const d of others) entries.push({ heading: deviceLine(d) });
+			// What to do about it is on the help page (a new tab: the tool stays as it is)
+			if (view.localBlocked) entries.push({ label: t.p2p.localBlocked, icon: 'icon-[material-symbols-light--wifi-off]', run: () => window.open('/help/sync#trouble', '_blank', 'noopener') });
 			entries.push({ separator: true });
 		}
 if (syncStatus.folder) {

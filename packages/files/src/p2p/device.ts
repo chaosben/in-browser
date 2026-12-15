@@ -67,6 +67,11 @@ const ALLOW_DELETES_FOR = 60_000;
 const LIVE_CONNECT_WAIT = 15_000;
 /** Reaching the hub directly waits this long before the relays are used (it took about 160 ms in a local network) */
 const DIAL_WAIT = 4000;
+/** A ticket the hub didn't answer is tried this often (once per start) before it is forgotten */
+const DIAL_TRIES = 3;
+/** Failed connections to devices in the same network within `LOCAL_HOLD` that make the view say so */
+const LOCAL_FAILURES = 2;
+const LOCAL_HOLD = 3 * 60_000;
 /** A connection to another device through the hub waits this long to open */
 const CALL_WAIT = 20_000;
 /** A device the hub couldn't connect this one with is tried again after this long */
@@ -172,6 +177,12 @@ export class Device {
 	/** Signed-in connections to a device besides the one used (`rankOf`) */
 	private spares = new Map<string, Peer[]>();
 	private unreachable = new Set<string>();
+	/** Which device a peer of a room on the relays is (known once it signed in), to name it when it can't be reached */
+	private met = new Map<string, string>();
+	/** When connections to devices in the same network failed (`same-network.ts`), the newest last */
+	private localFailures: number[] = [];
+	private localTimer?: ReturnType<typeof setTimeout>;
+	private offLocalFailure?: () => void;
 	private outdated = new Set<string>();
 	/** Devices with a newer protocol version (this one needs the update) */
 	private newer = new Set<string>();
@@ -277,6 +288,7 @@ export class Device {
 		this.state.invites = this.state.invites.filter((invite) => invite.expires > this.now());
 		this.group = resolve(this.state.ops, this.state.rooms);
 		this.options.meeting?.onLink((link, device) => this.attach(link, 'ticket', device));
+		this.offLocalFailure = this.options.network.onLocalFailure?.(() => this.localFailed());
 		this.log('device.start', { self: this.nameOf(this.identity.id), members: this.group ? [...this.group.members.keys()].map((id) => this.nameOf(id)) : [], scope: this.state.scope });
 		await this.connect();
 		await this.endExpired();
@@ -311,6 +323,8 @@ export class Device {
 		clearInterval(this.interval);
 		clearTimeout(this.tellTimer);
 		clearTimeout(this.graceTimer);
+		clearTimeout(this.localTimer);
+		this.offLocalFailure?.();
 		this.leaveDevices();
 		for (const room of this.shareRooms.values()) room.leave();
 		this.shareRooms.clear();
@@ -846,10 +860,16 @@ export class Device {
 			if (this.rooms.has(id)) continue;
 			// The current room goes to the hub first (a browser with a ticket); old rooms, pairing and shares stay on the relays
 			const room = id === current && this.options.direct && !this.stopped ? (this.hubRoom = new HubRoom(() => this.dialHub(), () => this.enter(id, secret))) : this.enter(id, secret);
-			room.onLink((link, peerId) => this.attach(link, room instanceof HubRoom && peerId === 'hub' ? 'ticket' : 'relays', undefined, id !== current));
+			room.onLink((link, peerId) => {
+				const direct = room instanceof HubRoom && peerId === 'hub';
+				this.attach(link, direct ? 'ticket' : 'relays', undefined, id !== current, direct ? undefined : peerId);
+			});
 			room.onUnreachable?.((peerId) => {
-				this.log('peer.unreachable', { peer: this.nameOf(peerId) });
-				this.unreachable.add(peerId);
+				// The room names its own ids: the device is known when it signed in before
+				const device = this.met.get(peerId);
+				this.log('peer.unreachable', { peer: device ? this.nameOf(device) : '?', room: peerId.slice(0, 6), oldRoom: id !== current });
+				if (!device) return;
+				this.unreachable.add(device);
 				this.emit();
 			});
 			this.rooms.set(id, room);
@@ -898,7 +918,7 @@ export class Device {
 
 	/** A device connected (in a group room, through the hub or with its ticket – then it must be `expected`): sign in
 	 * both ways, then sync */
-	private attach(link: Link, found: Found = 'relays', expected?: string, oldRoom = false) {
+	private attach(link: Link, found: Found = 'relays', expected?: string, oldRoom = false, roomPeer?: string) {
 		const rpc = new Rpc(link);
 		const epoch = this.epoch;
 		const current = () => epoch === this.epoch && !this.state.removed;
@@ -925,6 +945,7 @@ export class Device {
 			{
 				tree: this.options.tree,
 				gate: this.gate,
+				who: () => (peerId ? this.nameOf(peerId) : '?'),
 				onWrite: (path) => this.ownWrite(path),
 				scope: () => this.state.scope,
 				reach: (path) => inScope(path, this.state.scope),
@@ -1011,6 +1032,9 @@ export class Device {
 					return refuse();
 				}
 				peerId = answer.id;
+				if (roomPeer) this.met.set(roomPeer, peerId);
+				// A device reached without the hub's help: the local network lets connections through
+				if (found !== 'pass') this.localWorks();
 				this.outdated.delete(peerId);
 				this.newer.delete(peerId);
 				this.unreachable.delete(peerId);
@@ -1119,6 +1143,32 @@ export class Device {
 		this.peers.get(id)?.rpc.close();
 	}
 
+	// --- The local network ---
+
+	/** A connection to a device in the same network failed: after `LOCAL_FAILURES` within `LOCAL_HOLD` the view says
+	 * that the local network lets nothing through, until a device is reached directly or nothing failed for that long */
+	private localFailed() {
+		if (this.stopped) return;
+		const now = Date.now();
+		this.localFailures = [...this.localFailures.filter((time) => now - time < LOCAL_HOLD), now];
+		this.log('network.localFailed', { count: this.localFailures.length });
+		clearTimeout(this.localTimer);
+		this.localTimer = setTimeout(() => this.localWorks(), LOCAL_HOLD);
+		if (this.localFailures.length >= LOCAL_FAILURES) this.emit();
+	}
+
+	private localWorks() {
+		if (!this.localFailures.length) return;
+		const shown = this.localBlocked;
+		this.localFailures = [];
+		clearTimeout(this.localTimer);
+		if (shown) this.emit();
+	}
+
+	private get localBlocked(): boolean {
+		return this.localFailures.length >= LOCAL_FAILURES;
+	}
+
 	// --- The hub as meeting point (`meet.ts`) ---
 
 	/** Reaches the hub with this device's ticket; null when there is none or the hub doesn't answer in time */
@@ -1132,10 +1182,13 @@ export class Device {
 			this.log('hub.reached', { hub: this.nameOf(kept.hub), ms: Date.now() - started });
 			return link;
 		} catch (e) {
-			this.log('hub.notReached', { hub: this.nameOf(kept.hub), error: e instanceof Error ? e.message : String(e) });
-			// A ticket works once: the next start doesn't wait for it again (the next sign-in brings a new one)
+			const tries = (kept.tries ?? 0) + 1;
+			this.log('hub.notReached', { hub: this.nameOf(kept.hub), error: e instanceof Error ? e.message : String(e), tries });
+			// The hub may only have been away for a moment (asleep, the network not up yet): the ticket is tried at the
+			// next starts too, and forgotten after `DIAL_TRIES` – every try makes the start wait (a sign-in through the
+			// relays brings a new one meanwhile)
 			if (this.state.hub === kept) {
-				this.state.hub = undefined;
+				this.state.hub = tries < DIAL_TRIES ? { ...kept, tries } : undefined;
 				await this.save();
 			}
 			return null;
@@ -1436,15 +1489,18 @@ export class Device {
 		if (this.state.setupPending) return;
 		peer.running = true;
 		let result: DriveResult | null = null;
+		let began = 0;
 		try {
 			const info = this.state.devices[peer.id];
 			const base = await this.options.store.loadBase(peer.id);
 			const names = (id: string) => this.group?.members.get(id)?.name ?? '';
 			const allow = this.deletesAllowed();
 			this.log('session.start', { peer: this.nameOf(peer.id), base: base.size, theirScope: info?.scope ?? [] });
+			began = Date.now();
 			result = await drive(peer.rpc, {
 				tree: this.options.tree,
 				gate: this.gate,
+				who: this.nameOf(peer.id),
 				scope: { mine: this.state.scope, theirs: info?.scope ?? [] },
 				base,
 				saveBase: (b) => this.options.store.saveBase(peer.id, b),
@@ -1484,6 +1540,7 @@ export class Device {
 			console.warn('[P2P] sync failed', e);
 			this.log('session.error', { peer: this.nameOf(peer.id), error: e instanceof Error ? e.message : String(e) });
 		} finally {
+			if (began && !result?.busy && !result?.setup) this.log('session.end', { peer: this.nameOf(peer.id), ms: Date.now() - began });
 			peer.running = false;
 			peer.syncing = null;
 			this.emit();
@@ -1760,7 +1817,8 @@ export class Device {
 			state: 'online',
 			self: { id: this.identity.id, name: group.members.get(this.identity.id)?.name ?? '' },
 			devices,
-			behind: devices.some((d) => d.missing?.ahead)
+			behind: devices.some((d) => d.missing?.ahead),
+			localBlocked: this.localBlocked
 		};
 	}
 
