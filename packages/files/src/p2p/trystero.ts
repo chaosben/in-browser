@@ -19,10 +19,10 @@ export interface TrysteroOptions {
 }
 
 export const createTrysteroNetwork = ({ rtcPolyfill, relays = RELAYS }: TrysteroOptions = {}): Network => {
-	const localFailures = new Set<() => void>();
+	const localFailures = new Set<(address?: string) => void>();
 	// A browser's connections are watched (made on the first room: nothing of the browser is touched on import)
 	let watched: typeof RTCPeerConnection | undefined;
-	const connections = () => rtcPolyfill ?? (typeof RTCPeerConnection === 'undefined' ? undefined : (watched ??= watchedConnections(() => localFailures.forEach((handler) => handler()))));
+	const connections = () => rtcPolyfill ?? (typeof RTCPeerConnection === 'undefined' ? undefined : (watched ??= watchedConnections((address) => localFailures.forEach((handler) => handler(address)))));
 	return {
 		onLocalFailure(handler) {
 			localFailures.add(handler);

@@ -302,8 +302,11 @@ const de: Messages = {
 		never: 'noch nicht gesehen',
 		unreachable: 'Online, aber nicht erreichbar. Vermutlich blockiert das Netz direkte Verbindungen (z. B. Mobilfunk oder Firmen-WLAN).',
 		localBlocked:
-			'Dieser Browser erreicht keine Geräte in deinem eigenen Netz. Unter Android: Erlaube dem Browser in den Systemeinstellungen „Geräte in der Nähe“ (Apps → dein Browser → Berechtigungen). Sonst trennt vielleicht das WLAN seine Geräte voneinander.',
+			'Dieser Browser erreicht keine Geräte in deinem eigenen Netz. Vermutlich fehlt ihm die Berechtigung für das lokale Netz – oder das WLAN trennt seine Geräte voneinander.',
 		localBlockedHelp: 'Mehr dazu',
+		localAllow: 'Zugriff erlauben',
+		localAllowed: 'Zugriff erlaubt. Die Geräte verbinden sich innerhalb einer Minute.',
+		localRefused: 'Der Browser hat es nicht erlaubt. Erlaube es in den Einstellungen – „Mehr dazu“ nennt den Weg.',
 		outdated: 'Braucht ein Update: Öffne dort in-browser und lade die Seite neu.',
 		newer: 'Hat eine neuere Version: Lade diese Seite neu.',
 		lastSync: (ago) => `zuletzt synchronisiert ${ago}`,

@@ -223,6 +223,8 @@ const de: FilesMessages = {
 		never: 'noch nicht gesehen',
 		unreachable: 'online, aber nicht erreichbar',
 		localBlocked: 'Dieser Browser erreicht keine Geräte in deinem Netz',
+		localAllow: 'Zugriff auf das lokale Netz erlauben',
+		localAllowed: 'Zugriff auf das lokale Netz erlaubt. Deine Geräte verbinden sich innerhalb einer Minute.',
 		outdated: 'braucht ein Update von in-browser',
 		newer: 'hat eine neuere Version – lade diese Seite neu',
 		missing: (n, more) => (more ? `mehr als ${n} Änderungen fehlen` : n === 1 ? '1 Änderung fehlt' : `${n} Änderungen fehlen`),

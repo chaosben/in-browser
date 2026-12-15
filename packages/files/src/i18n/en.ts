@@ -250,6 +250,8 @@ const en = {
 		unreachable: 'online, but not reachable',
 		/** Connections to devices in the same network fail (`P2pView.localBlocked`) */
 		localBlocked: 'This browser can’t reach devices in your network',
+		localAllow: 'Allow access to the local network',
+		localAllowed: 'Access to the local network allowed. Your devices connect within a minute.',
 		outdated: 'needs an update of in-browser',
 		newer: 'has a newer version – reload this page',
 		missing: (n: number, more: boolean) =>

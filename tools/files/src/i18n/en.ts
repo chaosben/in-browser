@@ -318,8 +318,11 @@ const en = {
 		unreachable: 'Online, but can’t be reached. The network probably blocks direct connections (e.g. mobile data or a company network).',
 		/** Connections to devices in the same network fail (`P2pView.localBlocked`) */
 		localBlocked:
-			'This browser can’t reach devices in your own network. On Android, allow the browser “Nearby devices” in the system settings (Apps → your browser → Permissions). Otherwise the Wi-Fi may keep its devices apart.',
+			'This browser can’t reach devices in your own network. It probably lacks the permission for the local network – or the Wi-Fi keeps its devices apart.',
 		localBlockedHelp: 'More about this',
+		localAllow: 'Allow access',
+		localAllowed: 'Access allowed. The devices connect within a minute.',
+		localRefused: 'The browser didn’t allow it. Allow it in the settings – “More about this” names the way.',
 		outdated: 'Needs an update: open in-browser there and reload the page.',
 		newer: 'Runs a newer version: reload this page.',
 		lastSync: (ago: string) => `last synced ${ago}`,

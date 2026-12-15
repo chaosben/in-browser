@@ -6,8 +6,8 @@ import type { Link } from './link.js';
 export interface Network {
 	join(roomId: string, password: string): NetworkRoom;
 	/** A connection to a device in the same network failed (`same-network.ts`): the local network lets nothing
-	 * through. Returns how to stop listening. */
-	onLocalFailure?(handler: () => void): () => void;
+	 * through; `address`: one of that device there (`host:port`), when it named one. Returns how to stop listening. */
+	onLocalFailure?(handler: (address?: string) => void): () => void;
 }
 
 export interface NetworkRoom {

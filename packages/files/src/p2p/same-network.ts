@@ -44,13 +44,29 @@ export function sameNetwork(local: string | undefined | null, remote: string | u
 	return false;
 }
 
+/** An address of the other end in the local network, as `host:port` (a private IPv4 address first, else an IPv6
+ * address of a /64 both ends have) – what a page can send a request to, so the browser asks for the local network */
+export function localAddressOf(local: string | undefined | null, remote: string | undefined | null): string | undefined {
+	const mine = networksOf(local);
+	let v6: string | undefined;
+	for (const line of (remote ?? '').split(/\r?\n/)) {
+		const match = /^a=candidate:\S+ \d+ udp \d+ (\S+) (\d+) typ host/i.exec(line);
+		if (!match) continue;
+		const [, address, port] = match;
+		if (/^\d+\.\d+\.\d+\.\d+$/.test(address) && privateV4(address) && !address.startsWith('127.')) return `${address}:${port}`;
+		const prefix = address.includes(':') ? prefixOf(address) : null;
+		if (prefix && mine.has(prefix)) v6 ??= `[${address}]:${port}`;
+	}
+	return v6;
+}
+
 /** Checks without an answer for this long count as failed (a connection given up before the browser says so) */
 const SILENT = 10_000;
 
-/** A connection that failed although both ends are in the same network is reported to `report` – when the browser
+/** A connection that failed although both ends are in the same network is reported to `report` (with an address of the other end there, `localAddressOf`) – when the browser
  * calls it failed, or when it is closed after `SILENT` of checks without ever connecting. A plain function that
  * returns the connection (`new` then gives that one), so nothing depends on subclassing the browser's class. */
-export function watchedConnections(report: () => void): typeof RTCPeerConnection {
+export function watchedConnections(report: (address?: string) => void): typeof RTCPeerConnection {
 	function Watched(configuration?: RTCConfiguration) {
 		const connection = new RTCPeerConnection(configuration);
 		let done = false;
@@ -58,14 +74,20 @@ export function watchedConnections(report: () => void): typeof RTCPeerConnection
 		const judge = () => {
 			if (done) return;
 			done = true;
-			if (sameNetwork(connection.localDescription?.sdp, connection.remoteDescription?.sdp)) report();
+			const local = connection.localDescription?.sdp;
+			const remote = connection.remoteDescription?.sdp;
+			if (sameNetwork(local, remote)) report(localAddressOf(local, remote));
 		};
-		connection.addEventListener('iceconnectionstatechange', () => {
+		// Both states are asked: Chrome on Android called such a connection failed (`connectionState`) while its ICE
+		// state stayed `disconnected` (seen 2026-12-15)
+		const changed = () => {
 			const state = connection.iceConnectionState;
 			if (state === 'checking') checking ||= Date.now();
-			else if (state === 'connected' || state === 'completed') done = true;
-			else if (state === 'failed') judge();
-		});
+			if (state === 'connected' || state === 'completed') done = true;
+			else if (state === 'failed' || connection.connectionState === 'failed') judge();
+		};
+		connection.addEventListener('iceconnectionstatechange', changed);
+		connection.addEventListener('connectionstatechange', changed);
 		const close = connection.close.bind(connection);
 		connection.close = () => {
 			if (checking && Date.now() - checking >= SILENT) judge();

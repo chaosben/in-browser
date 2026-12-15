@@ -2,6 +2,7 @@
 	import { ask } from '@in-browser/brand/ui/confirm.svelte.js';
 	import { toast } from '@in-browser/brand/ui/toast.svelte.js';
 	import { formatAgo } from '@in-browser/files/format.js';
+	import { askLocalNetwork, canAskLocalNetwork } from '@in-browser/files/local-network.js';
 	import { list, remove } from '@in-browser/files/fs.js';
 	import type { DeviceView } from '@in-browser/files/p2p/view.js';
 	import {
@@ -84,6 +85,30 @@
 		if (name && name !== self?.name) run(() => renameDevice(name));
 	}
 
+	/** The browser can be asked for the local network (only looked up while the hint shows) */
+	let canAllow = $state(false);
+	let allowing = $state(false);
+	$effect(() => {
+		if (!view.localBlocked) return;
+		let current = true;
+		void canAskLocalNetwork().then((can) => {
+			if (current) canAllow = can;
+		});
+		return () => {
+			current = false;
+		};
+	});
+
+	async function allowLocal(address: string) {
+		allowing = true;
+		try {
+			if (await askLocalNetwork(address)) toast(m.devices.localAllowed, 'success');
+			else toast(m.devices.localRefused, 'warning', 8000);
+		} finally {
+			allowing = false;
+		}
+	}
+
 	function stateText(d: DeviceView) {
 		if (d.outdated) return m.devices.outdated;
 		if (d.newer) return m.devices.newer;
@@ -141,7 +166,13 @@
 		{#if view.localBlocked}
 			<p role="alert" class="text-warning flex gap-1.5 text-xs">
 				<span class="icon-[material-symbols-light--wifi-off] size-4 shrink-0" aria-hidden="true"></span>
-				<span>{m.devices.localBlocked} <a class="link" href={resolve('/help/sync') + '#trouble'} target="_blank" rel="noopener">{m.devices.localBlockedHelp}</a></span>
+				<span class="flex flex-col items-start gap-1">
+					<span>{m.devices.localBlocked} <a class="link" href={resolve('/help/sync') + '#trouble'} target="_blank" rel="noopener">{m.devices.localBlockedHelp}</a></span>
+					{#if canAllow && view.localAddress}
+						{@const address = view.localAddress}
+						<button class="btn btn-xs btn-primary" disabled={allowing} onclick={() => allowLocal(address)}>{m.devices.localAllow}</button>
+					{/if}
+				</span>
 			</p>
 		{/if}
 		<ul class="flex flex-col gap-2">

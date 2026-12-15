@@ -47,6 +47,9 @@ export interface P2pView {
 	/** Connections to devices in the same network fail: the browser may not use the local network (an operating
 	 * system's permission), or the network keeps its devices apart */
 	localBlocked?: boolean;
+	/** An address of a device there (`host:port`), from the first failed connection on: a request to it makes the browser ask for the local network
+	 * (`local-network.ts`) */
+	localAddress?: string;
 	/** Folders shared with a guest right now */
 	shares: ShareView[];
 	/** What the other ends of connections offer live now (`live-ends.ts`), with this device's paths */

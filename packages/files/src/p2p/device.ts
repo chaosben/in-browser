@@ -182,6 +182,8 @@ export class Device {
 	/** When connections to devices in the same network failed (`same-network.ts`), the newest last */
 	private localFailures: number[] = [];
 	private localTimer?: ReturnType<typeof setTimeout>;
+	/** An address of a device in the local network that wasn't reached (`host:port`) */
+	private localAddress?: string;
 	private offLocalFailure?: () => void;
 	private outdated = new Set<string>();
 	/** Devices with a newer protocol version (this one needs the update) */
@@ -288,7 +290,7 @@ export class Device {
 		this.state.invites = this.state.invites.filter((invite) => invite.expires > this.now());
 		this.group = resolve(this.state.ops, this.state.rooms);
 		this.options.meeting?.onLink((link, device) => this.attach(link, 'ticket', device));
-		this.offLocalFailure = this.options.network.onLocalFailure?.(() => this.localFailed());
+		this.offLocalFailure = this.options.network.onLocalFailure?.((address) => this.localFailed(address));
 		this.log('device.start', { self: this.nameOf(this.identity.id), members: this.group ? [...this.group.members.keys()].map((id) => this.nameOf(id)) : [], scope: this.state.scope });
 		await this.connect();
 		await this.endExpired();
@@ -1147,26 +1149,33 @@ export class Device {
 
 	/** A connection to a device in the same network failed: after `LOCAL_FAILURES` within `LOCAL_HOLD` the view says
 	 * that the local network lets nothing through, until a device is reached directly or nothing failed for that long */
-	private localFailed() {
+	private localFailed(address?: string) {
 		if (this.stopped) return;
+		this.localAddress = address ?? this.localAddress;
 		const now = Date.now();
 		this.localFailures = [...this.localFailures.filter((time) => now - time < LOCAL_HOLD), now];
 		this.log('network.localFailed', { count: this.localFailures.length });
 		clearTimeout(this.localTimer);
 		this.localTimer = setTimeout(() => this.localWorks(), LOCAL_HOLD);
-		if (this.localFailures.length >= LOCAL_FAILURES) this.emit();
+		// The first one already names the address (the browser is asked for the local network, `local-network.ts`)
+		this.emit();
 	}
 
 	private localWorks() {
 		if (!this.localFailures.length) return;
-		const shown = this.localBlocked;
 		this.localFailures = [];
 		clearTimeout(this.localTimer);
-		if (shown) this.emit();
+		this.emit();
 	}
 
 	private get localBlocked(): boolean {
 		return this.localFailures.length >= LOCAL_FAILURES;
+	}
+
+	/** The hub's address in the local network, from this device's ticket */
+	private hubAddress(): string | undefined {
+		const host = this.state.hub?.ticket.hosts.find(([address]) => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(address));
+		return host && `${host[0]}:${host[1]}`;
 	}
 
 	// --- The hub as meeting point (`meet.ts`) ---
@@ -1818,7 +1827,8 @@ export class Device {
 			self: { id: this.identity.id, name: group.members.get(this.identity.id)?.name ?? '' },
 			devices,
 			behind: devices.some((d) => d.missing?.ahead),
-			localBlocked: this.localBlocked
+			localBlocked: this.localBlocked,
+			localAddress: this.localFailures.length ? (this.localAddress ?? this.hubAddress()) : undefined
 		};
 	}
 

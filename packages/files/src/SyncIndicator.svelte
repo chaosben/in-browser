@@ -4,6 +4,7 @@
 	import { openMenuAbove, type MenuEntry } from '@in-browser/brand/ui/context-menu.svelte.js';
 	import { toast } from '@in-browser/brand/ui/toast.svelte.js';
 	import { formatAgo } from './format.js';
+	import { askLocalNetwork, askLocalNetworkOnce, canAskLocalNetwork } from './local-network.js';
 	import { filesMessages } from './i18n/index.svelte.js';
 	import { basename } from './path.js';
 	import type { DeviceView } from './p2p/view.js';
@@ -60,6 +61,23 @@
 	});
 
 	const view = $derived(p2pStatus.view);
+	// A device in the same network wasn't reached: the browser is asked for the local network, by itself
+	$effect(() => {
+		const address = view.localAddress;
+		if (address) void askLocalNetworkOnce(address).then((granted) => granted && toast(t.p2p.localAllowed, 'success'));
+	});
+	/** The browser can be asked for the local network (only looked up while the hint shows) */
+	let canAllow = $state(false);
+	$effect(() => {
+		if (!view.localBlocked) return;
+		let current = true;
+		void canAskLocalNetwork().then((can) => {
+			if (current) canAllow = can;
+		});
+		return () => {
+			current = false;
+		};
+	});
 	const others = $derived(view.devices.filter((d) => !d.self));
 	const online = $derived(others.filter((d) => d.online));
 	const syncing = $derived(others.find((d) => d.syncing));
@@ -136,6 +154,8 @@
 		if (devices) {
 			for (const d of others) entries.push({ heading: deviceLine(d) });
 			// What to do about it is on the help page (a new tab: the tool stays as it is)
+			const address = view.localAddress;
+			if (view.localBlocked && address && canAllow) entries.push({ label: t.p2p.localAllow, icon: 'icon-[material-symbols-light--wifi]', run: () => void askLocalNetwork(address) });
 			if (view.localBlocked) entries.push({ label: t.p2p.localBlocked, icon: 'icon-[material-symbols-light--wifi-off]', run: () => window.open('/help/sync#trouble', '_blank', 'noopener') });
 			entries.push({ separator: true });
 		}
