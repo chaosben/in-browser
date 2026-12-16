@@ -95,8 +95,8 @@ const de: typeof help = {
 			},
 			search: {
 				title: 'Suche',
-				text: 'Findet Text in der ganzen PDF und listet jeden Treffer mit den Wörtern drumherum; die Treffer sind auf den Seiten markiert. Eingabe oder die Pfeile gehen zum nächsten und vorherigen Treffer; „Groß-/Kleinschreibung beachten“ unterscheidet große und kleine Buchstaben. Eingescannte Seiten (Bilder von Text) lassen sich nicht durchsuchen.',
-				keys: [['Strg', 'F'], ['Eingabe'], ['Umschalt', 'Eingabe']]
+				text: 'Findet Text in der ganzen PDF und listet jeden Treffer mit den Wörtern drumherum; die Treffer sind auf den Seiten markiert. Eingabe oder die Pfeile gehen zum nächsten und vorherigen Treffer; „Groß-/Kleinschreibung beachten“ unterscheidet große und kleine Buchstaben. Das × im Feld („Suche beenden“) oder Esc, während du im Feld bist, beendet die Suche: Feld, Liste und die Markierungen auf den Seiten werden geleert – ebenso, wenn du das Feld selbst leerst. Das Schließen des Seitenfelds lässt die Markierungen stehen, sodass du mit ihnen weiterlesen kannst. Eingescannte Seiten (Bilder von Text) lassen sich nicht durchsuchen.',
+				keys: [['Strg', 'F'], ['Eingabe'], ['Umschalt', 'Eingabe'], ['Esc']]
 			},
 			selectText: {
 				title: 'Text auswählen',

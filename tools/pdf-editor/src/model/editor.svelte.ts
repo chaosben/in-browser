@@ -108,6 +108,13 @@ export class EditorState {
 		}
 	}
 
+	/** Ends the search: nothing is looked for and no hit is marked any more */
+	endSearch() {
+		this.search.query = '';
+		this.hits = [];
+		this.hit = -1;
+	}
+
 	/** The pages changed (rotated): the hits are looked for again where they are now, the view stays */
 	async refind() {
 		const doc = this.doc;

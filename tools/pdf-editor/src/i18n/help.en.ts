@@ -98,8 +98,8 @@ const help = {
 			},
 			search: {
 				title: 'Search',
-				text: 'Finds text in the whole PDF and lists every hit with the words around it; the hits are marked on the pages. Enter or the arrows go to the next and previous hit; “Match case” tells capital and small letters apart. Scanned pages (pictures of text) can’t be searched.',
-				keys: [['Ctrl', 'F'], ['Enter'], ['Shift', 'Enter']]
+				text: 'Finds text in the whole PDF and lists every hit with the words around it; the hits are marked on the pages. Enter or the arrows go to the next and previous hit; “Match case” tells capital and small letters apart. The × in the field (“End search”) or Esc while you are in the field ends the search: the field, the list and the marks on the pages are emptied – so does emptying the field yourself. Closing the side panel keeps the marks, so you can read on with them. Scanned pages (pictures of text) can’t be searched.',
+				keys: [['Ctrl', 'F'], ['Enter'], ['Shift', 'Enter'], ['Esc']]
 			},
 			selectText: {
 				title: 'Selecting text',

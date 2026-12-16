@@ -768,6 +768,7 @@ const en = {
 		noAttachments: 'This PDF has no attachments.',
 		noLayers: 'This PDF has no layers.',
 		searchPlaceholder: 'Find in the PDF',
+		endSearch: 'End search',
 		searching: 'Searching …',
 		results: (n: number) => (n === 1 ? '1 result' : `${n} results`),
 		noResults: 'Nothing found.',

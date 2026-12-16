@@ -767,6 +767,7 @@ const de: Messages = {
 		noAttachments: 'Diese PDF hat keine Anhänge.',
 		noLayers: 'Diese PDF hat keine Ebenen.',
 		searchPlaceholder: 'In der PDF suchen',
+		endSearch: 'Suche beenden',
 		searching: 'Suche läuft …',
 		results: (n) => (n === 1 ? '1 Treffer' : `${n} Treffer`),
 		noResults: 'Nichts gefunden.',

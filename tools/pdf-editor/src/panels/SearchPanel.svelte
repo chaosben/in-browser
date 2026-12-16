@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Search in the whole PDF: Enter finds (again: the next hit), Shift+Enter the previous one; every hit listed with
-	// the words around it, marked on the pages.
+	// the words around it, marked on the pages. The × in the field, Esc in it or emptying it ends the search; closing
+	// the panel keeps the marks (on phones it closes after a tap on a hit).
 	import type { PanelProps } from '@in-browser/brand/panels.js';
 	import { m } from '#lib/i18n/index.js';
 	import type { EditorState } from '#lib/model/editor.svelte.js';
@@ -9,6 +10,8 @@
 
 	let found = $state({ query: '', matchCase: false });
 	let list = $state<HTMLElement>();
+	let field = $state<HTMLInputElement>();
+	const searching = $derived(!!context.search.query || context.hits.length > 0);
 
 	const focus = (input: HTMLInputElement) => {
 		input.focus();
@@ -23,7 +26,20 @@
 		} else context.showHit(context.hit + (back ? -1 : 1));
 	}
 
+	function end() {
+		context.endSearch();
+		found = { query: '', matchCase: context.search.matchCase };
+		field?.focus();
+	}
+
 	function keydown(e: KeyboardEvent) {
+		if (e.key === 'Escape' && searching) {
+			// Only the search ends: the selection and the tool stay
+			e.preventDefault();
+			e.stopPropagation();
+			end();
+			return;
+		}
 		if (e.key !== 'Enter') return;
 		e.preventDefault();
 		void submit(e.shiftKey);
@@ -46,13 +62,21 @@
 		<div class="join w-full">
 			<input
 				class="input input-sm join-item min-w-0 flex-1"
-				type="search"
+				type="text"
+				enterkeyhint="search"
 				placeholder={m.panels.searchPlaceholder}
 				aria-label={m.panels.searchPlaceholder}
+				bind:this={field}
 				bind:value={context.search.query}
 				onkeydown={keydown}
+				oninput={(e) => {
+					if (!e.currentTarget.value) end();
+				}}
 				{@attach focus}
 			/>
+			<button class="btn btn-sm join-item btn-square" onclick={end} disabled={!searching} title={m.panels.endSearch} aria-label={m.panels.endSearch}>
+				<span class="icon-[material-symbols-light--close] size-5" aria-hidden="true"></span>
+			</button>
 			<button class="btn btn-sm join-item btn-square" onclick={() => submit(true)} disabled={!context.hits.length} title={m.panels.previous} aria-label={m.panels.previous}>
 				<span class="icon-[material-symbols-light--keyboard-arrow-up] size-5" aria-hidden="true"></span>
 			</button>
