@@ -67,9 +67,9 @@ async function read(file: Blob): Promise<ReadResult> {
 	try {
 		const data = readData(db);
 		const files = new Map<string, Blob>();
-		for (const m of data.media.values()) {
+		for (const [key, m] of data.media) {
 			const blob = entries.get(m.path);
-			if (blob) files.set(m.hash, blob.type ? blob : new Blob([blob], { type: m.mime }));
+			if (blob) files.set(key, blob.type ? blob : new Blob([blob], { type: m.mime }));
 			else data.warnings.push(`file ${m.path} missing`);
 		}
 		return { manifest, data, files, database: bytes, hash: bytesToHex(sha256(bytes)) };

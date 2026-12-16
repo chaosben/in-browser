@@ -115,12 +115,22 @@ export interface InputField {
 
 export const inputKey = (f: { loc: LocKey; tag: string }) => `${f.loc}#${f.tag}`;
 
-/** A file of the archive (`IndependentMedia`): pictures, videos, thumbnails; known by its SHA-256 */
+/** A file of the archive (`IndependentMedia`): pictures, videos, thumbnails; known by `mediaKey` of its SHA-256 */
 export interface Media {
 	name: string;
 	path: string;
 	mime: string;
+	/** The column `Hash` as delivered (apps differ in how they write it), written back unchanged */
 	hash: string;
+}
+
+/**
+ * The key of a file from its hash in either notation: JW Library for iOS writes each byte of the SHA-256 without
+ * its leading zero (59–64 characters), the others all 64. The short one can be made of both, so it is the key.
+ */
+export function mediaKey(hash: string): string {
+	const h = hash.toLowerCase();
+	return /^[0-9a-f]{64}$/.test(h) ? h.replace(/../g, (byte) => (byte[0] === '0' ? byte[1] : byte)) : h;
 }
 
 export interface PlaylistLocation {
@@ -130,6 +140,7 @@ export interface PlaylistLocation {
 }
 
 export interface PlaylistMedia {
+	/** The file's `mediaKey` */
 	hash: string;
 	ticks: number;
 }
@@ -156,7 +167,7 @@ export interface PlaylistItem {
 	accuracy: number;
 	/** 0 continue, 1 stop, 2 freeze, 3 repeat (`END_ACTIONS`) */
 	endAction: number;
-	/** The thumbnail's media hash */
+	/** The thumbnail's `mediaKey` */
 	thumbnail: string | null;
 	locations: PlaylistLocation[];
 	media: PlaylistMedia[];

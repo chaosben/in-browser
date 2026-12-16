@@ -5,6 +5,7 @@ import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { DEFAULT_PICTURE_SECONDS, THUMBNAIL, playlistThumbnail } from '@in-browser/jwl/playlist.js';
 import type { NewItem } from '@in-browser/jwl/edits.js';
+import { mediaKey } from '@in-browser/jwl/model.js';
 
 /** File kinds a playlist takes, by extension */
 export const MEDIA_TYPES: Record<string, string> = {
@@ -88,8 +89,8 @@ export async function newItem(file: File, endAction: number, seconds = DEFAULT_P
 			thumbnail: { name: crypto.randomUUID(), path: crypto.randomUUID(), mime: 'image/jpeg', hash: thumbHash }
 		},
 		files: [
-			[hash, media],
-			[thumbHash, thumbnail]
+			[mediaKey(hash), media],
+			[mediaKey(thumbHash), thumbnail]
 		]
 	};
 }

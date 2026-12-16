@@ -8,6 +8,7 @@ import {
 	emptyData,
 	formatTime,
 	noteTarget,
+	mediaKey,
 	playlistKey,
 	playlistTarget,
 	tagKey,
@@ -390,17 +391,19 @@ export function addItems(data: JwlData, playlist: string, items: NewItem[], at?:
 	const out = copyData(data);
 	const keys: string[] = [];
 	for (const n of items) {
-		out.media.set(n.media.hash, n.media);
-		out.media.set(n.thumbnail.hash, n.thumbnail);
+		const media = mediaKey(n.media.hash);
+		const thumbnail = mediaKey(n.thumbnail.hash);
+		out.media.set(media, n.media);
+		out.media.set(thumbnail, n.thumbnail);
 		const item: PlaylistItem = {
 			label: n.label,
 			startTrim: null,
 			endTrim: null,
 			accuracy: 1,
 			endAction: n.endAction,
-			thumbnail: n.thumbnail.hash,
+			thumbnail,
 			locations: [],
-			media: [{ hash: n.media.hash, ticks: Math.max(0, Math.round(n.seconds * 10_000_000)) }],
+			media: [{ hash: media, ticks: Math.max(0, Math.round(n.seconds * 10_000_000)) }],
 			markers: []
 		};
 		const key = playlistKey(item, out.playlists);

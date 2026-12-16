@@ -15,6 +15,7 @@ import {
 	locKey,
 	locationTarget,
 	noteTarget,
+	mediaKey,
 	playlistKey,
 	playlistTarget,
 	sortRanges,
@@ -151,9 +152,10 @@ export function readData(db: Database): JwlData {
 	if (has.has('IndependentMedia'))
 		for (const r of rows(db, 'SELECT IndependentMediaId, OriginalFilename, FilePath, MimeType, Hash FROM IndependentMedia')) {
 			const media = { name: String(r[1]), path: String(r[2]), mime: String(r[3]), hash: String(r[4]) };
-			mediaById.set(Number(r[0]), media.hash);
-			mediaByPath.set(media.path, media.hash);
-			out.media.set(media.hash, media);
+			const key = mediaKey(media.hash);
+			mediaById.set(Number(r[0]), key);
+			mediaByPath.set(media.path, key);
+			out.media.set(key, media);
 		}
 
 	// Playlist items with their locations, files and markers
@@ -385,7 +387,7 @@ export function writeData(db: Database, data: JwlData, options: WriteOptions): M
 			})
 		);
 
-		// Files: two with the same path get one named after its hash
+		// Files: two with the same path get one named after its key; the hash goes back as it came
 		const mediaId = new Map<string, number>();
 		const mediaPath = new Map<string, string>();
 		const usedPaths = new Set<string>();

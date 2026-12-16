@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { itemSeconds, itemTrim, setNoteTags, tagsOfNote, trimItem } from './edits.js';
-import { emptyData, noteTarget, tagKey, type PlaylistItem } from './model.js';
+import { emptyData, mediaKey, noteTarget, tagKey, type PlaylistItem } from './model.js';
 
 // Trimming as JW Library keeps it (read from a backup of the user's, 2026-11-25): the start as an offset, the end
 // as what is cut off at the end – a wrong reading would make JW Library play another part, unnoticed.
@@ -46,5 +46,15 @@ describe('tags of notes', () => {
 		expect(tagsOfNote(next, 'a').sort()).toEqual(['1|Study', '1|Talk']);
 		expect(tagsOfNote(next, 'b').sort()).toEqual(['1|Study', '1|Talk']);
 		expect(tagsOfNote(next, 'c')).toEqual(['1|Old']);
+	});
+});
+
+describe('keys of media files', () => {
+	it.each([
+		['all 64 characters: the leading zero of each byte goes', '00' + '0a' + 'f0' + 'ab'.repeat(29), '0' + 'a' + 'f0' + 'ab'.repeat(29)],
+		['already without them', 'a' + 'f0' + 'ab'.repeat(29), 'a' + 'f0' + 'ab'.repeat(29)],
+		['upper case', 'AB'.repeat(32), 'ab'.repeat(32)]
+	])('%s', (_name, hash, key) => {
+		expect(mediaKey(hash)).toBe(key);
 	});
 });
