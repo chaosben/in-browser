@@ -15,6 +15,9 @@ export function diameter(tool: InkTool, size: number, pressure: number): number 
 	return 2 * size * (0.5 - THINNING[tool] * (0.5 - pressure));
 }
 
+/** How much half the width of a `size` stroke changes per unit of pressure (for `thin`) */
+export const radiusPerPressure = (tool: InkTool, size: number) => size * THINNING[tool];
+
 /** Opacity of a highlighter whose color has none of its own */
 const HIGHLIGHTER_ALPHA = 0.35;
 

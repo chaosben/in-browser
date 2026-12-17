@@ -19,8 +19,9 @@ import { PointBuffer } from '../buffer.js';
 import { intersects, type Box } from '../geometry.js';
 import type { InkTool } from '../items.js';
 import type { Transform } from '../lasso.js';
-import { diameter, inkAlpha } from '../outline.js';
+import { diameter, inkAlpha, radiusPerPressure } from '../outline.js';
 import { Smoother } from '../smooth.js';
+import { thin, THIN_TOLERANCE } from '../thin.js';
 import type { Backdrop, ItemKit, SceneItem, SurfacePage } from './kit.js';
 import { drawLasso, drawLifted, drawRubber, drawSelectionFrame, LiftedContext } from './overlay.js';
 import type { PageScene } from './scene.js';
@@ -707,7 +708,10 @@ export class Stage<P extends SurfacePage, I extends SceneItem> {
 		this.predict([]);
 		this.inkCtx.restore();
 		if (!live) return null;
-		return { page: live.page, points: live.buf.toArray(), tool: live.tool, color: live.color, size: live.size };
+		// Kept thinned: points on the line between their neighbours go (the tiles are drawn from the item, so what
+		// stays on the page is what is saved)
+		const points = thin(live.buf.toArray(), THIN_TOLERANCE, radiusPerPressure(live.tool, live.size));
+		return { page: live.page, points, tool: live.tool, color: live.color, size: live.size };
 	}
 
 	/** Drops the stroke being drawn (e.g. a second finger turned it into a pinch) */

@@ -3,7 +3,7 @@ import type { ShapeItem, Stroke } from '@in-browser/ink/items.js';
 import { pageTransform, toShown, toUserSpace } from '@in-browser/pdf/geometry.js';
 import { pdfLib } from '@in-browser/pdf/pdf-lib.js';
 import { openPdf } from '@in-browser/pdf/pdfjs.js';
-import type { NewAnnotation } from '@in-browser/pdf/write/annotations.js';
+import { pdfDate, type NewAnnotation } from '@in-browser/pdf/write/annotations.js';
 import { IncrementalPdf } from '@in-browser/pdf/write/incremental.js';
 import { pdfKit, type MarkupItem, type PdfItem } from '#lib/render/markup.js';
 import { asSaved, croppedReady, registerStampImage, stampBitmap, stampsSharp, type StampItem } from '#lib/render/stamp.js';
@@ -37,6 +37,16 @@ async function sample(): Promise<Uint8Array> {
 	const moved = doc.addPage([300, 400]);
 	moved.setMediaBox(50, 100, 300, 400);
 	return doc.save();
+}
+
+/** The objects of a written file as source text (annotation dictionaries are in a deflated object stream) */
+async function objectsOf(bytes: Uint8Array): Promise<string> {
+	const { PDFDocument } = await pdfLib();
+	const doc = await PDFDocument.load(bytes);
+	return doc.context
+		.enumerateIndirectObjects()
+		.map(([, object]) => object.toString().replace(/\s+/g, ' '))
+		.join('\n');
 }
 
 /** The color at a point of the page as shown (page points) */
@@ -91,6 +101,27 @@ describe('annotations of drawn items', () => {
 			expect(white(await pixel(out, 1, rotation, 80, 90))).toBe(true);
 		});
 	}
+
+	it('keeps a stroke: its points once in the file (/InkList), back with its pressures – also on a page turned since, and one saved with its points in /InBrowser', async () => {
+		const toUser = toUserSpace(pageTransform([0, 0, 300, 400], 0));
+		const date = new Date();
+		const drawn: Stroke = { id: 'p1', tool: 'pen', color: '#ff0000', size: 2, points: Float32Array.of(40.25, 60.5, 0.3, 80, 70.75, 0.6, 120, 60, 0.45) };
+		const even: Stroke = { ...drawn, id: 'p2', points: Float32Array.of(40, 90, 0.5, 120, 95, 0.5) };
+		const before = { ...annotationOf(even, toUser, undefined, date), data: JSON.stringify({ m: pdfDate(date).slice(1, -1), r: 0, w: 300, h: 400, item: { ...even, id: 'p3', points: Array.from(even.points) } }) };
+		const written = [drawn, even].map((item) => withData(annotationOf(item, toUser, undefined, date), item, date, 0, 300, 400));
+		expect(written[0].data).not.toContain('points');
+		const out = await (await IncrementalPdf.open(await sample())).update({ annotations: new Map([[0, [...written, before]]]) });
+		const found = (await IncrementalPdf.open(out)).annotations(0);
+		const read = (rotation: number) => found.flatMap((a) => itemsOf(a, toShown(pageTransform([0, 0, 300, 400], rotation)), rotation, (w) => w ?? 'x'));
+		expect(read(0)).toEqual([drawn, even, { ...even, id: 'p3' }]);
+		// Turned a quarter: (x, y) is shown at (400 − y, x); the stroke of before is turned by its saved rotation
+		const turned = (s: Stroke): Stroke => ({ ...s, points: s.points.map((v, i) => (i % 3 === 0 ? 400 - s.points[i + 1] : i % 3 === 1 ? s.points[i - 1] : v)) });
+		const now = read(90) as Stroke[];
+		for (const [i, s] of [drawn, even, { ...even, id: 'p3' }].entries()) {
+			expect(now[i].id).toBe(s.id);
+			expect(Array.from(now[i].points)).toEqual(Array.from(turned(s).points).map((v) => expect.closeTo(v, 3)));
+		}
+	});
 
 	it('appear where they were drawn on a page whose box is moved', async () => {
 		const base = await sample();
@@ -339,7 +370,7 @@ describe('annotations of drawn items', () => {
 		expect(whole.intent).toBe('Replace');
 		expect(parts).toMatchObject([{ subtype: 'StrikeOut', contents: 'old', replyTo: 'r1', group: true, intent: 'StrikeOutTextEdit' }]);
 		const out = await (await IncrementalPdf.open(await sample())).update({ annotations: new Map([[0, [whole, ...parts]]]) });
-		const tail = new TextDecoder('latin1').decode(out.subarray(out.length - 6000));
+		const tail = await objectsOf(out);
 		expect(tail).toMatch(/\/IRT \d+ 0 R \/RT \/Group/);
 		// The line through the text, the mark at its end
 		expect(await darkIn(out, 80, 66, 140, 74)).toBeGreaterThan(0);
@@ -396,7 +427,7 @@ describe('annotations of drawn items', () => {
 		const written = [line, field].map((item) => withData(annotationOf(item, toUser, undefined, date), item, date, 0, 300, 400));
 		expect(written.map((a) => [a.subtype, a.intent, a.measure?.ratio])).toEqual([['Line', 'LineDimension', '1 mm = 0.1 m'], ['Polygon', 'PolygonDimension', '1 mm = 0.1 m']]);
 		const out = await (await IncrementalPdf.open(await sample())).update({ annotations: new Map([[0, written]]) });
-		expect(new TextDecoder('latin1').decode(out)).toContain('/Type /Measure /Subtype /RL');
+		expect(await objectsOf(out)).toContain('/Type /Measure /Subtype /RL');
 		// The number stands above the middle of the line and in the middle of the area
 		expect(await darkIn(out, 130, 86, 170, 97)).toBeGreaterThan(0);
 		expect(await darkIn(out, 125, 243, 175, 256)).toBeGreaterThan(0);

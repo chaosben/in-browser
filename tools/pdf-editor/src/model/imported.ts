@@ -3,7 +3,7 @@
 // `/M` it was written with – changed elsewhere since, the standard entries count); others are read from their
 // standard entries (`/InkList`, `/L`, `/QuadPoints` …). Kinds the editor can't draw stay as they are in the file.
 
-import type { ShapeItem, Stroke } from '@in-browser/ink/items.js';
+import { isStroke, type ShapeItem, type Stroke } from '@in-browser/ink/items.js';
 import { closed, withHeads, type LineEnd } from '@in-browser/ink/shapes.js';
 import type { ExistingAnnotation, NewAnnotation, Rgb } from '@in-browser/pdf/write/annotations.js';
 import { pdfDate } from '@in-browser/pdf/write/annotations.js';
@@ -28,6 +28,11 @@ interface Saved {
 	w: number;
 	h: number;
 	item: unknown;
+	/**
+	 * A stroke's pressures – one number when all are the same. Its `item` then has no points: they are `/InkList`
+	 * (the file would hold every point twice). Strokes written before carry `points` in `item` and no `p`.
+	 */
+	p?: number | number[];
 }
 
 const hex = (c: Rgb) => `#${c.map((v) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, '0')).join('')}`;
@@ -50,8 +55,14 @@ const withOpacity = (color: string, opacity: number) =>
 
 /** The `/InBrowser` entry for an item written with `/M` of `modified`, on a page shown `w`×`h` turned by `rotation` */
 export function savedData(item: Annotatable, modified: Date, rotation: number, w: number, h: number): string {
-	const plain = 'points' in item ? { ...item, points: Array.from(item.points, round) } : item;
-	const saved: Saved = { m: pdfDate(modified).slice(1, -1), r: rotation, w: round(w), h: round(h), item: plain };
+	const saved: Saved = { m: pdfDate(modified).slice(1, -1), r: rotation, w: round(w), h: round(h), item };
+	if (isStroke(item)) {
+		const { points, ...rest } = item;
+		const pressures: number[] = [];
+		for (let i = 2; i < points.length; i += 3) pressures.push(round(points[i]));
+		saved.item = rest;
+		saved.p = pressures.every((v) => v === pressures[0]) ? (pressures[0] ?? 0.5) : pressures;
+	} else if ('points' in item) saved.item = { ...item, points: Array.from(item.points as ArrayLike<number>, round) };
 	return JSON.stringify(saved);
 }
 
@@ -61,12 +72,26 @@ export function withData(annotation: NewAnnotation, item: Annotatable, modified:
 }
 
 /** The item saved with an annotation, turned to the page's rotation now; null when it was changed elsewhere since */
-function savedItem(a: ExistingAnnotation, rotation: number): PdfItem | null {
+function savedItem(a: ExistingAnnotation, toPage: ToPage, rotation: number): PdfItem | null {
 	if (!a.data) return null;
 	try {
 		const saved = JSON.parse(a.data) as Saved;
 		if (saved.m !== a.modified || !saved.item || typeof saved.item !== 'object') return null;
 		const raw = saved.item as PdfItem & { points?: number[] };
+		if (saved.p !== undefined && !Array.isArray(raw.points)) {
+			// A stroke: its points are the file's, already where the page shows them now
+			const list = a.inkList?.[0];
+			if (!list || list.length < 2 || (Array.isArray(saved.p) && saved.p.length !== list.length >> 1)) return null;
+			const points = new Float32Array((list.length >> 1) * 3);
+			for (let i = 0; i + 1 < list.length; i += 2) {
+				const [x, y] = toPage(list[i], list[i + 1]);
+				const o = (i >> 1) * 3;
+				points[o] = x;
+				points[o + 1] = y;
+				points[o + 2] = Array.isArray(saved.p) ? saved.p[i >> 1] : saved.p;
+			}
+			return { ...raw, points } as PdfItem;
+		}
 		const item = (Array.isArray(raw.points) ? { ...raw, points: Float32Array.from(raw.points) } : raw) as PdfItem;
 		const quarters = Math.round((rotation - saved.r) / 90);
 		return quarters % 4 ? rotatePdfItem(item, quarters, saved.w, saved.h) : item;
@@ -80,7 +105,7 @@ function savedItem(a: ExistingAnnotation, rotation: number): PdfItem | null {
  * can't show it as it is. `id` gives each a unique id.
  */
 export function itemsOf(a: ExistingAnnotation, toPage: ToPage, rotation: number, id: (wanted: string | undefined) => string): PdfItem[] {
-	const saved = savedItem(a, rotation);
+	const saved = savedItem(a, toPage, rotation);
 	// A stamp's picture is the file's: without it (changed elsewhere) the stamp stays as the file draws it
 	if (saved && isStamp(saved) && saved.image && !a.image) return [];
 	// So is an attachment's file

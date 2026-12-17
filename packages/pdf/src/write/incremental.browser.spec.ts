@@ -109,9 +109,14 @@ describe('IncrementalPdf', () => {
 			author: 'Zoë',
 			contents: 'Größer – 大きい',
 			inkList: [[50, 50, 80, 70, 110, 80]],
-			appearance: { content: '1 0 0 RG 2 w 1 J 1 j 50 50 m 80 70 l 110 80 l S' }
+			appearance: { content: `1 0 0 RG 2 w 1 J 1 j 50 50 m ${'80 70 l 110 80 l '.repeat(40)}S` }
 		};
 		const once = await pdf.update({ annotations: new Map([[0, [ink]]]) });
+		// Compact: the dictionary in a deflated object stream (the file's cross-reference is a stream), the appearance deflated
+		const section = text(once.subarray(base.length));
+		expect(section).toContain('/Type /ObjStm');
+		expect(section).not.toContain('/Subtype /Ink');
+		expect(section).not.toContain('110 80 l');
 		const opened = await openPdf(once.slice());
 		const [annotation] = await (await opened.getPage(1)).getAnnotations();
 		expect(annotation).toMatchObject({ subtype: 'Ink', annotationType: 15, titleObj: { str: 'Zoë' }, contentsObj: { str: 'Größer – 大きい' } });

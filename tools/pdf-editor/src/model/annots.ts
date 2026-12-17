@@ -130,7 +130,11 @@ export function annotationOf(item: Annotatable, toUser: ToUser, author: string |
 	};
 	const flat = (pts: ArrayLike<number>, step: number) => {
 		const out: number[] = [];
-		for (let i = 0; i < pts.length; i += step) out.push(...toUser(pts[i], pts[i + 1]));
+		// Hundredths of a point: a stroke's points are kept here alone (`savedData`)
+		for (let i = 0; i < pts.length; i += step) {
+			const [x, y] = toUser(pts[i], pts[i + 1]);
+			out.push(Math.round(x * 100) / 100, Math.round(y * 100) / 100);
+		}
 		return out;
 	};
 	if (!isShape(item)) return finish({ ...base, subtype: 'Ink', rect: [0, 0, 0, 0], inkList: [flat(item.points, 3)] });

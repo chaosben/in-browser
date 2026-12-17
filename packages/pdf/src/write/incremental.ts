@@ -272,7 +272,44 @@ function indexOf(haystack: Uint8Array, needle: Uint8Array, from: number): number
 }
 
 /** An object of the section: a clone of a changed one, or a new one as source text */
-type SectionObject = { num: number; gen: number; body: Uint8Array };
+/**
+ * An object of a section. `form`: a stream written plainly here that is deflated before it goes into the file (an
+ * annotation's appearance); `packed`: a dictionary that may go into the section's object stream (an annotation's).
+ */
+type SectionObject = { num: number; gen: number; body: Uint8Array; form?: boolean; packed?: boolean };
+
+/** `data` deflated (zlib, as `/FlateDecode` reads it) */
+async function deflate(data: Uint8Array): Promise<Uint8Array> {
+	return new Uint8Array(await new Response(new Blob([data as Uint8Array<ArrayBuffer>]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
+}
+
+const STREAM_START = ascii.encode('\nstream\n');
+const STREAM_END = ascii.encode('\nendstream');
+
+/** A `form` object with its stream deflated – as it is when it has a filter already or wouldn't get smaller */
+async function deflated(object: SectionObject): Promise<SectionObject> {
+	const body = object.body;
+	let at = -1;
+	search: for (let i = 0; i + STREAM_START.length <= body.length; i++) {
+		for (let k = 0; k < STREAM_START.length; k++) if (body[i + k] !== STREAM_START[k]) continue search;
+		at = i;
+		break;
+	}
+	const end = body.length - STREAM_END.length;
+	if (at < 0 || end < at + STREAM_START.length || STREAM_END.some((b, k) => body[end + k] !== b)) return object;
+	const head = latin1.decode(body.subarray(0, at));
+	const length = /\/Length \d+ >>$/.exec(head);
+	if (!length || head.includes('/Filter')) return object;
+	const data = body.subarray(at + STREAM_START.length, end);
+	const small = await deflate(data);
+	if (small.length + 20 >= data.length) return object;
+	const start = bytesOfSource(`${head.slice(0, length.index)}/Filter /FlateDecode /Length ${small.length} >>\nstream\n`);
+	const out = new Uint8Array(start.length + small.length + STREAM_END.length);
+	out.set(start);
+	out.set(small, start.length);
+	out.set(STREAM_END, start.length + small.length);
+	return { num: object.num, gen: object.gen, body: out };
+}
 
 /** Objects of PDF.js's update of the form (`IncrementalPdf.formUpdate`) */
 interface FormUpdate {
@@ -702,7 +739,7 @@ export class IncrementalPdf {
 				joined.set(tail, 2 + data.length);
 				data = joined;
 			}
-			const stream = new Uint8Array(await new Response(new Blob([data as Uint8Array<ArrayBuffer>]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
+			const stream = await deflate(data);
 			out.set(index, { stream, used: usedResources(tokenize(data)), drawn });
 		}
 		return out;
@@ -1090,10 +1127,43 @@ export class IncrementalPdf {
 		const contents = await this.newContents(edits);
 		let objects = this.changes(edits, font, copies, form, forms, contents);
 		if (!objects.length) return this.base;
+		objects = await Promise.all(objects.map((o) => (o.form ? deflated(o) : o)));
 		// Content changed: nothing of the old file may stay that isn't used any more
 		if (contents.size) return this.whole(objects);
+		// Annotation dictionaries together in one deflated object stream, where the file's cross-reference can name
+		// objects in one (a stream; a table can't): handwriting is hundreds of them, each a list of points
+		const inside = this.tail.kind === 'stream' ? objects.filter((o) => o.packed && o.gen === 0) : [];
+		let packed: { num: number; members: number[] } | undefined;
+		if (inside.length) {
+			objects = objects.filter((o) => !inside.includes(o));
+			const num = Math.max(this.tail.size, this.doc.context.largestObjectNumber + 1, ...objects.map((o) => o.num + 1), ...inside.map((o) => o.num + 1));
+			let offset = 0;
+			const index = inside.map((o) => {
+				const entry = `${o.num} ${offset}`;
+				offset += o.body.length + 1;
+				return entry;
+			});
+			const first = bytesOfSource(`${index.join(' ')}\n`);
+			const plain = new Uint8Array(first.length + offset);
+			plain.set(first);
+			let at = first.length;
+			for (const o of inside) {
+				plain.set(o.body, at);
+				at += o.body.length;
+				plain[at++] = 0x0a;
+			}
+			const data = await deflate(plain);
+			const head = bytesOfSource(`<< /Type /ObjStm /N ${inside.length} /First ${first.length} /Filter /FlateDecode /Length ${data.length} >>\nstream\n`);
+			const body = new Uint8Array(head.length + data.length + STREAM_END.length);
+			body.set(head);
+			body.set(data, head.length);
+			body.set(STREAM_END, head.length + data.length);
+			objects.push({ num, gen: 0, body });
+			packed = { num, members: inside.map((o) => o.num) };
+		}
+		// The object stream is sealed as a whole, the objects in it never by themselves
 		if (this.crypt) objects = await Promise.all(objects.map((o) => this.sealed(o, this.crypt!)));
-		const section = this.section(objects, this.tail);
+		const section = this.section(objects, this.tail, packed);
 		const out = new Uint8Array(this.base.length + section.length);
 		out.set(this.base);
 		out.set(section, this.base.length);
@@ -1283,8 +1353,8 @@ export class IncrementalPdf {
 					const annotation = ref instanceof PDFRef && !gone.has(ref.toString()) ? replace.get(ref.toString()) : undefined;
 					if (!annotation) continue;
 					const [dict, ...rest] = annotationObjects(ready(annotation), next, pageRef, this.keptEntries(ref as PDFRef, annotation) + destEntry(annotation));
-					out.push({ num: (ref as PDFRef).objectNumber, gen: (ref as PDFRef).generationNumber, body: bytesOfSource(dict) });
-					for (const body of rest) out.push({ num: next++, gen: 0, body: bytesOfSource(body) });
+					out.push({ num: (ref as PDFRef).objectNumber, gen: (ref as PDFRef).generationNumber, body: bytesOfSource(dict), packed: true });
+					for (const body of rest) out.push({ num: next++, gen: 0, body: bytesOfSource(body), form: true });
 				}
 			}
 			const order = edits.order?.get(index);
@@ -1345,7 +1415,7 @@ export class IncrementalPdf {
 						for (const d of content.drawn) {
 							const [, ...objects] = annotationObjects(ready(d.annotation), next, pageRef);
 							kept.set(PDFName.of(d.name), PDFRef.of(next));
-							for (const body of objects) out.push({ num: next++, gen: 0, body: bytesOfSource(body) });
+							for (const body of objects) out.push({ num: next++, gen: 0, body: bytesOfSource(body), form: true });
 						}
 					}
 					if (entries || kept.entries().length) own.set(PDFName.of(kind), kept);
@@ -1407,7 +1477,9 @@ export class IncrementalPdf {
 				const refs = added.map((annotation) => {
 					const ref = PDFRef.of(next);
 					named.set(annotation.name, ref.toString());
-					for (const body of annotationObjects(ready(annotation), next + 1, pageRef, replyEntry(annotation) + destEntry(annotation))) out.push({ num: next++, gen: 0, body: bytesOfSource(body) });
+					const [dict, ...rest] = annotationObjects(ready(annotation), next + 1, pageRef, replyEntry(annotation) + destEntry(annotation));
+					out.push({ num: next++, gen: 0, body: bytesOfSource(dict), packed: true });
+					for (const body of rest) out.push({ num: next++, gen: 0, body: bytesOfSource(body), form: true });
 					return ref;
 				});
 				const kept: PDFObject[] = [...(copy?.annots ?? [])];
@@ -1734,7 +1806,7 @@ export class IncrementalPdf {
 	}
 
 	/** The appended section: objects, cross-references, trailer */
-	private section(objects: SectionObject[], tail: PdfTail): Uint8Array {
+	private section(objects: SectionObject[], tail: PdfTail, packed?: { num: number; members: number[] }): Uint8Array {
 		const context = this.doc.context;
 		const parts: Uint8Array[] = [];
 		let length = 0;
@@ -1770,11 +1842,14 @@ export class IncrementalPdf {
 			// The cross-reference stream is an object itself (the next free number), listed in its own index
 			const self = size;
 			const xref = this.base.length + length;
-			const all = [...entries, { num: self, gen: 0, offset: xref }];
+			// Objects in the object stream: type 2 – the stream's number where the others have their offset, then
+			// their place in it
+			const members = (packed?.members ?? []).map((num, i) => ({ num, gen: i, offset: packed!.num, type: 2 }));
+			const all = [...entries.map((e) => ({ ...e, type: 1 })), ...members, { num: self, gen: 0, offset: xref, type: 1 }].sort((a, b) => a.num - b.num);
 			const data = new Uint8Array(all.length * 7);
 			all.forEach((e, i) => {
 				const o = i * 7;
-				data[o] = 1;
+				data[o] = e.type;
 				data[o + 1] = (e.offset >>> 24) & 0xff;
 				data[o + 2] = (e.offset >>> 16) & 0xff;
 				data[o + 3] = (e.offset >>> 8) & 0xff;
