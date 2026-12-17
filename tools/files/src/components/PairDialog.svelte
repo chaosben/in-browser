@@ -3,6 +3,7 @@
 	import { untrack } from 'svelte';
 	import { toast } from '@in-browser/brand/ui/toast.svelte.js';
 	import { groupBase32 } from '@in-browser/files/p2p/base32.js';
+	import { atParam } from '@in-browser/files/p2p/place.js';
 	import { invite, onP2pEvent, p2pStatus } from '@in-browser/files/p2p/p2p.svelte.js';
 	import { m } from '#lib/i18n/index.js';
 	import QrCode from '@in-browser/files/QrCode.svelte';
@@ -16,7 +17,9 @@
 	let added = $state<string | null>(null);
 	let failed = $state<string | null>(null);
 
-	const link = $derived(code ? `${location.origin}/files#pair=${code}` : '');
+	/** Devices that meet at a hub pair there: the link names it, the key alone doesn't */
+	const hub = $derived(p2pStatus.view.place?.host ?? null);
+	const link = $derived(code ? `${location.origin}/files#pair=${code}${atParam(hub)}` : '');
 
 	async function newKey() {
 		added = null;
@@ -71,6 +74,7 @@
 				{m.pair.copyLink}
 			</button>
 			<p class="text-sm opacity-80">{m.pair.scan}</p>
+			{#if hub}<p class="text-xs opacity-80">{m.pair.atHub(hub)}</p>{/if}
 			<p class="text-xs opacity-60">{m.pair.validity}</p>
 			<p class="text-warning text-xs">{m.pair.warning}</p>
 			<p class="flex items-center gap-2 text-sm opacity-70">

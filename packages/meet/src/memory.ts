@@ -1,10 +1,11 @@
-import { PING, PONG, parseEntry, tokenFits, type DeviceSocket } from './protocol.js';
+import { PING, PONG, parseEntry, tokenFits, type DeviceSocket, type Entry } from './protocol.js';
 import { House, UNLIMITED, type Limits, type Member } from './room.js';
 
 // A meeting point in memory, for tests: the real protocol and the real rooms, without a network. `connect` is what
 // a device is given in place of `new WebSocket(url)`.
 
-class MemorySocket implements DeviceSocket {
+/** A device's end of a connection that is no socket: what it sends reaches the room in this process */
+export class MemorySocket implements DeviceSocket {
 	binaryType = 'arraybuffer';
 	bufferedAmount = 0;
 	onopen: ((event: unknown) => void) | null = null;
@@ -37,7 +38,10 @@ class MemorySocket implements DeviceSocket {
 }
 
 export interface MemoryMeetingPoint {
-	connect(url: string): DeviceSocket;
+	/** `inside`: a device of the meeting point itself (a hub's own), let in whatever `admit` says */
+	connect(url: string, inside?: boolean): DeviceSocket;
+	/** Whether a connection from outside may enter (a locked meeting point); unset: everybody */
+	admit?: (entry: Entry) => boolean;
 	/** While set, packets wait in the room instead of reaching their device (a receiver that doesn't keep up) */
 	stalled: boolean;
 	/** Bytes waiting in the rooms */
@@ -79,11 +83,11 @@ export function memoryMeetingPoint(limits: Limits = UNLIMITED, now: () => number
 			for (const socket of house.sockets()) socket.end(1006);
 		},
 		connections: () => house.connections(),
-		connect(url) {
+		connect(url, inside = false) {
 			const client = new MemorySocket();
 			void (async () => {
 				const entry = parseEntry(new URL(url.replace(/^ws/, 'http')));
-				if (point.down || !entry || !(await tokenFits(entry)) || client.closed) {
+				if (point.down || !entry || !(await tokenFits(entry)) || client.closed || (!inside && point.admit && !point.admit(entry))) {
 					client.onerror?.({});
 					return client.end(1006);
 				}

@@ -49,13 +49,16 @@ export interface P2pState {
 	ops: Op[];
 	/** Room secrets the removals of the log brought, by their hash (`knownRooms`) – never part of the log */
 	rooms?: Record<string, string>;
+	/** Access keys of hubs the devices meet at as friends of their owner, by the entry naming the hub (`knownKeys`) – never part of the log */
+	placeKeys?: Record<string, string>;
 	/** Excluded folders of this device */
 	scope: string[];
 	log: Change[];
 	vector: Vector;
 	devices: Record<string, DeviceInfo>;
 	/** Open one-time keys of this device (kept only until used or expired) */
-	invites: { code: string; expires: number }[];
+	/** `hub`: the setup key of a hub at that host – it joins there and becomes where the devices meet */
+	invites: { code: string; expires: number; hub?: string }[];
 	/** Folders shared with a guest (a browser outside the group) */
 	shares?: Share[];
 	/** This device was removed from its group */

@@ -1,5 +1,6 @@
 import { CLOSED, HEADER, PING, PONG, entryUrl, packet, packetPeer, parseRoomMessage, roomOf, tokenOf, type DeviceSocket } from '@in-browser/meet/protocol.js';
 import type { Link } from './link.js';
+import { meetOrigin } from './place.js';
 import type { Network, NetworkRoom, NetworkState } from './network.js';
 import { PASS_TYPES, PassEnd, type PassType } from './pass.js';
 
@@ -12,6 +13,8 @@ import { PASS_TYPES, PassEnd, type PassType } from './pass.js';
 export interface MeetingOptions {
 	/** The meeting point, its origin with `wss:` – asked at every connect, so a change takes effect with the next one */
 	origin: () => string;
+	/** An access key shown at every way in (a friend's hub) */
+	key?: string;
 	/** In place of `new WebSocket(url)` (tests) */
 	connect?: (url: string) => DeviceSocket;
 	/** Shorter waits before trying again (tests) */
@@ -163,7 +166,7 @@ export function meetingNetwork(options: MeetingOptions): Network {
 				try {
 					const token = await tokenOf(`${roomId}\n${password}`);
 					if (left) return;
-					current = connect(entryUrl(options.origin(), { room: await roomOf(token), lane, token }));
+					current = connect(entryUrl(options.origin(), { room: await roomOf(token), lane, token, ...(options.key ? { key: options.key } : {}) }));
 				} catch {
 					return closed(undefined, 1006);
 				}
@@ -231,6 +234,12 @@ export function meetingNetwork(options: MeetingOptions): Network {
 					for (const [id, peer] of peers) if (peer.link) handler(peer.link, String(id));
 				},
 				onUnreachable: (handler) => void unreachableHandlers.push(handler),
+				retry() {
+					if (left || !again) return;
+					clearTimeout(again);
+					retry = first.retry;
+					void open();
+				},
 				leave() {
 					if (left) return;
 					left = true;
@@ -249,7 +258,20 @@ export function meetingNetwork(options: MeetingOptions): Network {
 	};
 }
 
+/** The name of a room at a meeting point (what a hub is told to keep open) */
+export const meetingRoom = async (roomId: string, password: string) => roomOf(await tokenOf(`${roomId}\n${password}`));
+
 let site: Network | undefined;
+const hubs = new Map<string, Network>();
+
+/** The network of a hub that is a meeting point (`place.ts`), with the access key its owner gave a friend */
+export function hubNetwork(host: string, key?: string): Network {
+	const id = `${host}\n${key ?? ''}`;
+	let network = hubs.get(id);
+	if (!network) hubs.set(id, (network = meetingNetwork({ origin: () => meetOrigin(host), key })));
+	return network;
+}
+
 
 /** The network of a page: the meeting point is the site itself (its Worker, `src/worker/`; the dev server stands
  * in for it) */

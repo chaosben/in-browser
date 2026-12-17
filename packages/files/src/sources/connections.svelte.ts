@@ -466,8 +466,8 @@ export async function disconnect(id: string): Promise<void> {
 }
 
 /** Opens a guest share from its link in this tab; its root path */
-export async function openShare(code: string): Promise<string> {
-	beginShare(code);
+export async function openShare(code: string, at?: string | null): Promise<string> {
+	beginShare(code, at);
 	await saveConnections(await listConnections());
 	return connectionRoot('share');
 }
@@ -477,9 +477,12 @@ export async function openShare(code: string): Promise<string> {
  * a link. Its root path; throws `FilesError` `ended` (unknown, used or run-out words) or `offline` (nobody answered),
  * and `notFound` for text that isn't four known words.
  */
-export async function openShareByWords(text: string): Promise<string> {
+export async function openShareByWords(text: string, at?: string | null): Promise<string> {
 	const code = parseWords(text, await wordLists());
 	if (!code) throw new FilesError('notFound', '/');
-	const key = await codeFromWords(code, async () => (await import('../p2p/meeting.js')).siteNetwork());
-	return openShare(key);
+	const key = await codeFromWords(code, async () => {
+		const { siteNetwork, hubNetwork } = await import('../p2p/meeting.js');
+		return at ? hubNetwork(at) : siteNetwork();
+	});
+	return openShare(key, at);
 }

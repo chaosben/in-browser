@@ -34,7 +34,8 @@ User help is on the site, not here: https://in-browser.org/help (pages in `src/r
 
 Your devices sync their files with each other through one meeting point: every device – a browser or the hub –
 keeps WebSockets to it (`packages/files/src/p2p/meeting.ts`), and it passes their packets on without storing or
-reading them (`packages/meet`, run by the site's Worker in `src/worker/`). Every connection between two devices is
+reading them (`packages/meet`, run by the site's Worker in `src/worker/` – or, when the user names one, by a hub
+under their own host name, `packages/hub/src/web.ts`; then nothing between the devices passes the site). Every connection between two devices is
 encrypted end to end (`packages/files/src/p2p/pass.ts`), and transfers have connections of their own beside the
 one for live messages. Every device keeps a ledger of what it has (`packages/files/src/p2p/ledger.ts`): a version per file says which
 changes of which devices it holds, so a device with an older version takes the newer one from any other device,

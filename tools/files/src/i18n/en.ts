@@ -319,6 +319,9 @@ const en = {
 		meetingUnreachable: 'The meeting point of your devices can’t be reached, so nothing syncs with them. It is tried again by itself.',
 		meetingPaused: (time: string) => `The meeting point passes nothing more on today: its free amount of data for a day is used up. Syncing with your devices goes on at ${time}.`,
 		meetingHelp: 'More about this',
+		/** The same when the devices meet at a hub (`P2pView.place`) */
+		hubUnreachable: (host: string) => `The hub ${host}, where your devices meet, can’t be reached from this device, so nothing syncs with them. It is tried again by itself.`,
+		hubPaused: (host: string, time: string) => `The hub ${host} passes nothing more on for you today: the amount its owner set for a day is used up. Syncing with your devices goes on at ${time}.`,
 		outdated: 'Needs an update: open in-browser there and reload the page.',
 		newer: 'Runs a newer version: reload this page.',
 		lastSync: (ago: string) => `last synced ${ago}`,
@@ -366,6 +369,7 @@ const en = {
 	pair: {
 		title: 'Add device',
 		yourKey: 'Your key',
+		atHub: (host: string) => `Your devices meet at ${host}: the new device needs the link or the QR code – the key alone doesn’t say where.`,
 		scan: 'Scan the code with the camera of your phone, or enter the key in in-browser on the other device (Files → Your devices → Enter key).',
 		copyLink: 'Copy link',
 		copied: 'Link copied.',
@@ -381,7 +385,42 @@ const en = {
 		title: 'Open this share?',
 		message: 'This link opens a folder or file that somebody shares with you. Your browser connects to their device and copies what is shared onto this device. Open it only if you know who the link is from.',
 		replaces: 'The share that is open in this browser now is closed, and its copy here is deleted.',
+		at: (host: string) => `The connection runs through ${host}.`,
 		open: 'Open share'
+	},
+
+	/** Where the devices meet (`MeetingPlace`, `PlaceDialog`) */
+	place: {
+		title: 'Meeting point',
+		standard: 'Your devices meet at in-browser’s meeting point (default).',
+		atHub: (host: string) => `Your devices meet at your hub ${host}.`,
+		atFriend: (host: string) => `Your devices meet at the hub ${host}, with an access key from its owner.`,
+		change: 'Own hub …',
+		back: 'Use the default',
+		backTitle: 'Meet at in-browser’s meeting point again?',
+		backMessage: 'Your devices then meet through the website again, within its amount of data for a day. Devices that are off right now learn it at the hub – keep it running until all of them were on once (they look there for 30 days).',
+		help: 'A hub as meeting point',
+		dialogTitle: 'Meet at a hub',
+		dialogIntro: 'In place of in-browser’s meeting point your devices can meet at a hub – your own, or one whose owner lets you. Nothing between your devices passes the website then. Every device must reach the hub’s address.',
+		address: 'Address of the hub',
+		addressPlaceholder: 'e.g. hub.example.org or hub.example.org:8443',
+		invalidAddress: 'That is no host name.',
+		key: 'Setup key or access key',
+		keyHint: 'Leave empty for a hub that is one of your devices already. A new hub shows a setup key (“in-browser-hub setup”); the owner of another hub gives you an access key.',
+		check: 'Check',
+		checking: 'Asking the hub …',
+		none: 'No hub answers at this address. Check name and port; the hub must run with its web server, with a certificate this browser accepts. For a hub in your home network, allow the browser to reach devices in the local network when it asks.',
+		own: (name: string) => `This is your hub “${name}”.`,
+		setup: 'A new hub waits here for this setup key. It becomes one of your devices and their meeting point.',
+		taken: 'This hub belongs to other devices already. Its owner can give you an access key.',
+		needKey: 'This hub is not one of your devices. Enter its setup key, or an access key from its owner.',
+		friend: 'The hub takes this access key.',
+		wrongKey: 'The hub doesn’t know this key. A setup key has 20 characters, an access key 26.',
+		use: 'Meet here',
+		using: 'Moving …',
+		moved: (host: string) => `Your devices meet at ${host} now.`,
+		timeout: 'The hub didn’t join in time. Is “in-browser-hub setup” still running, and is this the key it shows?',
+		cancel: 'Cancel'
 	},
 
 	join: {
@@ -389,6 +428,7 @@ const en = {
 		keyLabel: 'Key',
 		keyPlaceholder: 'XXXX-XXXX-XXXX-XXXX-XXXX',
 		invalidKey: 'That is not a valid key (20 characters).',
+		atHub: (host: string) => `The devices meet at ${host}.`,
 		confirm: 'Connect this device with your devices? All files will be synced with the other devices.',
 		connecting: 'Connecting … keep in-browser open on the device that shows the key.',
 		timeout: 'No answer. Is in-browser open on the other device, and is the key still valid?',
@@ -407,7 +447,7 @@ const en = {
 		diagram: 'Three devices, each connected to the meeting point between them',
 		expertSections: [
 			['Transport', 'Every device keeps a WebSocket (TLS) to the meeting point, wss://…/meet/<room> – the site’s Worker, one room object per room. The room says who is there and passes packets on to the device they name; it stores nothing. On top of it every two devices have a connection encrypted end to end: one-time X25519 keys, every frame AES-GCM encrypted with a key per direction and the frame’s number as nonce (a changed, reordered or repeated frame ends it), a window of 2 MiB with receipts. No WebRTC, no STUN, no port to open.'],
-			['Meeting point', 'A room is entered with a token derived from the room secret; the room’s name is the hash of that token, so only who knows the secret gets in and the meeting point never learns it. It sees IP addresses, timing, the amount of data and the room’s name – never contents, file names or keys. It counts packets and bytes per room and per internet address and passes nothing more on for the rest of the day (UTC) once a limit is reached, so it stays within a free allowance. Every removal brings a new room secret.'],
+			['Meeting point', 'A room is entered with a token derived from the room secret; the room’s name is the hash of that token, so only who knows the secret gets in and the meeting point never learns it. It sees IP addresses, timing, the amount of data and the room’s name – never contents, file names or keys. It counts packets and bytes per room and per internet address and passes nothing more on for the rest of the day (UTC) once a limit is reached, so it stays within a free allowance. Every removal brings a new room secret. In place of the site’s, a hub can be the meeting point (a signed entry of the member log names its host): the same rooms at wss://<host>/meet/<room>, without a daily limit, open only for rooms a signed-in device of the hub asked for or with an access key.'],
 			['Identity', 'Ed25519 key pair per device (WebCrypto, not extractable, IndexedDB). The device ID is the fingerprint of the public key. Signing in signs a nonce together with the hash of the connection’s key exchange, so the meeting point can’t sit in between.'],
 			['Members', 'Hash-chained log of signed entries (create, add, remove, rename), merged on every contact. A removal beats concurrent entries of the removed device; mutual concurrent removals remove both. A device that was offline learns about a removal from any member – if it meets the removed device first, that one can still sync with it until then.'],
 			['One-time key', '100 bits, valid once and for 24 hours, only while the issuing device is online. Proven by HMAC over the hash of the connection’s key exchange in both directions.'],

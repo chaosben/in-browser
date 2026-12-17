@@ -5,7 +5,9 @@ import { homedir } from 'node:os';
 import { createInterface } from 'node:readline/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { EXIT_REMOVED, PAIR_LINK, type FromPeer, type ToPeer } from './ipc.js';
+import { randomBytes } from 'node:crypto';
+import { EXIT_REMOVED, PAIR_LINK, WEB_CONFIG, type FromPeer, type ToPeer } from './ipc.js';
+import type { Friend, WebConfig } from './web.js';
 import { sandboxArgs } from './sandbox.js';
 import { install, removeServices, uninstall } from './service.js';
 import { launcherFiles, writeLauncher } from './launcher.js';
@@ -23,8 +25,8 @@ import { updater } from './updates.js';
 //   in-browser-hub               the command (`launcher.ts`; Windows: in-browser-hub.cmd and launch.ps1)
 //   bundles/current.json         version to run (see updates.ts)
 //   bundles/peer-<commit>.js     sync processes (the current one and the one before)
-//   instances/<name>/config.json { folder }
-//   instances/<name>/sync/       identity, state, bases (the only place the sync process may write besides the folder)
+//   instances/<name>/config.json { folder, web? } – web: its web server (`listen`), with which it is a meeting point
+//   instances/<name>/sync/       identity, state, bases, friends.json (the only place the sync process may write besides the folder)
 //   instances/<name>/files/      synced folder unless another one was chosen
 //   instances/<name>/hub.log    log (also on stdout)
 
@@ -63,6 +65,7 @@ const updates = updater({
 
 interface InstanceConfig {
 	folder: string;
+	web?: WebConfig;
 }
 
 function checkName(name: string | undefined): string {
@@ -72,12 +75,16 @@ function checkName(name: string | undefined): string {
 	return name;
 }
 
-async function instance(name: string): Promise<{ dir: string; sync: string; folder: string }> {
+async function instance(name: string): Promise<{ dir: string; sync: string; folder: string; web?: WebConfig }> {
 	const dir = instanceDir(name);
 	const config = await readJson<InstanceConfig>(join(dir, 'config.json'));
 	if (!config) throw new Error(`No instance "${name}" – pair it first: pair ${name}`);
-	return { dir, sync: join(dir, 'sync'), folder: config.folder };
+	return { dir, sync: join(dir, 'sync'), folder: config.folder, web: config.web };
 }
+
+/** What the sync process gets for its web server: the settings, and leave to read the certificate */
+const webEnv = (web: WebConfig | undefined): Record<string, string> => (web ? { [WEB_CONFIG]: JSON.stringify(web) } : {});
+const webFiles = (web: WebConfig | undefined) => (web && !web.proxy ? [web.cert, web.key].filter((file): file is string => !!file) : []);
 
 function logTo(file: string) {
 	return (chunk: Buffer) => {
@@ -91,8 +98,8 @@ function logTo(file: string) {
 	};
 }
 
-function startPeer(bundle: string, command: string, sync: string, folder: string, args: string[], logFile?: string, env?: Record<string, string>): ChildProcess {
-	const child = spawn(process.execPath, [...sandboxArgs(bundle, sync, folder), bundle, command, sync, folder, ...args], {
+function startPeer(bundle: string, command: string, sync: string, folder: string, args: string[], logFile?: string, env?: Record<string, string>, readable: string[] = []): ChildProcess {
+	const child = spawn(process.execPath, [...sandboxArgs(bundle, sync, folder, readable), bundle, command, sync, folder, ...args], {
 		stdio: logFile ? ['ignore', 'pipe', 'pipe', 'ipc'] : ['inherit', 'inherit', 'inherit', 'ipc'],
 		windowsHide: true,
 		...(env && { env: { ...process.env, ...env } })
@@ -121,7 +128,7 @@ async function pair(name: string, given: string | undefined, options: Record<str
 	const folder = options.folder ? resolve(options.folder) : (existing?.folder ?? join(dir, 'files'));
 	await mkdir(join(dir, 'sync'), { recursive: true, mode: 0o700 });
 	await mkdir(folder, { recursive: true });
-	await writeAtomic(configFile, JSON.stringify({ folder } satisfies InstanceConfig));
+	await writeAtomic(configFile, JSON.stringify({ ...existing, folder } satisfies InstanceConfig));
 	const now = await updates.ensure();
 	const code = await exited(startPeer(join(bundles, now.file), 'pair', join(dir, 'sync'), folder, ['', options.name ?? '', ...excluded], undefined, { [PAIR_LINK]: link }));
 	if (code === 0) {
@@ -131,9 +138,89 @@ async function pair(name: string, given: string | undefined, options: Record<str
 	process.exitCode = code;
 }
 
+/** The web server of an instance: with it the hub is where its devices meet (`web.ts`) */
+async function listen(name: string, options: Record<string, string>) {
+	const dir = instanceDir(checkName(name));
+	const configFile = join(dir, 'config.json');
+	const existing = await readJson<InstanceConfig>(configFile);
+	if ('off' in options) {
+		if (existing?.web) await writeAtomic(configFile, JSON.stringify({ folder: existing.folder } satisfies InstanceConfig));
+		return console.log(`"${name}" has no web server any more. Restart it when it runs. Devices that meet at it must be told another meeting point in Files first.`);
+	}
+	const host = (options.host ?? existing?.web?.host ?? '').toLowerCase();
+	const port = Number(options.port ?? existing?.web?.port ?? /:(\d+)$/.exec(host)?.[1] ?? 443);
+	const proxy = 'behind-proxy' in options;
+	if (!/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:\d{1,5})?$/.test(host)) throw new Error('Usage: listen <name> --host <host name[:port]> [--port <port>] (--cert <file> --key <file> | --behind-proxy)\n--host is the name your devices reach the hub by, with the port unless it is 443.');
+	if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('--port: a number from 1 to 65535');
+	const loopback = /^(localhost|127\.0\.0\.1)(:|$)/.test(host);
+	if (!proxy && !loopback && (!options.cert || !options.key)) throw new Error('Browsers reach a hub only with a certificate: give --cert <file> --key <file>, or --behind-proxy when a web server in front has it.');
+	const web: WebConfig = { host, port, ...(proxy ? { proxy: true } : options.cert && options.key ? { cert: resolve(options.cert), key: resolve(options.key) } : {}) };
+	for (const file of webFiles(web)) if (!existsSync(file)) throw new Error(`No such file: ${file}`);
+	await mkdir(join(dir, 'sync'), { recursive: true, mode: 0o700 });
+	await writeAtomic(configFile, JSON.stringify({ folder: existing?.folder ?? join(dir, 'files'), web } satisfies InstanceConfig));
+	console.log(`"${name}" listens on port ${port}${proxy ? ' of this computer only, for the web server in front' : ''} as ${host}.`);
+	console.log(existing ? `Restart it to apply: in-browser-hub uninstall ${name} && in-browser-hub install ${name}` : `Pair it without the site: in-browser-hub setup ${name}`);
+}
+
+/** Pairs an instance at its own meeting point, with a setup key typed into Files */
+async function setup(name: string, options: Record<string, string>, excluded: string[]) {
+	const dir = instanceDir(checkName(name));
+	const configFile = join(dir, 'config.json');
+	const existing = await readJson<InstanceConfig>(configFile);
+	if (!existing?.web) throw new Error(`Set up its web server first: in-browser-hub listen ${name} --host <host name> …`);
+	const folder = options.folder ? resolve(options.folder) : existing.folder;
+	await mkdir(join(dir, 'sync'), { recursive: true, mode: 0o700 });
+	await mkdir(folder, { recursive: true });
+	await writeAtomic(configFile, JSON.stringify({ ...existing, folder } satisfies InstanceConfig));
+	const now = await updates.ensure();
+	const code = await exited(startPeer(join(bundles, now.file), 'setup', join(dir, 'sync'), folder, ['', options.name ?? '', ...excluded], undefined, webEnv(existing.web), webFiles(existing.web)));
+	if (code === 0) {
+		console.log(`\nSynced folder: ${folder}`);
+		console.log(`Run it in the background: in-browser-hub install ${name}`);
+	}
+	process.exitCode = code;
+}
+
+/** Letters and digits of a key: none that look alike (as the keys of Files) */
+const KEY_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+const newAccessKey = () => [...randomBytes(26)].map((byte) => KEY_ALPHABET[byte & 31]).join('');
+
+/** Friends of an instance: people who may use the hub as their meeting point, each with a key of their own */
+async function friend(action: string | undefined, name: string, who: string | undefined, options: Record<string, string>) {
+	const { sync, web } = await instance(checkName(name));
+	const file = join(sync, 'friends.json');
+	const friends = (await readJson<Friend[]>(file)) ?? [];
+	const save = () => writeAtomic(file, JSON.stringify(friends));
+	if (action === 'list') {
+		if (!friends.length) return console.log('No friends yet. Add one: friend add <name> <friend>');
+		for (const f of friends) console.log(`${f.name}${f.limit === undefined ? '' : ` – ${f.limit / 1e9} GB a day`}`);
+		return;
+	}
+	if (!who) throw new Error('Usage: friend add|remove <name> <friend> [--limit <GB a day>]');
+	const known = friends.findIndex((f) => f.name === who);
+	if (action === 'remove') {
+		if (known < 0) throw new Error(`No friend "${who}".`);
+		friends.splice(known, 1);
+		await save();
+		return console.log(`"${who}" can't use this hub any more. Devices connected now stay until they connect anew.`);
+	}
+	if (action !== 'add') throw new Error('Usage: friend add|list|remove <name> [<friend>] [--limit <GB a day>]');
+	if (known >= 0) throw new Error(`There is a friend "${who}" already. Remove it first for a new key.`);
+	if (!web) throw new Error(`"${name}" has no web server yet: in-browser-hub listen ${name} --host <host name> …`);
+	const limit = options.limit === undefined ? undefined : Number(options.limit) * 1e9;
+	if (limit !== undefined && !(limit > 0)) throw new Error('--limit: gigabytes a day, e.g. 5');
+	const key = newAccessKey();
+	friends.push({ name: who, key, ...(limit === undefined ? {} : { limit }) });
+	await save();
+	console.log(`Give "${who}" both – in Files: "Sync" → "Meeting point" → "Own hub":\n`);
+	console.log(`  Address:     ${web.host}`);
+	console.log(`  Access key:  ${key}\n`);
+	console.log(`Whoever has the key can meet through this hub${limit === undefined ? '' : `, up to ${options.limit} GB a day`}; the hub never sees what they send. Take it back with: friend remove ${name} ${who}`);
+}
+
 /** Runs one instance until stopped: restarts the sync process after crashes and swaps it on updates */
 async function run(name: string) {
-	const { dir, sync, folder } = await instance(checkName(name));
+	const { dir, sync, folder, web } = await instance(checkName(name));
 	const logFile = join(dir, 'hub.log');
 	const say = (text: string) => logTo(logFile)(Buffer.from(`${new Date().toISOString()} ${text}\n`));
 	let child: ChildProcess | null = null;
@@ -179,7 +266,7 @@ async function run(name: string) {
 		const now = await updates.ensure();
 		running = now.commit;
 		const started = Date.now();
-		child = startPeer(join(bundles, now.file), 'run', sync, folder, [], logFile);
+		child = startPeer(join(bundles, now.file), 'run', sync, folder, [], logFile, webEnv(web), webFiles(web));
 		child.on('message', (message: FromPeer) => {
 			if (message.type === 'outdated' && Date.now() - lastOutdatedCheck > OUTDATED_CHECK_GAP) {
 				lastOutdatedCheck = Date.now();
@@ -290,6 +377,17 @@ const HELP = `in-browser hub: keeps your files syncing with your devices while n
                         add this computer as a device; asks for the link "Add device" shows in
                         Files (it may also follow the name, but then stays in the shell's history);
                         --exclude leaves a folder of My files out (repeat it for more)
+  listen <name> --host <host name[:port]> [--port <port>] (--cert <file> --key <file> | --behind-proxy)
+                        make the instance where your devices meet, in place of the site: a web server under
+                        the host name your devices reach it by – with its own certificate, or behind a web
+                        server that has one; --off takes it away again
+  setup <name> [--folder <dir>] [--name <device name>] [--exclude <folder>]…
+                        add this computer without the site: shows the address and a setup key to enter in
+                        Files under "Sync" → "Meeting point" (after listen)
+  friend add <name> <friend> [--limit <GB a day>]
+  friend list <name>
+  friend remove <name> <friend>
+                        let somebody else's devices meet through this hub, with an access key of their own
   run <name>            run an instance in the foreground
   install <name>        run it in the background (systemd user service / Windows task)
   uninstall <name>      stop running it in the background (keeps its data)
@@ -314,6 +412,15 @@ async function main() {
 		case 'pair':
 			if (!positional[0]) throw new Error('Usage: pair <name>');
 			return pair(positional[0], positional[1], options, excluded);
+		case 'listen':
+			if (!positional[0]) throw new Error('Usage: listen <name> --host <host name[:port]> …');
+			return listen(positional[0], options);
+		case 'setup':
+			if (!positional[0]) throw new Error('Usage: setup <name>');
+			return setup(positional[0], options, excluded);
+		case 'friend':
+			if (!positional[1]) throw new Error('Usage: friend add|list|remove <name> [<friend>]');
+			return friend(positional[0], positional[1], positional[2], options);
 		case 'run':
 			return run(positional[0]);
 		case 'install':

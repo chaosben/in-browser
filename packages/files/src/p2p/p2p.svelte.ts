@@ -23,7 +23,7 @@ import { opfsTree } from '../sync/opfs-tree.js';
 // status and sends its requests (BroadcastChannel `files:p2p`). Started by `startSync()` in every tool's layout.
 
 export interface P2pStatus {
-	/** The browser can do it (Ed25519 in WebCrypto, OPFS, WebRTC) */
+	/** The browser can do it (Ed25519 in WebCrypto, OPFS, WebSocket) */
 	supported: boolean;
 	view: P2pView;
 }
@@ -35,7 +35,9 @@ type Action =
 	| ['createGroup', string]
 	| ['invite']
 	| ['cancelInvites']
-	| ['join', string, string]
+	| ['join', string, string, string | null]
+	| ['setPlace', string | null, string | undefined]
+	| ['adoptHub', string, string]
 	| ['rename', string]
 	| ['remove', string]
 	| ['leave']
@@ -72,7 +74,7 @@ const eventHandlers = new Set<(event: DeviceEvent) => void>();
 /** Starts the P2P machinery in this tab (once) */
 export function startP2p() {
 	if (started || typeof window === 'undefined' || !('WebSocket' in window) || !navigator.storage?.getDirectory) {
-		p2pStatus.supported = typeof window !== 'undefined' && 'RTCPeerConnection' in window;
+		p2pStatus.supported = typeof window !== 'undefined' && 'WebSocket' in window;
 		return;
 	}
 	started = true;
@@ -246,12 +248,13 @@ let watching = false;
 async function lead(mine: number) {
 	const log = await journal('p2p');
 	// Loaded only in the leading tab
-	const [{ Device }, { idbStore }, { siteNetwork }] = await Promise.all([import('./device.js'), import('./store.js'), import('./meeting.js')]);
+	const [{ Device }, { idbStore }, { siteNetwork, hubNetwork }] = await Promise.all([import('./device.js'), import('./store.js'), import('./meeting.js')]);
 	if (mine !== generation) return;
 	const made = (device = new Device({
 		store: idbStore,
 		tree: opfsTree,
 		network: siteNetwork(),
+		networkAt: hubNetwork,
 		conflictLabel: (name) => filesMessages().p2p.conflictLabel(name),
 		log: log.add,
 		holdLarge: true,
@@ -297,7 +300,11 @@ async function run(action: Action): Promise<unknown> {
 			return d.cancelInvites();
 		case 'join':
 			// A browser that joins first shows what would come and lets the user choose (`finishSetup`)
-			return d.join(action[1], action[2], undefined, { setup: true });
+			return d.join(action[1], action[2], undefined, { setup: true, at: action[3] });
+		case 'setPlace':
+			return d.setPlace(action[1], action[2]);
+		case 'adoptHub':
+			return d.adoptHub(action[1], action[2]);
 		case 'finishSetup':
 			return d.finishSetup(action[1]);
 		case 'allowFolder':
@@ -448,7 +455,12 @@ function request<T>(...action: Action): Promise<T> {
 export const createGroup = (name: string) => (void requestPersistence(), request<void>('createGroup', name));
 export const invite = () => request<{ code: string; expires: number }>('invite');
 export const cancelInvites = () => request<void>('cancelInvites');
-export const joinGroup = (code: string, name: string) => (void requestPersistence(), request<void>('join', code, name));
+/** `at`: the hub the pairing link names as where the devices meet (`place.ts`); `null`: the site */
+export const joinGroup = (code: string, name: string, at: string | null = null) => (void requestPersistence(), request<void>('join', code, name, at));
+/** Where the devices meet from now on: a hub by its host – `key`: the access key its owner gave –, `null` the site */
+export const setMeetingPlace = (host: string | null, key?: string) => request<void>('setPlace', host, key);
+/** Takes in a hub that shows a setup key and makes it where the devices meet */
+export const adoptHub = (host: string, code: string) => request<void>('adoptHub', host, code);
 export const renameDevice = (name: string) => request<void>('rename', name);
 export const removeDevice = (id: string) => request<void>('remove', id);
 export const leaveGroup = () => request<void>('leave');
@@ -485,7 +497,7 @@ async function diagnosticsHere(): Promise<Diagnostics> {
 	const d = device!;
 	return {
 		self: d.identity.id,
-		meeting: { host: location.host, state: d.view().meeting?.state ?? 'connected' },
+		meeting: { host: d.view().place?.host ?? location.host, state: d.view().meeting?.state ?? 'connected' },
 		peers: await d.connectionStats()
 	};
 }

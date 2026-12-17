@@ -262,8 +262,14 @@ const help: typeof enHelp = {
 						},
 						meetingPaused: {
 							title: '„Die Synchronisation mit deinen Geräten pausiert bis …“',
-							text: 'Der Treffpunkt ist kostenlos und begrenzt: Er reicht pro Tag höchstens 5 GB für deine Gruppe von Geräten und 20 GB für eine Internetadresse weiter (meist alle Geräte hinter demselben Router). Ist das verbraucht, pausiert die Synchronisation bis zum nächsten Tag – der Tag wechselt um 00:00 UTC, die Meldung nennt die Uhrzeit – und geht dann von selbst weiter. Nichts geht verloren, und du musst nichts tun.',
-							tip: 'Große Mengen – Aufnahmen, Archive? Lass solche Ordner auf Geräten weg, die sie nicht brauchen („Ordner wählen“), oder nimm sie über einen Ordner auf deinem Rechner mit, den dein eigenes Sync-Programm erfasst.'
+							text: 'Der Treffpunkt ist kostenlos und begrenzt: Er reicht pro Tag höchstens 1 GB für deine Gruppe von Geräten und 2 GB für eine Internetadresse weiter (meist alle Geräte hinter demselben Router). Ist das verbraucht, pausiert die Synchronisation bis zum nächsten Tag – der Tag wechselt um 00:00 UTC, die Meldung nennt die Uhrzeit – und geht dann von selbst weiter. Nichts geht verloren, und du musst nichts tun.',
+							tip: 'Große Mengen – Aufnahmen, Archive? Lass solche Ordner auf Geräten weg, die sie nicht brauchen („Ordner wählen“), oder nimm sie über einen Ordner auf deinem Rechner mit, den dein eigenes Sync-Programm erfasst. Ganz ohne Tagesmenge: Lass deine Geräte sich an einem eigenen Hub treffen.',
+							link: { href: '/help/hub#meeting', label: 'Der Hub als Treffpunkt' }
+						},
+						hubUnreachable: {
+							title: '„Der Hub …, an dem sich deine Geräte treffen, ist nicht erreichbar“',
+							text: 'Deine Geräte treffen sich an einem Hub statt am Treffpunkt von in-browser („Sync-Einstellungen“ → „Treffpunkt“), und dieses Gerät erreicht ihn nicht: Der Hub ist aus, seine Adresse führt aus diesem Netz nicht zu ihm, sein Zertifikat wird nicht angenommen, oder dem Browser wurde nicht erlaubt, Geräte im lokalen Netzwerk zu erreichen. Nichts synchronisiert, bis er zurück ist; es wird von selbst wieder versucht.',
+							link: { href: '/help/hub#meeting', label: 'Der Hub als Treffpunkt' }
 						},
 						unreachable: {
 							title: '„online, aber nicht erreichbar“',
@@ -422,7 +428,7 @@ const help: typeof enHelp = {
 						},
 						words: {
 							title: 'Vier Wörter statt des Links',
-							text: 'Ein Rechner ohne Kamera kann den QR-Code nicht scannen, und der Link ist lang zum Abtippen. „Vier Wörter zeigen“ im Freigabe-Dialog zeigt vier kurze Wörter in deiner Sprache. Öffne am anderen Rechner in-browser, wähle in Dateien „Verbinden …“ (unter Meine Dateien in der Seitenleiste „Ordner“ oder die Registerkarte „Verbinden“), dann „Freigabe mit vier Wörtern …“, und tippe sie – auf Deutsch oder Englisch, groß oder klein, ä oder ae gleich; das gerade getippte Wort wird ergänzt. Die Wörter gelten einmal und 10 Minuten lang; „Neue Wörter“ macht neue. Sie übergeben nur den eigentlichen Schlüssel der Freigabe: Niemand kann sie rechtzeitig erraten, und nach dem Benutzen öffnen sie nichts mehr.',
+							text: 'Ein Rechner ohne Kamera kann den QR-Code nicht scannen, und der Link ist lang zum Abtippen. „Vier Wörter zeigen“ im Freigabe-Dialog zeigt vier kurze Wörter in deiner Sprache. Öffne am anderen Rechner in-browser, wähle in Dateien „Verbinden …“ (unter Meine Dateien in der Seitenleiste „Ordner“ oder die Registerkarte „Verbinden“), dann „Freigabe mit vier Wörtern …“, und tippe sie – auf Deutsch oder Englisch, groß oder klein, ä oder ae gleich; das gerade getippte Wort wird ergänzt. Die Wörter gelten einmal und 10 Minuten lang; „Neue Wörter“ macht neue. Sie übergeben nur den eigentlichen Schlüssel der Freigabe: Niemand kann sie rechtzeitig erraten, und nach dem Benutzen öffnen sie nichts mehr. Treffen sich deine Geräte an einem eigenen Hub, zeigt der Dialog die Wörter auch als Adresse zum Eintippen in den Browser; wer nur die Wörter eingibt, nennt dazu den Hostnamen des Hubs.',
 							tip: 'Lies die Wörter vor oder zeig deinen Bildschirm – sie gehen nie über einen Chat. Sind sie abgelaufen, bevor die andere Seite sie getippt hat, mach einfach neue.'
 						},
 						valid: {
@@ -464,8 +470,8 @@ const help: typeof enHelp = {
 						},
 						meeting: {
 							title: 'Über den Treffpunkt',
-							text: 'Der Hub hält wie ein Browser eine Verbindung zum Treffpunkt deiner Geräte und trifft sie dort. Dafür muss nichts geöffnet oder weitergeleitet werden – er muss nur die Website erreichen. Was er austauscht, ist von Gerät zu Gerät verschlüsselt und zählt zur Datenmenge, die der Treffpunkt pro Tag weiterreicht.',
-							link: { href: '/help/sync#trouble', label: 'Wenn die Synchronisation pausiert' }
+							text: 'Der Hub hält wie ein Browser eine Verbindung zum Treffpunkt deiner Geräte und trifft sie dort. Dafür muss nichts geöffnet oder weitergeleitet werden – er muss nur die Website erreichen. Was er austauscht, ist von Gerät zu Gerät verschlüsselt und zählt zur Datenmenge, die der Treffpunkt pro Tag weiterreicht. Ein Hub kann auch selbst der Treffpunkt sein – dann gilt keine Tagesmenge, und nichts zwischen deinen Geräten geht über die Website.',
+							link: { href: '/help/hub#meeting', label: 'Der Hub als Treffpunkt' }
 						},
 						needs: {
 							title: 'Was du brauchst',
@@ -517,6 +523,9 @@ const help: typeof enHelp = {
 							text: 'Alle Befehle bekommen den Namen der Instanz.',
 							options: {
 								pair: { label: 'pair <name>', text: 'Fügt eine neue Instanz als Gerät hinzu und fragt nach dem Link aus „Gerät hinzufügen“. „--folder <dir>“ wählt den synchronisierten Ordner (Standard: im Datenordner), „--name <device name>“ den Namen, den deine Geräte sehen, „--exclude <ordner>“ lässt einen Ordner von Meine Dateien aus (für mehrere wiederholen, z. B. „--exclude Videos --exclude Fotos/2019“). Ohne „--exclude“ bekommt der Rechner alles.' },
+								listen: { label: 'listen <name> --host <Hostname>', text: 'Gibt der Instanz einen Webserver und macht sie zum Treffpunkt: „--cert <Datei> --key <Datei>“ oder „--behind-proxy“, „--port <Port>“, wenn sie auf einem anderen Port lauscht als dem im Hostnamen; „--off“ nimmt ihn weg.' },
+								setup: { label: 'setup <name>', text: 'Fügt eine Instanz mit Webserver ohne die Website als Gerät hinzu: zeigt die Adresse und einen Einrichtungsschlüssel für „Eigener Hub …“ in Dateien. Nimmt „--folder“, „--name“ und „--exclude“ wie „pair“.' },
+								friend: { label: 'friend add|list|remove <name> [<Freund>]', text: 'Zugangsschlüssel für andere, deren Geräte sich über diesen Hub treffen dürfen; „--limit <GB pro Tag>“ bei „add“.' },
 								run: { label: 'run <name>', text: 'Startet eine Instanz im Vordergrund, z. B. um zuzusehen.' },
 								install: { label: 'install <name>', text: 'Lässt sie im Hintergrund und bei jedem Start laufen. „uninstall <name>“ beendet das und behält die Daten.' },
 								remove: { label: 'remove', text: 'Nimmt den Hub vom Rechner: die Hintergrunddienste aller Instanzen, den Befehl und den Datenordner mit dem Schlüssel jeder Instanz – auch die Firewall-Regel, die eine frühere Version angelegt hat. Es fragt vorher und dann für jeden synchronisierten Ordner, ob er mitgehen soll – ohne „y“ bleibt er. Node.js bleibt installiert.' },
@@ -544,6 +553,74 @@ const help: typeof enHelp = {
 						}
 					}
 				},
+				meeting: {
+					title: 'Der Hub als Treffpunkt',
+					items: {
+						what: {
+							title: 'Statt des Treffpunkts der Website',
+							text: 'Deine Geräte treffen sich an einem Treffpunkt, der ihre verschlüsselten Daten weiterreicht. Standard ist der der in-browser-Website, mit einer begrenzten Datenmenge pro Tag. Stattdessen kann ein Hub der Treffpunkt sein: Er bekommt einen kleinen Webserver unter einem Hostnamen von dir, und deine Geräte, deine Gäste und die Adresse mit vier Wörtern laufen über ihn. Dann geht nichts zwischen deinen Geräten über die Website oder Cloudflare, und es gilt keine Tagesmenge. Eine Gruppe von Geräten hat genau einen Treffpunkt.',
+							options: {
+								site: { label: 'Treffpunkt von in-browser (Standard)', text: 'Nichts einzurichten; geht aus jedem Netz. Pro Tag begrenzt – darüber pausiert die Synchronisation bis zum nächsten Tag.' },
+								hub: { label: 'Dein eigener Hub', text: 'Keine Grenze, und nichts geht über Cloudflare. Du brauchst einen Hostnamen, ein Zertifikat und einen offenen Port (unten), und jedes Gerät muss diese Adresse erreichen – ist der Hub aus oder nicht erreichbar, synchronisiert nichts, bis er zurück ist.' }
+							},
+							tip: 'Nimm deinen eigenen Hub, wenn du viel synchronisierst oder deine Daten nur über deinen eigenen Rechner laufen sollen. Ein Hub, den nur dein Heimnetz erreicht, lässt Geräte unterwegs ohne Synchronisation – gib ihm eine Adresse, die auch von außen geht, wenn du dort synchronisierst.'
+						},
+						stays: {
+							title: 'Was weiterhin von der Website kommt',
+							text: 'Die Seiten von in-browser selbst werden weiterhin von der Website geladen, ebenso die Updates des Hubs. Und wenn Geräte, die schon synchronisieren, zu einem Hub umziehen, erfahren die anderen den neuen Treffpunkt dort, wo sie sich bisher trafen: Jedes sieht dort 30 Tage lang nach, nur für diese Nachricht – Dateien gehen dort nie mehr hindurch.'
+						},
+						needs: {
+							title: 'Was der Hub dafür braucht',
+							text: 'Einen Hostnamen, unter dem deine Geräte den Hub erreichen (z. B. „hub.example.org“), einen Port, der dafür offen ist (443 oder einen anderen, mit dem Hostnamen genannt: „hub.example.org:8443“) – in der Firewall des Rechners und, von außen, im Router weitergeleitet; der Hub öffnet beides nicht selbst – und ein Zertifikat für diesen Namen. Browser verbinden sich nur mit einem Hub, dessen Zertifikat sie annehmen.',
+							options: {
+								cert: { label: 'Eigenes Zertifikat', text: '„--cert <Datei> --key <Datei>“: Der Hub spricht selbst https und liest die Dateien neu, wenn sie sich ändern (ein erneuertes Zertifikat braucht keinen Neustart). Die Dateien müssen für deinen Benutzer lesbar sein.' },
+								proxy: { label: 'Hinter einem Webserver', text: '„--behind-proxy“: Ein Webserver auf demselben Rechner hat das Zertifikat und reicht die Anfragen weiter. Der Hub ist dann nur von diesem Rechner aus erreichbar.' }
+							},
+							tip: 'Gäste öffnen eine Freigabe nur, wenn das Zertifikat eines ist, das jeder Browser annimmt (ein öffentliches, z. B. von Let’s Encrypt). Mit einem privaten Zertifikat erreichen nur Geräte den Hub, auf denen du es installiert hast – genug für deine eigenen Geräte, nicht für Gäste.'
+						},
+						listen: {
+							title: '1. Dem Hub seinen Webserver geben',
+							text: '„--host“ ist der Name, den deine Geräte benutzen, mit dem Port, wenn er nicht 443 ist; „--port“ ist der Port, auf dem der Hub lauscht, wenn der abweicht (z. B. hinter einem Webserver). „listen <name> --off“ nimmt den Webserver wieder weg – wähle vorher in Dateien einen anderen Treffpunkt.',
+							code: 'in-browser-hub listen home --host hub.example.org --cert /path/fullchain.pem --key /path/privkey.pem'
+						},
+						setup: {
+							title: '2. Den Hub ohne die Website hinzufügen',
+							text: 'Für einen Hub, der noch keines deiner Geräte ist: Der Befehl zeigt die Adresse und einen Einrichtungsschlüssel (20 Zeichen, gilt einmal, 24 Stunden lang, solange der Befehl läuft). Öffne in Dateien „Sync-Einstellungen“ → „Treffpunkt“ → „Eigener Hub …“, gib beides ein, wähle „Prüfen“ und dann „Hier treffen“. Der Hub wird in einem Schritt eines deiner Geräte und ihr Treffpunkt. Lass ihn danach mit „in-browser-hub install home“ laufen. „--folder“, „--name“ und „--exclude“ wirken wie bei „pair“.',
+							code: 'in-browser-hub setup home'
+						},
+						existing: {
+							title: 'Ein Hub, der schon eines deiner Geräte ist',
+							text: 'Gib ihm mit „listen“ seinen Webserver, starte ihn neu („in-browser-hub uninstall home“, dann „in-browser-hub install home“) und trag in Dateien unter „Eigener Hub …“ nur seine Adresse ein – das Schlüsselfeld bleibt leer. „Prüfen“ sagt „Das ist dein Hub …“; „Hier treffen“ zieht deine Geräte um. „Standard verwenden“ bringt sie zurück zum Treffpunkt von in-browser; lass den Hub laufen, bis jedes Gerät einmal an war.'
+						},
+						others: {
+							title: 'Weitere Geräte und Gäste',
+							text: 'Am Hinzufügen eines Geräts und am Freigeben ändert sich nichts: Der Link aus „Gerät hinzufügen“ und der Link einer Freigabe nennen den Hub, und das Gerät oder der Gast trifft dich dort. Die vier Wörter einer Freigabe werden zu einer Adresse zum Eintippen, „https://hub.example.org/w/“ und dahinter die Wörter – der Hub führt den Browser nach Dateien; er bekommt die Wörter, nie den Schlüssel. Wer nur die Wörter hat, gibt sie unter „Freigabe mit vier Wörtern …“ zusammen mit dem Hostnamen des Hubs ein.'
+						},
+						locked: {
+							title: 'Für andere gesperrt',
+							text: 'Der Hub lässt niemanden herein, der bloß seine Adresse kennt. Eine Verbindung kommt nur in einen Raum, der offen ist: die Räume deiner Geräte und die, die eines deiner angemeldeten Geräte für das Hinzufügen eines Geräts oder für eine Freigabe öffnet, solange es verbunden bleibt. Wiederholte Versuche von einer Adresse werden eine Minute lang abgewiesen. Der Hub reicht nur verschlüsselte Daten weiter, die er nicht lesen kann – auch deine.'
+						},
+						friends: {
+							title: 'Für Freunde freigeben',
+							text: 'Auch die Geräte von jemand anderem können sich über deinen Hub treffen, ohne deine Geräte zu sein: „friend add“ zeigt einen Zugangsschlüssel (26 Zeichen), den du mit der Adresse weitergibst. Dein Freund trägt beides in Dateien unter „Eigener Hub …“ ein. Du siehst nichts von seinen Dateien – der Hub reicht seine verschlüsselten Daten weiter. „--limit <GB pro Tag>“ begrenzt, was für diesen Schlüssel pro Tag weitergereicht wird; „friend list home“ zeigt, wem die Schlüssel gehören, „friend remove home Anna“ nimmt einen Schlüssel zurück (Geräte, die in dem Moment verbunden sind, bleiben es, bis sie sich neu verbinden).',
+							code: 'in-browser-hub friend add home Anna --limit 5',
+							tip: 'Ein Freund kann den Schlüssel weitergeben. Setz eine Grenze und nimm den Schlüssel zurück, wenn er nicht mehr gebraucht wird.'
+						},
+						nginx: {
+							title: 'Hinter nginx betreiben',
+							text: 'Läuft auf dem Rechner schon ein Webserver mit Zertifikat, lass ihn den Hostnamen des Hubs weiterreichen. Starte den Hub mit „in-browser-hub listen home --host hub.example.org --port 8480 --behind-proxy“ und gib nginx einen Server wie diesen (Hostname, Zertifikatspfade und Port sind deine). nginx setzt „X-Real-IP“ selbst und ersetzt, was ein Besucher mitschickt – der Hub braucht es, um Besucher auseinanderzuhalten; die langen Wartezeiten und das abgeschaltete Puffern sind für die Verbindungen, die offen bleiben. Wähle danach in Dateien „Prüfen“.',
+							code: 'map $http_upgrade $connection_upgrade {\n    default upgrade;\n    \'\'      close;\n}\n\nserver {\n    listen 443 ssl;\n    listen [::]:443 ssl;\n    server_name hub.example.org;\n\n    ssl_certificate     /etc/letsencrypt/live/hub.example.org/fullchain.pem;\n    ssl_certificate_key /etc/letsencrypt/live/hub.example.org/privkey.pem;\n\n    location / {\n        proxy_pass http://127.0.0.1:8480;\n        proxy_http_version 1.1;\n        proxy_set_header Upgrade    $http_upgrade;\n        proxy_set_header Connection $connection_upgrade;\n        proxy_set_header Host       $host;\n        proxy_set_header X-Real-IP  $remote_addr;\n        proxy_read_timeout 1h;\n        proxy_send_timeout 1h;\n        proxy_buffering off;\n    }\n}'
+						},
+						local: {
+							title: 'Ein Hub im Heimnetz',
+							text: 'Eine Seite aus dem Internet, die sich mit einem Gerät in deinem eigenen Netz verbindet, braucht in aktuellen Browsern deine Erlaubnis: Chrome, Edge und Firefox fragen beim ersten Verbinden, ob in-browser Geräte im lokalen Netzwerk erreichen darf. Erlaube es – ohne das gilt der Hub als nicht erreichbar. Bei einer Adresse, die über das Internet zum Hub führt, kommt keine Frage.'
+						},
+						trouble: {
+							title: 'Wenn der Hub nicht erreichbar ist',
+							text: 'Dateien und das Sync-Symbol sagen dann, dass der Hub, an dem sich deine Geräte treffen, nicht erreichbar ist, und nichts synchronisiert – einen zweiten Weg gibt es nicht. Prüfe, ob der Hub läuft („in-browser-hub status“), ob der Port offen ist, ob das Zertifikat für den Namen gilt, und „hub.log“ im Ordner der Instanz: Es nennt beim Start seinen Treffpunkt.'
+						}
+					}
+				},
 				jobs: {
 					title: 'Außer dem Sync: Feeds und Wetter',
 					items: {
@@ -567,7 +644,7 @@ const help: typeof enHelp = {
 					items: {
 						why: {
 							title: 'Nichts zu öffnen',
-							text: 'Der Hub erreicht deine Geräte über den Treffpunkt, aus jedem Netz, das die Website erreicht. Er braucht keinen offenen Port, keine Weiterleitung im Router und keine Firewall-Regel. Eine Portweiterleitung, die du für eine frühere Version im Router eingerichtet hast, kann weg; die Firewall-Regel „in-browser hub“ einer früheren Version wird nicht mehr genutzt – „in-browser-hub remove“ nimmt sie mit dem Hub weg.'
+							text: 'Der Hub erreicht deine Geräte über den Treffpunkt, aus jedem Netz, das die Website erreicht. Er braucht keinen offenen Port, keine Weiterleitung im Router und keine Firewall-Regel – außer du machst ihn selbst zum Treffpunkt: Dann muss genau der eine Port seines Webservers erreichbar sein, den du selbst öffnest. Eine Portweiterleitung, die du für eine frühere Version im Router eingerichtet hast, kann weg; die Firewall-Regel „in-browser hub“ einer früheren Version wird nicht mehr genutzt – „in-browser-hub remove“ nimmt sie mit dem Hub weg.'
 						},
 						debug: {
 							title: 'Die Ursache finden',
@@ -588,7 +665,7 @@ const help: typeof enHelp = {
 						},
 						sandbox: {
 							title: 'Abgeschottet',
-							text: 'Das Sync-Programm läuft im Berechtigungsmodell von Node: Es darf nur seine eigenen Daten und den synchronisierten Ordner lesen und schreiben, dazu das Netz nutzen. Was auch immer eines deiner Geräte anfragt, es erreicht nichts außerhalb des synchronisierten Ordners – auch nicht über Verknüpfungen darin, die woandershin führen – und nichts in einem Ordner, den du mit „--exclude“ ausgelassen hast. Eine Datei, nach der weniger als 512 MB auf dem Datenträger des synchronisierten Ordners frei blieben, wird abgelehnt, damit der Rechner nie vollläuft.'
+							text: 'Das Sync-Programm läuft im Berechtigungsmodell von Node: Es darf nur seine eigenen Daten und den synchronisierten Ordner lesen und schreiben (und die Zertifikatsdateien seines Webservers lesen, wenn es einen hat), dazu das Netz nutzen. Was auch immer eines deiner Geräte anfragt, es erreicht nichts außerhalb des synchronisierten Ordners – auch nicht über Verknüpfungen darin, die woandershin führen – und nichts in einem Ordner, den du mit „--exclude“ ausgelassen hast. Eine Datei, nach der weniger als 512 MB auf dem Datenträger des synchronisierten Ordners frei blieben, wird abgelehnt, damit der Rechner nie vollläuft.'
 						},
 						meeting: {
 							title: 'Nur deine Geräte',

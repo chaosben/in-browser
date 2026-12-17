@@ -19,7 +19,8 @@ import { mergeOps, resolve, verifyOps, type Group, type Op } from './members.js'
 /** 4: removals carry only the hash of the new room secret; secrets and what devices know follow after the sign-in */
 /** 5: sessions compare ledgers (`ledger.ts`) – what changed is told by versions, steps carry them */
 /** 6: devices meet at the meeting point (`meeting.ts`); nothing changed in what they say, but nobody of before is met */
-export const PROTOCOL = 6;
+/** 7: where the devices meet is an entry of the member log (`place`) – a device without it would wait at the site */
+export const PROTOCOL = 7;
 
 export interface HelloAnswer {
 	v: number;

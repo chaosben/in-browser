@@ -42,6 +42,8 @@ export const NOT_CONTACTED: Readonly<Record<string, string>> = {
 	'www.openstreetmap.org': 'search of the Start Page, opened by a click',
 	'nodejs.org': 'named in a message of the hub installer',
 	'cloud.example.com': 'example in a field',
+	'hub.example.org': 'example of a hub named as the meeting point, in fields, comments and the help',
+	hub: 'placeholder base for reading a path, in the hub',
 	'example.org': 'example in a field',
 	's3.eu-central-1.amazonaws.com': 'example in a comment',
 	'docs.cryptomator.org': 'source of a format, in a comment',

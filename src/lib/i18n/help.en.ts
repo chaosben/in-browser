@@ -266,8 +266,14 @@ const help = {
 						},
 						meetingPaused: {
 							title: '“Syncing with your devices is paused until …”',
-							text: 'The meeting point is free and limited: it passes on at most 5 GB a day for your group of devices and 20 GB a day for one internet address (usually all devices behind the same router). Once that is used up, syncing pauses until the next day – the day changes at 00:00 UTC, the message names the time – and then goes on by itself. Nothing is lost, and there is nothing you have to do.',
-							tip: 'Large amounts – recordings, archives? Leave such folders out on devices that don’t need them (“Choose folders”), or carry them with a folder on your computer that your own sync program covers.'
+							text: 'The meeting point is free and limited: it passes on at most 1 GB a day for your group of devices and 2 GB a day for one internet address (usually all devices behind the same router). Once that is used up, syncing pauses until the next day – the day changes at 00:00 UTC, the message names the time – and then goes on by itself. Nothing is lost, and there is nothing you have to do.',
+							tip: 'Large amounts – recordings, archives? Leave such folders out on devices that don’t need them (“Choose folders”), or carry them with a folder on your computer that your own sync program covers. Without any daily amount: let your devices meet at a hub of your own.',
+							link: { href: '/help/hub#meeting', label: 'The hub as meeting point' }
+						},
+						hubUnreachable: {
+							title: '“The hub …, where your devices meet, can’t be reached”',
+							text: 'Your devices meet at a hub in place of in-browser’s meeting point (“Sync settings” → “Meeting point”), and this device doesn’t reach it: the hub is off, its address doesn’t lead to it from this network, its certificate isn’t accepted, or the browser was not allowed to reach devices in the local network. Nothing syncs until it is back; it is tried again by itself.',
+							link: { href: '/help/hub#meeting', label: 'The hub as meeting point' }
 						},
 						unreachable: {
 							title: '“online, but not reachable”',
@@ -426,7 +432,7 @@ const help = {
 						},
 						words: {
 							title: 'Four words instead of the link',
-							text: 'A computer without a camera can’t scan the QR code, and the link is long to type. “Show four words” in the share dialog shows four short words in your language. On the other computer, open in-browser, choose “Connect …” in Files (below My files in the panel “Folders”, or the tab “Connect”), then “A share by four words …”, and type them – in German or English, upper or lower case, ä or ae alike; the word being typed is completed. The words work once and for 10 minutes; “New words” makes new ones. They only hand the share’s real key over: nobody can guess them in time, and after use they open nothing.',
+							text: 'A computer without a camera can’t scan the QR code, and the link is long to type. “Show four words” in the share dialog shows four short words in your language. On the other computer, open in-browser, choose “Connect …” in Files (below My files in the panel “Folders”, or the tab “Connect”), then “A share by four words …”, and type them – in German or English, upper or lower case, ä or ae alike; the word being typed is completed. The words work once and for 10 minutes; “New words” makes new ones. They only hand the share’s real key over: nobody can guess them in time, and after use they open nothing. If your devices meet at a hub of your own, the dialog shows the words as an address to type into the browser too; who enters only the words names the hub’s host name with them.',
 							tip: 'Read the words out or show your screen – they never travel over a chat. If they ran out before the other side typed them, just make new ones.'
 						},
 						valid: {
@@ -468,8 +474,8 @@ const help = {
 						},
 						meeting: {
 							title: 'Through the meeting point',
-							text: 'The hub keeps a connection to the meeting point of your devices, as a browser does, and meets them there. Nothing has to be opened or forwarded for it – it only needs to reach the website. What it exchanges is encrypted from device to device and counts towards the amount of data the meeting point passes on per day.',
-							link: { href: '/help/sync#trouble', label: 'When syncing pauses' }
+							text: 'The hub keeps a connection to the meeting point of your devices, as a browser does, and meets them there. Nothing has to be opened or forwarded for it – it only needs to reach the website. What it exchanges is encrypted from device to device and counts towards the amount of data the meeting point passes on per day. A hub can also be the meeting point itself – then no daily amount applies and nothing between your devices passes the website.',
+							link: { href: '/help/hub#meeting', label: 'The hub as meeting point' }
 						},
 						needs: {
 							title: 'What you need',
@@ -521,6 +527,9 @@ const help = {
 							text: 'All commands take the name of the instance.',
 							options: {
 								pair: { label: 'pair <name>', text: 'Adds a new instance as a device and asks for the link from “Add device”. “--folder <dir>” picks the synced folder (default: inside the data folder), “--name <device name>” the name your devices see, “--exclude <folder>” leaves a folder of My files out (repeat it for more, e.g. “--exclude Videos --exclude Photos/2019”). Without “--exclude” the computer gets everything.' },
+								listen: { label: 'listen <name> --host <host name>', text: 'Gives the instance a web server and makes it a meeting point: “--cert <file> --key <file>” or “--behind-proxy”, “--port <port>” where it listens on another port than the one in the host name; “--off” takes it away.' },
+								setup: { label: 'setup <name>', text: 'Adds an instance with a web server as a device without the website: shows the address and a setup key for “Own hub …” in Files. Takes “--folder”, “--name” and “--exclude” like “pair”.' },
+								friend: { label: 'friend add|list|remove <name> [<friend>]', text: 'Access keys for other people whose devices may meet through this hub; “--limit <GB a day>” with “add”.' },
 								run: { label: 'run <name>', text: 'Runs an instance in the foreground, e.g. to watch it.' },
 								install: { label: 'install <name>', text: 'Runs it in the background and at every start. “uninstall <name>” stops that and keeps the data.' },
 								remove: { label: 'remove', text: 'Takes the hub off this computer: the background services of all instances, the command and the data folder with each instance’s key – also the firewall rule an earlier version made. It asks first, and then for each synced folder whether it goes too – without a “y” it stays. Node.js stays installed.' },
@@ -548,6 +557,74 @@ const help = {
 						}
 					}
 				},
+				meeting: {
+					title: 'The hub as meeting point',
+					items: {
+						what: {
+							title: 'In place of the website’s meeting point',
+							text: 'Your devices meet at a meeting point that passes their encrypted data on. By default that is the one of the in-browser website, with a limited amount of data per day. A hub can be the meeting point instead: it gets a small web server under a host name of yours, and your devices, your guests and the address with four words go through it. Nothing between your devices passes the website or Cloudflare then, and no daily amount applies. A group of devices has exactly one meeting point.',
+							options: {
+								site: { label: 'in-browser’s meeting point (default)', text: 'Nothing to set up; works from every network. Limited per day – beyond that the sync pauses until the next day.' },
+								hub: { label: 'Your own hub', text: 'No limit and nothing passes Cloudflare. You need a host name, a certificate and an open port (below), and every device must reach that address – if the hub is off or can’t be reached, nothing syncs until it is back.' }
+							},
+							tip: 'Choose your own hub when you sync a lot or want your data to pass only your own computer. A hub that only your home network reaches leaves devices on the road without sync – give it an address that works from outside too if you sync there.'
+						},
+						stays: {
+							title: 'What still comes from the website',
+							text: 'The pages of in-browser themselves are still loaded from the website, as are the hub’s updates. And when devices that already sync move to a hub, the others learn the new meeting point where they met before: each of them looks there for 30 days, for that notice only – files never travel there any more.'
+						},
+						needs: {
+							title: 'What the hub needs for it',
+							text: 'A host name your devices reach the hub by (e.g. “hub.example.org”), a port that is open for it (443, or another one named with the host: “hub.example.org:8443”) – in the firewall of the computer and, from outside, forwarded in the router; the hub opens neither by itself – and a certificate for that name. Browsers connect only to a hub whose certificate they accept.',
+							options: {
+								cert: { label: 'Its own certificate', text: '“--cert <file> --key <file>”: the hub serves https itself and reads the files anew when they change (a renewed certificate needs no restart). The files must be readable for your user.' },
+								proxy: { label: 'Behind a web server', text: '“--behind-proxy”: a web server on the same computer has the certificate and passes the requests on. The hub then listens on this computer only.' }
+							},
+							tip: 'Guests open a share only if the certificate is one every browser accepts (a public one, e.g. from Let’s Encrypt). With a private certificate only devices you installed it on reach the hub – enough for your own devices, not for guests.'
+						},
+						listen: {
+							title: '1. Give the hub its web server',
+							text: '“--host” is the name your devices use, with the port if it isn’t 443; “--port” is the port the hub listens on if that differs (e.g. behind a web server). “listen <name> --off” takes the web server away again – choose another meeting point in Files first.',
+							code: 'in-browser-hub listen home --host hub.example.org --cert /path/fullchain.pem --key /path/privkey.pem'
+						},
+						setup: {
+							title: '2. Add the hub without the website',
+							text: 'For a hub that is not one of your devices yet: the command shows the address and a setup key (20 characters, valid once, for 24 hours, while the command runs). In Files open “Sync settings” → “Meeting point” → “Own hub …”, enter both, choose “Check” and then “Meet here”. The hub becomes one of your devices and their meeting point in one step. Then keep it running with “in-browser-hub install home”. “--folder”, “--name” and “--exclude” work as with “pair”.',
+							code: 'in-browser-hub setup home'
+						},
+						existing: {
+							title: 'A hub that is one of your devices already',
+							text: 'Give it its web server with “listen”, restart it (“in-browser-hub uninstall home”, then “in-browser-hub install home”), and in Files enter only its address under “Own hub …” – the key field stays empty. “Check” says “This is your hub …”; “Meet here” moves your devices. “Use the default” moves them back to in-browser’s meeting point; keep the hub running until every device was on once.'
+						},
+						others: {
+							title: 'More devices and guests',
+							text: 'Nothing changes in how you add a device or share: the link from “Add device” and the link of a share name the hub, and the device or guest meets you there. The four words of a share become an address to type, “https://hub.example.org/w/” followed by the words – the hub leads the browser into Files; it gets the words and never the key. Who has only the words enters them under “A share by four words …” together with the hub’s host name.'
+						},
+						locked: {
+							title: 'Locked against others',
+							text: 'The hub lets nobody in who merely knows its address. A connection gets only into a room that is open: the rooms of your devices, and those one of your signed-in devices opens for adding a device or for a share, for as long as it stays connected. Repeated tries from one address are turned away for a minute. The hub passes on only encrypted data it can’t read – also yours.'
+						},
+						friends: {
+							title: 'Letting friends use it',
+							text: 'Somebody else’s devices can meet through your hub too, without being your devices: “friend add” shows an access key (26 characters) to hand over with the address. They enter both in Files under “Own hub …”. You see nothing of their files – the hub passes their encrypted data on. “--limit <GB a day>” caps what is passed on for that key per day; “friend list home” shows the keys’ owners, “friend remove home Anna” takes a key back (devices connected at that moment stay until they connect anew).',
+							code: 'in-browser-hub friend add home Anna --limit 5',
+							tip: 'A friend can pass the key on. Set a limit, and take the key back when it is no longer needed.'
+						},
+						nginx: {
+							title: 'Behind nginx',
+							text: 'When a web server with a certificate runs on the computer already, let it pass the hub’s host name on. Start the hub with “in-browser-hub listen home --host hub.example.org --port 8480 --behind-proxy” and give nginx a server like this one (host name, certificate paths and port are yours). nginx sets “X-Real-IP” itself, replacing what a visitor sends – the hub needs it to tell visitors apart; the long timeouts and the buffering turned off are for the connections that stay open. Then choose “Check” in Files.',
+							code: 'map $http_upgrade $connection_upgrade {\n    default upgrade;\n    \'\'      close;\n}\n\nserver {\n    listen 443 ssl;\n    listen [::]:443 ssl;\n    server_name hub.example.org;\n\n    ssl_certificate     /etc/letsencrypt/live/hub.example.org/fullchain.pem;\n    ssl_certificate_key /etc/letsencrypt/live/hub.example.org/privkey.pem;\n\n    location / {\n        proxy_pass http://127.0.0.1:8480;\n        proxy_http_version 1.1;\n        proxy_set_header Upgrade    $http_upgrade;\n        proxy_set_header Connection $connection_upgrade;\n        proxy_set_header Host       $host;\n        proxy_set_header X-Real-IP  $remote_addr;\n        proxy_read_timeout 1h;\n        proxy_send_timeout 1h;\n        proxy_buffering off;\n    }\n}'
+						},
+						local: {
+							title: 'A hub in your home network',
+							text: 'A page from the internet that connects to a device in your own network needs your permission in current browsers: Chrome, Edge and Firefox ask whether in-browser may reach devices in the local network when the connection is first made. Allow it – without it the hub counts as not reachable. With an address that leads to the hub over the internet, no question comes.'
+						},
+						trouble: {
+							title: 'When the hub can’t be reached',
+							text: 'Files and the sync symbol then say that the hub where your devices meet can’t be reached, and nothing syncs – there is no second way. Check that the hub runs (“in-browser-hub status”), that the port is open, that the certificate is valid for the name, and “hub.log” in the folder of the instance: it names its meeting point when it starts.'
+						}
+					}
+				},
 				jobs: {
 					title: 'Besides the sync: feeds and weather',
 					items: {
@@ -571,7 +648,7 @@ const help = {
 					items: {
 						why: {
 							title: 'Nothing to open',
-							text: 'The hub reaches your devices through the meeting point, from any network that reaches the website. It needs no open port, no forwarding in the router and no firewall rule. A port forwarding you set up in your router for an earlier version can go; the firewall rule “in-browser hub” an earlier version made is no longer used – “in-browser-hub remove” takes it away with the hub.'
+							text: 'The hub reaches your devices through the meeting point, from any network that reaches the website. It needs no open port, no forwarding in the router and no firewall rule – unless you make it the meeting point itself: then exactly the one port of its web server must be reachable, which you open yourself. A port forwarding you set up in your router for an earlier version can go; the firewall rule “in-browser hub” an earlier version made is no longer used – “in-browser-hub remove” takes it away with the hub.'
 						},
 						debug: {
 							title: 'Finding the cause',
@@ -592,7 +669,7 @@ const help = {
 						},
 						sandbox: {
 							title: 'Sandboxed',
-							text: 'The sync runs in Node’s permission model: it can only read and write its own data and the synced folder, plus use the network. Whatever one of your devices asks for, it reaches nothing outside the synced folder – also not through links (shortcuts) in it that lead elsewhere – and nothing in a folder you left out with “--exclude”. A file that would leave less than 512 MB free on the disk of the synced folder is refused, so the computer never runs full.'
+							text: 'The sync runs in Node’s permission model: it can only read and write its own data and the synced folder (and read the certificate files of its web server, if it has one), plus use the network. Whatever one of your devices asks for, it reaches nothing outside the synced folder – also not through links (shortcuts) in it that lead elsewhere – and nothing in a folder you left out with “--exclude”. A file that would leave less than 512 MB free on the disk of the synced folder is refused, so the computer never runs full.'
 						},
 						meeting: {
 							title: 'Only your devices',

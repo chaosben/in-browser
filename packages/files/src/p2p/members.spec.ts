@@ -37,6 +37,23 @@ describe('members', () => {
 		expect(await verifyOps([...log, fakeKey])).toEqual(log);
 	});
 
+	it('meets where the last entry of a member says, and keeps the place before for latecomers', async () => {
+		const log = await group();
+		const toHub = await createOp(b, heads(log), { type: 'place', host: 'hub.example.org' }, 4);
+		// Somebody who isn't a member moves nobody
+		const foreign = await createOp(x, heads([...log, toHub]), { type: 'place', host: 'evil.example.org' }, 5);
+		const moved = resolve([...log, toHub, foreign])!;
+		expect([moved.place, moved.placeOp]).toEqual(['hub.example.org', toHub.id]);
+		expect(moved.oldPlaces).toEqual([{ place: null, op: null, until: 4 }]);
+		const back = await createOp(a, heads([...log, toHub]), { type: 'place', host: null }, 6);
+		const home = resolve([...log, toHub, back])!;
+		expect(home.place).toBeNull();
+		expect(home.oldPlaces.map((old) => old.place)).toEqual([null, 'hub.example.org']);
+		// A device that was alone left nobody behind at the place before
+		const alone = await createOp(a, heads(log), { type: 'place', host: 'hub.example.org', alone: true }, 4);
+		expect(resolve([...log, alone])!.oldPlaces).toEqual([]);
+	});
+
 	it('removes a device and rotates the room', async () => {
 		const log = await group();
 		const remove = await createOp(a, heads(log), { type: 'remove', device: c.id, room: 'r1' }, 10);

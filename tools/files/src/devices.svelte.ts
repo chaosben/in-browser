@@ -5,15 +5,17 @@ import { m } from '#lib/i18n/index.js';
 // devices, the folder on this computer, the log – is the side panel “Sync” (`panels/SyncPanel.svelte`).
 
 /** `scopeSetup`: this device's folder choice after joining; `folderScope`: the synced folder's */
-export type DevicesDialog = 'explain' | 'setup' | 'pair' | 'join' | 'scope' | 'scopeSetup' | 'folderScope';
+export type DevicesDialog = 'explain' | 'setup' | 'pair' | 'join' | 'scope' | 'scopeSetup' | 'folderScope' | 'place';
 
 export const devicesUi = $state<{
 	dialog: DevicesDialog | null;
 	/** Key from a pairing link or typed */
 	joinCode: string;
+	/** The hub a pairing link names as where the devices meet (`place.ts`) */
+	joinAt: string | null;
 	/** Folder whose exclusion is being asked about */
 	exclude: string | null;
-}>({ dialog: null, joinCode: '', exclude: null });
+}>({ dialog: null, joinCode: '', joinAt: null, exclude: null });
 
 export function openDevicesDialog(dialog: DevicesDialog | null) {
 	devicesUi.dialog = dialog;

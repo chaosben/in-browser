@@ -26,6 +26,8 @@ import type { Source } from './source.js';
 
 export interface ShareSession {
 	code: string;
+	/** The hub the sharing device meets its guests at (`p2p/place.ts`); none: the site */
+	at?: string;
 	/** Binds the share to this browser tab (the first guest keeps it) */
 	token: string;
 	/** Known after signing in */
@@ -84,11 +86,11 @@ export function onShareSession(listener: () => void): () => void {
 }
 
 /** Opens a share from its link (a new key replaces an earlier one of this browser, whose copy goes) */
-export function beginShare(code: string): ShareSession {
+export function beginShare(code: string, at?: string | null): ShareSession {
 	const current = shareSession();
 	if (current?.code === code) return current;
 	stopLeading();
-	const session: ShareSession = { code, token: toHex(randomBytes(16)) };
+	const session: ShareSession = { code, ...(at ? { at } : {}), token: toHex(randomBytes(16)) };
 	storeSession(session);
 	void dropShareCopies(code);
 	return session;
@@ -267,7 +269,10 @@ async function lead(code: string, release: () => void) {
 	};
 	const sync = shareSync({
 		session,
-		network: async () => (await import('../p2p/meeting.js')).siteNetwork(),
+		network: async () => {
+			const { siteNetwork, hubNetwork } = await import('../p2p/meeting.js');
+			return session.at ? hubNetwork(session.at) : siteNetwork();
+		},
 		dir,
 		live: liveEnd,
 		base: { load: async () => (await idbGet<Base>(baseKey(name))) ?? new Map(), save: (base) => idbSet(baseKey(name), base) },

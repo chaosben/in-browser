@@ -3,6 +3,7 @@
 	import { untrack } from 'svelte';
 	import { parseInviteCode } from '@in-browser/files/p2p/auth.js';
 	import { groupBase32 } from '@in-browser/files/p2p/base32.js';
+	import { placeOf } from '@in-browser/files/p2p/place.js';
 	import { joinGroup } from '@in-browser/files/p2p/p2p.svelte.js';
 	import { openDevicesDialog, suggestedName } from '#lib/devices.svelte.js';
 	import { m } from '#lib/i18n/index.js';
@@ -10,7 +11,7 @@
 
 	// Connecting this device with a key (typed, or from a pairing link `/files#pair=…`)
 
-	let { code: initial = '', onclose }: { code?: string; onclose: () => void } = $props();
+	let { code: initial = '', at: initialAt = null, onclose }: { code?: string; at?: string | null; onclose: () => void } = $props();
 
 	// The key from the link fills the field once; then it is the user's
 	let key = $state(untrack(() => (initial ? groupBase32(initial) : '')));
@@ -19,13 +20,15 @@
 	let error = $state<string | null>(null);
 
 	const code = $derived(parseInviteCode(key));
+	/** Where the devices meet when that isn't the site: from the link opened, or one pasted into the field */
+	const at = $derived(placeOf(key) ?? initialAt);
 
 	async function join() {
 		if (!code || !name.trim()) return;
 		phase = 'connecting';
 		error = null;
 		try {
-			await joinGroup(code, name.trim());
+			await joinGroup(code, name.trim(), at);
 			// Look first, then sync: straight on to the folder choice
 			onclose();
 			openDevicesDialog('scopeSetup');
@@ -61,6 +64,7 @@
 			/>
 			{#if key && !code}<span class="text-error text-xs">{m.join.invalidKey}</span>{/if}
 		</label>
+		{#if at}<p class="text-xs opacity-80">{m.join.atHub(at)}</p>{/if}
 		<NameStep bind:value={name} autofocus={!!initial} />
 		{#if error}<p role="alert" class="text-error text-sm">{error}</p>{/if}
 		{#if phase === 'connecting'}

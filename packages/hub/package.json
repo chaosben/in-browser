@@ -10,6 +10,7 @@
 	"dependencies": {
 		"@in-browser/files": "*",
 		"@in-browser/brand": "*",
-		"@in-browser/jobs": "*"
+		"@in-browser/jobs": "*",
+		"@in-browser/meet": "*"
 	}
 }

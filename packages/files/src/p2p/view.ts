@@ -45,6 +45,8 @@ export interface P2pView {
 	behind: boolean;
 	/** Whether the meeting point is reached, or passes nothing more on today (`meeting.ts`) */
 	meeting?: NetworkState;
+	/** Where the devices meet (`place.ts`): a hub – `friend`: one whose owner gave an access key –, `null` the site */
+	place?: { host: string; friend: boolean } | null;
 	/** Folders shared with a guest right now */
 	shares: ShareView[];
 	/** What the other ends of connections offer live now (`live-ends.ts`), with this device's paths */

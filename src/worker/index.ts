@@ -11,9 +11,9 @@ import { Room, dayEnd, dayOf, spend, usedUp, type Limits, type Member, type Sock
 // rule in front of `/meet/*` (set in the dashboard).
 
 /** What a room passes on per day */
-const ROOM: Limits = { connections: 64, bytesPerDay: 5 * 2 ** 30, packetsPerDay: 200_000 };
+const ROOM: Limits = { connections: 64, bytesPerDay: 2 ** 30, packetsPerDay: 200_000 };
 /** What the rooms pass on per day for one internet address (an IPv6 network counts as one) */
-const ADDRESS = { bytesPerDay: 20 * 2 ** 30, packetsPerDay: 400_000 };
+const ADDRESS = { bytesPerDay: 2 * 2 ** 30, packetsPerDay: 400_000 };
 /** A connection's count is written to it (it survives the room's sleep) every so many bytes */
 const NOTE_EVERY = 1 << 20;
 /** … and told to its address every so much, and when it closes with more than `REPORT_LEAST` */

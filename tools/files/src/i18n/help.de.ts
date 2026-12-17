@@ -261,7 +261,7 @@ const help: typeof enHelp = {
 		items: {
 			where: {
 				title: 'Wo du es findest',
-				text: 'Die Registerkarte „Sync“ enthält „Jetzt synchronisieren“, „Sync-Einstellungen“ (öffnet die Seitenleiste „Sync“, oben mit „Deine Geräte“), „Gerät hinzufügen“, „Ordner auswählen“ und „Auf diesem Gerät synchronisieren“. In jedem Tool zeigt das Sync-Symbol ganz rechts in der unteren Zeile den Stand und ein Warnsymbol, wenn etwas dich braucht; sein Menü führt mit „Geräte verwalten“ hierher.',
+				text: 'Die Registerkarte „Sync“ enthält „Jetzt synchronisieren“, „Sync-Einstellungen“ (öffnet die Seitenleiste „Sync“, oben mit „Deine Geräte“ und darunter „Treffpunkt“: wo sich deine Geräte treffen – am Treffpunkt von in-browser oder, mit „Eigener Hub …“, an einem Hub), „Gerät hinzufügen“, „Ordner auswählen“ und „Auf diesem Gerät synchronisieren“. In jedem Tool zeigt das Sync-Symbol ganz rechts in der unteren Zeile den Stand und ein Warnsymbol, wenn etwas dich braucht; sein Menü führt mit „Geräte verwalten“ hierher.',
 				link: { href: '/help/sync', label: 'Deine Geräte synchronisieren' }
 			},
 			first: {

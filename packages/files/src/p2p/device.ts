@@ -26,7 +26,8 @@ import type { Link } from './link.js';
 import type { LogFn } from '../sync/log.js';
 import type { HeldFolder } from '../sync/plan.js';
 import { askAboveOf, profileNameOf } from '../settings.js';
-import { createOp, heads, knownRooms, mergeOps, resolve, roomHashOf, verifyOps, type Group, type Op } from './members.js';
+import { createOp, heads, knownKeys, knownRooms, mergeOps, resolve, roomHashOf, verifyOps, type Group, type Op } from './members.js';
+import { meetingRoom } from './meeting.js';
 import { uniqueDeviceName } from './names.js';
 import type { Network, NetworkRoom, NetworkState } from './network.js';
 import { wireErrorOf } from './live.js';
@@ -76,6 +77,12 @@ export interface DeviceOptions {
 	store: Store;
 	tree: Tree;
 	network: Network;
+	/** The network of a hub that is a meeting point (`place.ts`), with the access key its owner gave; without it
+	 * every place is `network` (specs with one meeting point) */
+	networkAt?: (host: string, key?: string) => Network;
+	/** This device is a meeting point itself (a hub): it says which rooms are open there – its own and those the
+	 * devices signed in at it ask for (`meet.open`) */
+	doors?: { hold(holder: unknown, rooms: string[]): void; release(holder: unknown): void };
 	/** Label of a conflict copy: `conflict Laptop` / `Konflikt Laptop` */
 	conflictLabel: (deviceName: string) => string;
 	onChange?: (view: P2pView) => void;
@@ -108,6 +115,10 @@ interface Peer {
 	link: Link;
 	/** The room it was met in: its other connections are made there too */
 	room: string;
+	/** Where it was met (`spotOf`) */
+	spot: string;
+	/** It is a meeting point (a hub): rooms of pairing and shares are opened at it */
+	meet?: boolean;
 	/** Its connections beside the main one, signed in like it */
 	lanes: Map<Lane, Rpc>;
 	syncing: { done: number; total: number } | null;
@@ -145,6 +156,8 @@ export class Device {
 	private newer = new Set<string>();
 	private rooms = new Map<string, NetworkRoom>();
 	private pairRooms = new Map<string, NetworkRoom>();
+	/** Of them those of a hub's setup key: entered at the hub, not where the devices meet */
+	private setupRooms = new Set<string>();
 	/** Rooms of guest shares and the guests connected to each */
 	private shareRooms = new Map<string, NetworkRoom>();
 	private guests = new Map<string, Map<Rpc, string>>();
@@ -202,7 +215,14 @@ export class Device {
 	/** The secrets of the group's rooms this device is in */
 	private roomSecrets = new Map<string, string>();
 	/** The ways beside the main one this device has open in a room, by room and lane */
-	private laneRooms = new Map<string, { room: NetworkRoom; used: number }>();
+	private laneRooms = new Map<string, { room: NetworkRoom; used: number; spot: string }>();
+	/** Rooms of pairing, shares and words at a hub that lets nobody in unasked: it is told to open them */
+	private opened = new Set<{ name: string; spot: string; open(): void }>();
+	/** The rooms this device is in, when it is a meeting point itself (`DeviceOptions.doors`) */
+	private own = new Set<{ name: string }>();
+	/** Where the rooms were entered last (`connect`) */
+	private spotNow = '';
+	private stateOf?: Network;
 	private laneWaiters = new Set<() => void>();
 
 	constructor(private options: DeviceOptions) {}
@@ -216,9 +236,110 @@ export class Device {
 
 	/** Enters a room – never once stopped (a start still running when another tab took the lead must not leave a
 	 * device behind that answers in rooms) */
-	private enter(id: string, secret: string, lane?: Lane): NetworkRoom {
+	private enter(id: string, secret: string, lane?: Lane, place: Place = this.place()): NetworkRoom {
 		if (this.stopped) return { onLink() {}, leave() {} };
-		return this.options.network.join(id, secret, lane);
+		const room = this.networkOf(place).join(id, secret, lane);
+		const doors = this.options.doors;
+		if (!doors) return room;
+		// A meeting point keeps the rooms its own device is in open
+		const entry = { name: '' };
+		const hold = () => doors.hold(this, [...this.own].map((e) => e.name).filter(Boolean));
+		this.own.add(entry);
+		void meetingRoom(id, secret).then((name) => ((entry.name = name), this.own.has(entry) && hold()));
+		return { ...room, leave: () => (this.own.delete(entry), hold(), room.leave()) };
+	}
+
+	/** Enters a room of pairing, a share or words. A locked hub must open it first (`meet.open`): the room is
+	 * entered once the hub said so – before, it would only turn this device away. One a friend gave the key to
+	 * opens it for the key. */
+	private enterOpen(id: string, secret: string, place: Place = this.place()): NetworkRoom {
+		if (place.host === null || place.key || this.stopped) return this.enter(id, secret, undefined, place);
+		const handlers: Parameters<NetworkRoom['onLink']>[0][] = [];
+		let room: NetworkRoom | undefined;
+		const entry = {
+			name: '',
+			spot: spotOf(place),
+			open: () => {
+				if (!this.opened.has(entry)) return;
+				if (room) return room.retry?.();
+				room = this.enter(id, secret, undefined, place);
+				for (const handler of handlers) room.onLink(handler);
+			}
+		};
+		this.opened.add(entry);
+		void meetingRoom(id, secret).then((name) => ((entry.name = name), this.opened.has(entry) && this.tellRooms()));
+		return {
+			onLink: (handler) => (room ? room.onLink(handler) : void handlers.push(handler)),
+			leave: () => (this.opened.delete(entry), this.tellRooms(), room?.leave())
+		};
+	}
+
+	/** Tells the hubs among the connected devices which rooms to keep open for this one, then enters them */
+	private tellRooms() {
+		for (const peer of this.peers.values()) {
+			if (!peer.meet) continue;
+			const mine = [...this.opened].filter((entry) => entry.name && entry.spot === peer.spot);
+			peer.rpc.call('meet.open', { rooms: mine.map((entry) => entry.name) }).then(
+				() => mine.forEach((entry) => entry.open()),
+				() => {}
+			);
+		}
+	}
+
+	// --- Where the devices meet (`place.ts`) ---
+
+	/** Where this device's group meets now; the site without a group */
+	private place(): Place {
+		return placeOf(this.group, this.state.placeKeys);
+	}
+
+	private networkOf(place: Place): Network {
+		return (place.host !== null && this.options.networkAt?.(place.host, place.key)) || this.options.network;
+	}
+
+	/** The state of the meeting point shown is that of the place the devices meet at */
+	private watchState() {
+		const network = this.networkOf(this.place());
+		if (network === this.stateOf) return;
+		this.offState?.();
+		this.stateOf = network;
+		this.meetingState = { state: 'connected' };
+		this.offState = network.onState?.((state) => {
+			if (state.state !== this.meetingState.state) this.log('network.state', { ...state });
+			this.meetingState = state;
+			this.emit();
+		});
+	}
+
+	/** Makes a hub where the devices meet from now on (`null`: the site again); `key`: the access key of a hub whose
+	 * owner shares it. The devices connected now hear it before this one goes there; the others at the place of
+	 * before, visited for 30 days. */
+	async setPlace(host: string | null, key?: string) {
+		if (!this.group) throw new Error('No group');
+		await this.addOp({ type: 'place', host, ...(this.group.members.size === 1 && { alone: true as const }) }, (op) => {
+			if (host !== null && key) this.state.placeKeys = { ...this.state.placeKeys, [op.id]: key };
+		});
+	}
+
+	/** Takes in a hub that waits with its setup key at `host` (its own meeting point) and makes it where the devices
+	 * meet; resolves once it joined */
+	async adoptHub(host: string, code: string, timeout = 60_000): Promise<void> {
+		if (!this.group) throw new Error('No group');
+		const invite = { code, expires: this.now() + Math.max(timeout, 60_000), hub: host };
+		this.state.invites = [...this.state.invites.filter((i) => i.code !== code), invite];
+		await this.save();
+		await this.listenForPairing(code, { host });
+		const end = Date.now() + timeout;
+		while (this.state.invites.includes(invite) || this.group?.place !== host) {
+			if (Date.now() > end || this.stopped) {
+				this.state.invites = this.state.invites.filter((i) => i !== invite);
+				this.pairRooms.get(code)?.leave();
+				this.pairRooms.delete(code);
+				await this.save();
+				throw new Error('timeout');
+			}
+			await new Promise((r) => setTimeout(r, 100));
+		}
 	}
 
 	// --- Connections beside the main one ---
@@ -235,7 +356,7 @@ export class Device {
 		if (secret === undefined || this.stopped) return false;
 		const room = this.enter(roomId, secret, lane);
 		room.onLink((link) => this.attachLane(link, lane, key));
-		this.laneRooms.set(key, { room, used: this.now() });
+		this.laneRooms.set(key, { room, used: this.now(), spot: spotOf(this.place()) });
 		return true;
 	}
 
@@ -332,7 +453,7 @@ export class Device {
 	private leaveIdleLanes() {
 		const busy = this.gate.busy || [...this.peers.values()].some((peer) => peer.running);
 		for (const [key, open] of this.laneRooms) {
-			const gone = !this.rooms.has(key.split('\n')[0]);
+			const gone = !this.roomSecrets.has(key.split('\n')[0]) || open.spot !== spotOf(this.place());
 			if (!gone && (open.used > this.now() - LANE_IDLE || (busy && key.endsWith('\nfiles')))) continue;
 			open.room.leave();
 			this.laneRooms.delete(key);
@@ -390,15 +511,9 @@ export class Device {
 		this.state = await this.options.store.load();
 		this.state.invites = this.state.invites.filter((invite) => invite.expires > this.now());
 		this.group = resolve(this.state.ops, this.state.rooms);
-		this.offState = this.options.network.onState?.((state) => {
-			if (state.state !== this.meetingState.state) this.log('network.state', { ...state });
-			this.meetingState = state;
-			this.emit();
-		});
 		this.log('device.start', { self: this.nameOf(this.identity.id), members: this.group ? [...this.group.members.keys()].map((id) => this.nameOf(id)) : [], scope: this.state.scope });
 		await this.connect();
 		await this.endExpired();
-		for (const share of this.shares()) await this.listenForShare(share);
 		// Stopped while starting (another tab took the lead): nothing keeps running
 		if (this.stopped) return;
 		this.interval = setInterval(() => {
@@ -423,6 +538,7 @@ export class Device {
 		this.stopped = true;
 		clearInterval(this.interval);
 		this.offState?.();
+		this.options.doors?.release(this);
 		this.leaveDevices();
 		for (const room of this.shareRooms.values()) room.leave();
 		this.shareRooms.clear();
@@ -546,7 +662,7 @@ export class Device {
 		const code = newWordCode();
 		const secret = await wordSecret(code);
 		const expires = Math.min(this.now() + WORDS_TTL, share.expires ?? Infinity);
-		const room = this.enter(await roomId('words', secret), secret);
+		const room = this.enterOpen(await roomId('words', secret), secret);
 		room.onLink((link) => {
 			const rpc = new Rpc(link);
 			rpc.handle('words.hello', async (params) => {
@@ -601,7 +717,7 @@ export class Device {
 
 	private async listenForShare(share: Share) {
 		if (this.shareRooms.has(share.code)) return;
-		const room = this.enter(await roomId('share', share.code), share.code);
+		const room = this.enterOpen(await roomId('share', share.code), share.code);
 		room.onLink((link) => this.attachGuest(share.id, link));
 		this.shareRooms.set(share.code, room);
 	}
@@ -712,14 +828,15 @@ export class Device {
 	 * Joins the group of another device with its one-time key (both online); resolves once paired. With `setup`,
 	 * nothing is transferred until `finishSetup` (the user first chooses the folders).
 	 */
-	async join(code: string, name: string, timeout = 120_000, { setup = false, scope }: { setup?: boolean; scope?: string[] } = {}): Promise<void> {
+	async join(code: string, name: string, timeout = 120_000, { setup = false, scope, at = null }: { setup?: boolean; scope?: string[]; at?: string | null } = {}): Promise<void> {
 		if (this.group) throw new Error('Already in a group');
 		if (this.state.removed) {
 			this.identity = await this.options.store.resetIdentity();
 			this.keeper.device = this.identity.id;
-			this.state = { ...this.state, removed: undefined, ops: [], rooms: undefined, devices: {}, log: [], vector: {} };
+			this.state = { ...this.state, removed: undefined, ops: [], rooms: undefined, placeKeys: undefined, devices: {}, log: [], vector: {} };
 		}
-		const room = this.enter(await roomId('pair', code), code);
+		// Where the link says (`at`): the inviting device keeps the room open there
+		const room = this.enter(await roomId('pair', code), code, undefined, { host: at });
 		try {
 			await new Promise<void>((resolveJoin, rejectJoin) => {
 				const timer = setTimeout(() => rejectJoin(new Error('timeout')), timeout);
@@ -732,7 +849,7 @@ export class Device {
 							key: this.identity.key,
 							name,
 							proof: await pairProof(code, 'new', fingerprints)
-						})) as unknown as { ops: Op[]; rooms?: Record<string, string>; proof: string };
+						})) as unknown as { ops: Op[]; rooms?: Record<string, string>; keys?: Record<string, string>; proof: string };
 						if (reply.proof !== (await pairProof(code, 'inviter', fingerprints))) throw new Error('Wrong proof');
 						const ops = await verifyOps(reply.ops);
 						if (!resolve(ops)?.members.has(this.identity.id)) throw new Error('Not added');
@@ -740,6 +857,7 @@ export class Device {
 						if (setup) this.state.setupPending = true;
 						if (scope) this.state.scope = scope;
 						this.state.rooms = await knownRooms(ops, reply.rooms ?? {});
+						this.state.placeKeys = knownKeys(ops, reply.keys ?? {});
 						await this.setOps(ops);
 						resolveJoin();
 					} catch (e) {
@@ -788,7 +906,7 @@ export class Device {
 		this.ledger = null;
 		this.identity = await this.options.store.resetIdentity();
 		this.keeper.device = this.identity.id;
-		this.state = { ...this.state, ops: [], rooms: undefined, devices: {}, log: [], vector: {}, invites: [], removed: undefined };
+		this.state = { ...this.state, ops: [], rooms: undefined, placeKeys: undefined, devices: {}, log: [], vector: {}, invites: [], removed: undefined };
 		this.group = null;
 		await this.save();
 		this.emit();
@@ -923,46 +1041,74 @@ export class Device {
 
 	// --- Rooms and peers ---
 
-	/** Joins the rooms of the group (current and recently replaced) and the pairing rooms of open invites */
+	/** Joins the rooms of the group (current and recently replaced) where it meets – and, for the member log alone,
+	 * where it met in the last 30 days –, the pairing rooms of open invites and the rooms of the shares */
 	private async connect() {
 		if (this.stopped) return;
-		const wanted = new Map<string, string>();
-		let current: string | null = null;
+		const place = this.place();
+		const spot = spotOf(place);
+		const wanted = new Map<string, { id: string; secret: string; place: Place; old: boolean }>();
+		const secrets = new Map<string, string>();
 		if (this.group && this.group.members.has(this.identity.id)) {
+			const rooms: { id: string; secret: string; old: boolean }[] = [];
 			// Without the current secret (a removal this device only has the entry of) the old rooms lead to the others
-			if (this.group.room !== null) wanted.set((current = await roomId('group', this.group.room)), this.group.room);
+			if (this.group.room !== null) rooms.push({ id: await roomId('group', this.group.room), secret: this.group.room, old: false });
 			for (const old of this.group.oldRooms) {
-				if (old.until > this.now() - OLD_ROOMS_FOR) wanted.set(await roomId('group', old.room), old.room);
+				if (old.until > this.now() - OLD_ROOMS_FOR) rooms.push({ id: await roomId('group', old.room), secret: old.room, old: true });
 			}
+			const before = this.group.oldPlaces.filter((old) => old.until > this.now() - OLD_ROOMS_FOR).map((old) => placeAt(old.place, old.op, this.state.placeKeys));
+			for (const at of [place, ...before]) {
+				for (const room of rooms) if (!wanted.has(`${spotOf(at)}\n${room.id}`)) wanted.set(`${spotOf(at)}\n${room.id}`, { ...room, place: at });
+			}
+			for (const room of rooms) secrets.set(room.id, room.secret);
 		}
-		this.roomSecrets = wanted;
-		for (const [id, room] of this.rooms) {
-			if (!wanted.has(id)) {
+		this.roomSecrets = secrets;
+		// Another place: nobody met at the one before is synced with any longer, and shares are reached at the new one
+		const moved = spot !== this.spotNow;
+		this.spotNow = spot;
+		if (moved) {
+			for (const id of new Set([...this.peers.keys(), ...this.spares.keys()])) this.closeDevice(id);
+			for (const room of this.shareRooms.values()) room.leave();
+			this.shareRooms.clear();
+			// A hub's setup key is answered at the hub itself, wherever the devices meet
+			for (const [code, room] of this.pairRooms) {
+				if (this.setupRooms.has(code)) continue;
 				room.leave();
-				this.rooms.delete(id);
+				this.pairRooms.delete(code);
+			}
+			for (const id of [...this.wordRooms.keys()]) this.dropWords(id);
+		}
+		this.watchState();
+		for (const [key, room] of this.rooms) {
+			if (!wanted.has(key)) {
+				room.leave();
+				this.rooms.delete(key);
 			}
 		}
 		this.leaveIdleLanes();
-		for (const [id, secret] of wanted) {
-			if (this.rooms.has(id)) continue;
-			const room = this.enter(id, secret);
-			room.onLink((link, peerId) => this.attach(link, id, id !== current, peerId));
+		for (const [key, { id, secret, place: at, old }] of wanted) {
+			if (this.rooms.has(key)) continue;
+			const room = this.enter(id, secret, undefined, at);
+			room.onLink((link, peerId) => this.attach(link, id, old, peerId, spotOf(at)));
 			room.onUnreachable?.((peerId) => {
 				// The room names its own ids: the device is known when it signed in before
 				const device = this.met.get(peerId);
-				this.log('peer.unreachable', { peer: device ? this.nameOf(device) : '?', room: peerId.slice(0, 6), oldRoom: id !== current });
+				this.log('peer.unreachable', { peer: device ? this.nameOf(device) : '?', room: peerId.slice(0, 6), oldRoom: old });
 				if (!device) return;
 				this.unreachable.add(device);
 				this.emit();
 			});
-			this.rooms.set(id, room);
+			this.rooms.set(key, room);
 		}
-		for (const invite of this.state.invites) await this.listenForPairing(invite.code);
+		for (const invite of this.state.invites) await this.listenForPairing(invite.code, invite.hub ? { host: invite.hub } : undefined);
+		for (const share of this.shares()) await this.listenForShare(share);
 	}
 
-	private async listenForPairing(code: string) {
+	private async listenForPairing(code: string, place?: Place) {
 		if (this.pairRooms.has(code) || !this.group) return;
-		const room = this.enter(await roomId('pair', code), code);
+		// A hub waiting with its setup key holds that room open itself
+		const room = place ? this.enter(await roomId('pair', code), code, undefined, place) : this.enterOpen(await roomId('pair', code), code);
+		if (place) this.setupRooms.add(code);
 		room.onLink((link) => {
 			const rpc = new Rpc(link);
 			rpc.handle('pair', (params) => this.pair(code, params, link.fingerprints()));
@@ -984,6 +1130,8 @@ export class Device {
 		const unique = uniqueDeviceName(name.trim() || 'Device', taken);
 		try {
 			await this.addOp({ type: 'add', device, key, name: unique });
+			// A hub taken in with its setup key is where the devices meet from now on: it learns so with its first log
+			if (invite.hub) await this.addOp({ type: 'place', host: invite.hub, ...(this.group?.members.size === 2 && { alone: true as const }) });
 		} catch (e) {
 			this.state.invites.push(invite);
 			throw e;
@@ -996,19 +1144,21 @@ export class Device {
 		this.log('pair.added', { device: unique });
 		this.options.onEvent?.({ type: 'added', name: unique });
 		this.emit();
-		return { value: { ops: this.state.ops, rooms: this.state.rooms ?? {}, proof: await pairProof(code, 'inviter', fingerprints) } as unknown as Json };
+		return { value: { ops: this.state.ops, rooms: this.state.rooms ?? {}, keys: this.state.placeKeys ?? {}, proof: await pairProof(code, 'inviter', fingerprints) } as unknown as Json };
 	}
 
 	/** A device connected in a room of the group: sign in both ways, then sync */
-	private attach(link: Link, room: string, oldRoom = false, roomPeer?: string) {
+	private attach(link: Link, room: string, oldRoom = false, roomPeer?: string, spot = spotOf(this.place())) {
 		const rpc = new Rpc(link);
 		const epoch = this.epoch;
 		const current = () => epoch === this.epoch && !this.state.removed;
+		/** Met where the devices no longer meet: the member log passes (a latecomer learns where they went), nothing else */
+		const away = () => spot !== spotOf(this.place());
 		let peerId: string | null = null;
 		let verified!: (ok: boolean) => void;
 		const signedIn = new Promise<boolean>((resolveSignIn) => (verified = resolveSignIn));
-		const guarded = (handler: Handler): Handler => async (params, upload) => {
-			if (!(await signedIn) || !current()) throw new Error('Not signed in');
+		const guarded = (handler: Handler, anywhere = false): Handler => async (params, upload) => {
+			if (!(await signedIn) || !current() || (!anywhere && away())) throw new Error('Not signed in');
 			return handler(params, upload);
 		};
 		const handle = (method: string, handler: Handler) => rpc.handle(method, guarded(handler));
@@ -1029,10 +1179,21 @@ export class Device {
 			if (!LANES.includes(lane) || !this.enterLane(room, lane as Lane)) throw new Error('No such lane');
 			return { value: null };
 		});
-		handle('members', async (params) => {
-			const { ops, rooms } = params as unknown as { ops: Op[]; rooms?: Record<string, string> };
-			await this.mergeMembers(await verifyOps(ops ?? []), rooms);
+		rpc.handle(
+			'members',
+			guarded(async (params) => {
+				const { ops, rooms, keys } = params as unknown as { ops: Op[]; rooms?: Record<string, string>; keys?: Record<string, string> };
+				await this.mergeMembers(await verifyOps(ops ?? []), rooms, keys);
+			}, true)
+		);
+		// This device is a meeting point: the rooms a device of its group wants open there (pairing, shares, words)
+		handle('meet.open', async (params) => {
+			const rooms = (params as { rooms?: unknown })?.rooms;
+			if (!this.options.doors || !Array.isArray(rooms) || rooms.length > 64 || !rooms.every((name) => typeof name === 'string' && /^[0-9a-f]{64}$/.test(name))) throw new Error('No meeting point');
+			this.options.doors.hold(rpc, rooms as string[]);
+			return { value: null };
 		});
+		link.onClose(() => this.options.doors?.release(rpc));
 		handle('knowledge', async (params) => {
 			const theirs = params as unknown as Knowledge;
 			if (peerId) await this.takeKnowledge(peerId, theirs, theirs.syncedWith === this.identity.id);
@@ -1076,7 +1237,7 @@ export class Device {
 				this.outdated.delete(peerId);
 				this.newer.delete(peerId);
 				this.unreachable.delete(peerId);
-				const peer: Peer = { id: peerId, rpc, link, room, lanes: new Map(), syncing: null, rank: oldRoom ? 0 : 1 };
+				const peer: Peer = { id: peerId, rpc, link, room, spot, lanes: new Map(), syncing: null, rank: oldRoom ? 0 : 1 };
 				let closed = false;
 				link.onClose(() => {
 					closed = true;
@@ -1092,6 +1253,11 @@ export class Device {
 				await this.mergeMembers(check.ops);
 				if (!this.group?.members.has(peerId)) return refuse();
 				verified(true);
+				if (away()) {
+					rpc.call('members', this.membersMessage()).catch(() => {});
+					this.log('signIn.away', { peer: this.nameOf(peerId) });
+					return;
+				}
 				const signedPeer = peerId;
 				peer.bindEnd = () => this.bindEnd(`device:${signedPeer}`, () => ({ kind: 'device', name: this.group?.members.get(signedPeer)?.name ?? '' }), rpc, link, handle);
 				// Only now, and only once the partner has signed us in too (its handlers wait for that): the room secrets,
@@ -1102,13 +1268,15 @@ export class Device {
 				}
 				const knowledge = (await rpc.call('knowledge', this.knowledge() as unknown as Json)) as unknown as Knowledge;
 				peer.live = !!knowledge.live;
+				peer.meet = !!knowledge.meet;
 				await this.takeKnowledge(peerId, knowledge, false);
-				if (closed || !current()) return;
+				if (closed || !current() || away()) return;
 				if (!this.adopt(peer)) {
 					this.log('peer.spare', { peer: this.nameOf(peerId), rank: peer.rank });
 					return;
 				}
 				peer.bindEnd();
+				if (peer.meet) this.tellRooms();
 				this.log('signIn.ok', { peer: this.nameOf(peerId), drives: this.drives(peerId), oldRoom });
 				this.emit();
 				if (this.drives(peerId)) this.schedule(peer, 0);
@@ -1144,6 +1312,7 @@ export class Device {
 		this.peers.set(next.id, next);
 		this.wakeLanes();
 		next.bindEnd?.();
+		if (next.meet) this.tellRooms();
 		this.log('peer.promoted', { peer: this.nameOf(next.id), rank: next.rank });
 		if (this.drives(next.id)) this.schedule(next, 0);
 		return next;
@@ -1270,12 +1439,13 @@ export class Device {
 
 	// --- Member log ---
 
-	private async addOp(body: Op['body']) {
+	private async addOp(body: Op['body'], prepare?: (op: Op) => void) {
 		const op = await createOp(this.identity, heads(this.state.ops), body, this.now());
+		prepare?.(op);
 		this.log('members.add', { type: body.type, ...('device' in body ? { device: this.nameOf(body.device) } : {}), ...('name' in body ? { name: body.name } : {}) });
 		const ops = [...this.state.ops, op];
-		// Leaving: the others must hear it (and get the new room secret) before the connections go
-		if (body.type === 'remove' && body.device === this.identity.id) {
+		// Leaving, or meeting elsewhere: the others must hear it (and get the new room secret) before the connections go
+		if ((body.type === 'remove' && body.device === this.identity.id) || body.type === 'place') {
 			await Promise.race([this.announce(ops), new Promise((r) => setTimeout(r, LEAVE_WAIT))]);
 		}
 		await this.setOps(ops);
@@ -1285,7 +1455,7 @@ export class Device {
 
 	/** The member log for a signed-in device; the room secrets only for one that is a member by `ops` */
 	private membersMessage(ops = this.state.ops, member = true): Json {
-		return { ops, rooms: member ? (this.state.rooms ?? {}) : {} } as unknown as Json;
+		return { ops, rooms: member ? (this.state.rooms ?? {}) : {}, keys: member ? (this.state.placeKeys ?? {}) : {} } as unknown as Json;
 	}
 
 	/** Sends the log to every connected device – a device it removes gets the entry, but no room secret */
@@ -1294,19 +1464,23 @@ export class Device {
 		return Promise.all([...this.peers.values()].map((peer) => peer.rpc.call('members', this.membersMessage(ops, !!members?.has(peer.id))).catch(() => {})));
 	}
 
-	private async mergeMembers(ops: Op[], rooms: Record<string, string> = {}) {
+	private async mergeMembers(ops: Op[], rooms: Record<string, string> = {}, keys: Record<string, string> = {}) {
 		const merged = mergeOps(this.state.ops, ops);
-		// Secrets count only for removals of the log, checked against their hash
+		// Secrets count only for removals of the log, checked against their hash; access keys for its places
 		const known = await knownRooms(merged, { ...rooms, ...this.state.rooms });
-		const learned = Object.keys(known).length !== Object.keys(this.state.rooms ?? {}).length;
+		const knownPlaces = knownKeys(merged, { ...keys, ...this.state.placeKeys });
+		const learnedKey = Object.keys(knownPlaces).length !== Object.keys(this.state.placeKeys ?? {}).length;
+		const learned = Object.keys(known).length !== Object.keys(this.state.rooms ?? {}).length || learnedKey;
 		if (merged.length === this.state.ops.length && !learned) return;
 		if (learned) this.state.rooms = known;
+		if (learnedKey) this.state.placeKeys = knownPlaces;
 		const roomBefore = this.group?.room;
+		const spotBefore = spotOf(this.place());
 		const had = new Set(this.state.ops.map((op) => op.id));
 		this.log('members.merged', { new: ops.filter((op) => !had.has(op.id)).map((op) => `${op.body.type} by ${this.nameOf(op.author)}`), learnedRoom: learned });
 		await this.setOps(merged);
 		for (const id of new Set([...this.peers.keys(), ...this.spares.keys()])) if (!this.group?.members.has(id)) this.closeDevice(id);
-		if (this.group?.room !== roomBefore || !this.group?.members.has(this.identity.id)) await this.connect();
+		if (this.group?.room !== roomBefore || spotOf(this.place()) !== spotBefore || !this.group?.members.has(this.identity.id)) await this.connect();
 	}
 
 	private async setOps(ops: Op[]) {
@@ -1325,7 +1499,7 @@ export class Device {
 	// --- What devices know ---
 
 	private knowledge(): Knowledge {
-		return { log: this.state.log, vector: this.state.vector, scope: this.state.scope, devices: this.state.devices, live: true };
+		return { log: this.state.log, vector: this.state.vector, scope: this.state.scope, devices: this.state.devices, live: true, ...(this.options.doors && { meet: true }) };
 	}
 
 	/** Merges what another device knows; `synced`: right after a sync without failures with it */
@@ -1533,7 +1707,8 @@ export class Device {
 	}
 
 	private view0(): P2pView {
-		const invite = this.state.invites.filter((i) => i.expires > this.now()).at(-1) ?? null;
+		const invite = this.state.invites.filter((i) => i.expires > this.now() && !i.hub).at(-1) ?? null;
+		const place = this.place();
 		return {
 			state: 'off',
 			self: null,
@@ -1546,6 +1721,7 @@ export class Device {
 			failed: this.failed,
 			lastSync: this.state.devices[this.identity.id]?.lastSync ?? 0,
 			behind: false,
+			place: place.host === null ? null : { host: place.host, friend: !!place.key },
 			live: [...this.sessions].flatMap(([id, list]) => {
 				const end = this.ends.get(id);
 				if (!end?.open) return [];
@@ -1592,4 +1768,17 @@ export interface Knowledge {
 	syncedWith?: string;
 	/** Answers live requests: folders another device doesn't sync can be opened from it */
 	live?: boolean;
+	/** Is a meeting point (a hub): opens rooms for the devices of its group (`meet.open`) */
+	meet?: boolean;
 }
+
+/** Where devices meet: the site (`host` null) or a hub, with the access key its owner gave a friend */
+interface Place {
+	host: string | null;
+	key?: string;
+}
+
+const placeAt = (host: string | null, op: string | null, keys: Record<string, string> = {}): Place => (host === null ? { host } : { host, ...(op && keys[op] ? { key: keys[op] } : {}) });
+const placeOf = (group: Group | null, keys?: Record<string, string>): Place => (group ? placeAt(group.place, group.placeOp, keys) : { host: null });
+/** A place as one string: rooms and connections are told apart by it */
+const spotOf = (place: Place) => (place.host === null ? '' : `${place.host}|${place.key ?? ''}`);

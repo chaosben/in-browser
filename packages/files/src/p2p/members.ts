@@ -12,13 +12,17 @@ import { deviceIdOf, sign, verify, type Identity } from './identity.js';
 // - Every removal brings a new room secret, so removed devices can't even find the others any more. The log – which
 //   anyone in a room gets, also the removed device, as the proof of its removal – only carries the secret's hash
 //   (`roomHash`); the secret itself travels between signed-in members (`Device`, `knownRooms`).
+// - Where the devices meet is an entry too (`place`): the last one in the order holds.
 
 export type Body =
 	| { type: 'create'; key: string; name: string; room: string }
 	| { type: 'add'; device: string; key: string; name: string }
 	/** `room`: entries of before protocol 4 carried the new secret itself */
 	| { type: 'remove'; device: string; roomHash?: string; room?: string }
-	| { type: 'rename'; name: string };
+	| { type: 'rename'; name: string }
+	/** Where the devices meet from now on (`place.ts`): a hub by its host, `null` the site again */
+	/** `alone`: no other device was there to miss it, so nobody is looked for where they met before */
+	| { type: 'place'; host: string | null; alone?: true };
 
 export interface Op {
 	/** Hash of the signed content */
@@ -47,6 +51,12 @@ export interface Group {
 	room: string | null;
 	/** Earlier room secrets this device knows, with the time they were replaced (visited a while for latecomers) */
 	oldRooms: { room: string; until: number }[];
+	/** Where the devices meet (`place.ts`): a hub's host, `null` the site */
+	place: string | null;
+	/** The entry that says so (an access key for the place is kept by it, `knownKeys`); `null`: none yet */
+	placeOp: string | null;
+	/** Where they met before, with the time it changed (visited a while for latecomers – for the member log alone) */
+	oldPlaces: { place: string | null; op: string | null; until: number }[];
 }
 
 const contentOf = (op: Omit<Op, 'id' | 'sig'>) => canonical({ parents: op.parents, author: op.author, time: op.time, body: op.body });
@@ -134,6 +144,16 @@ export async function knownRooms(ops: Op[], secrets: Record<string, string>): Pr
 	return known;
 }
 
+/** Of `keys` (by entry) those that belong to an entry of the log naming a hub – what a device keeps and passes on */
+export function knownKeys(ops: Op[], keys: Record<string, string>): Record<string, string> {
+	const known: Record<string, string> = {};
+	for (const op of ops) {
+		const key = keys[op.id];
+		if (op.body.type === 'place' && typeof op.body.host === 'string' && typeof key === 'string' && /^[A-Za-z0-9_-]{16,128}$/.test(key)) known[op.id] = key;
+	}
+	return known;
+}
+
 /**
  * State of the group from a verified log; `null` without a `create` entry. `secrets`: the room secrets this device
  * learned, by hash (`knownRooms`)
@@ -198,6 +218,9 @@ export function resolve(ops: Op[], secrets: Record<string, string> = {}): Group 
 	members.set(create.author, { key: create.body.key, name: create.body.name });
 	let room: string | null = create.body.room;
 	const oldRooms: Group['oldRooms'] = [];
+	let place: string | null = null;
+	let placeOp: string | null = null;
+	const oldPlaces: Group['oldPlaces'] = [];
 	for (const op of order) {
 		if (!valid.has(op.id) && !effective.has(op.id)) continue;
 		const body = op.body;
@@ -214,7 +237,12 @@ export function resolve(ops: Op[], secrets: Record<string, string> = {}): Group 
 			}
 			if (room !== null) oldRooms.push({ room, until: op.time });
 			room = body.room ?? secrets[body.roomHash ?? ''] ?? null;
+		} else if (body.type === 'place' && valid.has(op.id)) {
+			const next = typeof body.host === 'string' ? body.host : null;
+			if (next !== place && !body.alone) oldPlaces.push({ place, op: placeOp, until: op.time });
+			place = next;
+			placeOp = op.id;
 		}
 	}
-	return { id: create.id, members, removed, room, oldRooms };
+	return { id: create.id, members, removed, room, oldRooms, place, placeOp, oldPlaces };
 }

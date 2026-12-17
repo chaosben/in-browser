@@ -1,7 +1,7 @@
 import type { Link } from './link.js';
 
 // How devices find each other: rooms, identified by a hash of a secret. Every other device in the same room shows up
-// as a Link. Trystero over public Nostr relays in the app (`trystero.ts`), an in-page hub in the browser specs.
+// as a Link. The meeting point in the app (`meeting.ts`), one in memory in the browser specs.
 
 export interface Network {
 	/** `lane`: a connection of its own in the room, beside the main one (`meeting.ts`) */
@@ -15,6 +15,8 @@ export interface NetworkRoom {
 	onLink(handler: (link: Link, peerId: string) => void): void;
 	/** A device is in the room but no direct connection came about (e.g. blocked by the network) */
 	onUnreachable?(handler: (peerId: string) => void): void;
+	/** Tries the meeting point now when it waits to try again (the room was opened meanwhile) */
+	retry?(): void;
 	leave(): void;
 }
 

@@ -183,3 +183,23 @@ export class House<S> {
 
 /** No limits: a meeting point of one's own */
 export const UNLIMITED: Limits = { connections: 256, bytesPerDay: Infinity, packetsPerDay: Infinity };
+
+/** Which rooms of a locked meeting point (a hub) are open: a room is while somebody with a right of their own holds
+ * it – the hub's own device, a device signed in at it. Everybody else gets into open rooms only. */
+export class Doors {
+	private held = new Map<unknown, Set<string>>();
+
+	/** The rooms `holder` keeps open from now on (in place of those before) */
+	hold(holder: unknown, rooms: Iterable<string>) {
+		this.held.set(holder, new Set(rooms));
+	}
+
+	release(holder: unknown) {
+		this.held.delete(holder);
+	}
+
+	isOpen(room: string): boolean {
+		for (const rooms of this.held.values()) if (rooms.has(room)) return true;
+		return false;
+	}
+}

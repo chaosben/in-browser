@@ -106,7 +106,7 @@ const de: Messages = {
 			},
 			meeting: {
 				who: 'Der Treffpunkt deiner Geräte, von Cloudflare als Teil der Website betrieben',
-				when: 'Während deine Geräte synchronisieren und solange jemand geöffnet hat, was du freigibst: Jedes Gerät hält eine Verbindung dorthin.',
+				when: 'Während deine Geräte synchronisieren und solange jemand geöffnet hat, was du freigibst: Jedes Gerät hält eine Verbindung dorthin. Nicht, wenn du einen Hub als Treffpunkt gewählt hast – dann treffen sie sich dort.',
 				sees: 'IP-Adresse, Zeitpunkt, die Datenmenge und eine Raumnummer aus einem Schlüssel, den nur deine Geräte haben. Was hindurchgeht, ist von Gerät zu Gerät verschlüsselt – er kann weder Dateien noch Datei- oder Gerätenamen lesen und speichert nichts.'
 			},
 			fonts: {
@@ -121,7 +121,7 @@ const de: Messages = {
 			},
 			yours: {
 				who: 'Server, die du selbst einträgst',
-				when: 'Verbundene Speicher, Feeds der Startseite und ihre Bilder, Links und Suchen, die du öffnest.',
+				when: 'Verbundene Speicher, ein Hub, den du als Treffpunkt deiner Geräte gewählt hast (dein eigener oder der eines Freundes), Feeds der Startseite und ihre Bilder, Links und Suchen, die du öffnest.',
 				sees: 'Was du mit ihnen austauschst – es gelten ihre eigenen Regeln.'
 			},
 			devices: {
@@ -140,12 +140,12 @@ const de: Messages = {
 				},
 				sync: {
 					title: 'Synchronisieren',
-					text: 'Deine Geräte treffen sich an einem Treffpunkt, den Cloudflare als Teil der Website betreibt. Dateien gehen von Gerät zu Gerät verschlüsselt hindurch: Er reicht die verschlüsselten Daten weiter, kann sie nicht lesen und speichert nichts. Er zählt die Datenmenge je Raum und je Internetadresse, um in einer Tagesgrenze zu bleiben.',
+					text: 'Deine Geräte treffen sich an einem Treffpunkt, den Cloudflare als Teil der Website betreibt. Dateien gehen von Gerät zu Gerät verschlüsselt hindurch: Er reicht die verschlüsselten Daten weiter, kann sie nicht lesen und speichert nichts. Er zählt die Datenmenge je Raum und je Internetadresse, um in einer Tagesgrenze zu bleiben. Wählst du einen Hub als Treffpunkt, treffen sich deine Geräte und deine Gäste stattdessen dort, und nichts zwischen ihnen geht über Cloudflare; die Website selbst kommt weiterhin von dort. Der Hub eines Freundes sieht, was der Treffpunkt sieht – Adressen, Zeiten und Mengen, nie Inhalte.',
 					link: { href: '/help/sync#privacy', label: 'Sync und Datenschutz' }
 				},
 				hub: {
 					title: 'Hub',
-					text: 'Ein Hub läuft auf deinem eigenen Rechner. Er lädt seine Updates von der Website von in-browser, erreicht denselben Treffpunkt wie deine Browser und holt Feeds und Wetter für deine Geräte.',
+					text: 'Ein Hub läuft auf deinem eigenen Rechner. Er lädt seine Updates von der Website von in-browser, erreicht denselben Treffpunkt wie deine Browser – oder ist selbst der Treffpunkt, wenn du ihn so einrichtest – und holt Feeds und Wetter für deine Geräte.',
 					link: { href: '/help/hub', label: 'Hub' }
 				},
 				tracking: {

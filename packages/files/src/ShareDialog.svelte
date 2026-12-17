@@ -12,6 +12,7 @@
 	import { endShare, p2pStatus, shareFolder, shareWords } from './p2p/p2p.svelte.js';
 	import { DEFAULT_DURATION, SHARE_DURATIONS } from './p2p/shares.js';
 	import { wordLists, wordsOf } from './p2p/words.js';
+	import { atParam, webOrigin } from './p2p/place.js';
 	import type { ShareTarget } from './share-dialog.svelte.js';
 	import QrCode from './QrCode.svelte';
 
@@ -30,7 +31,11 @@
 	const share = $derived(p2pStatus.view.shares.find((s) => s.id === id) ?? null);
 	const path = $derived(share?.folder ?? ('path' in target ? target.path : ''));
 	const single = $derived(share ? !!share.single : 'path' in target && !!target.single);
-	const link = $derived(share ? `${location.origin}/files#share=${share.code}` : '');
+	/** Where this device's devices meet: a hub's host, else the site – the guest meets it there too */
+	const hub = $derived(p2pStatus.view.place?.host ?? null);
+	const link = $derived(share ? `${location.origin}/files#share=${share.code}${atParam(hub)}` : '');
+	/** With a hub the words are an address to type: the hub leads into Files with them */
+	const wordsAddress = $derived(hub && words ? `${webOrigin(hub)}/w/${words.text.join('-')}` : '');
 	const wordsLeft = $derived(words ? Math.ceil((words.expires - now) / 60_000) : 0);
 
 	onMount(() => {
@@ -135,10 +140,14 @@
 						{:else}
 							<p class="text-center text-sm">{t.wordsUsed}</p>
 						{/if}
-						<p class="text-xs opacity-70">{t.wordsHint}</p>
+						{#if wordsAddress && wordsLeft > 0}
+							<p class="text-center font-mono text-xs break-all select-all" data-testid="share-words-address">{wordsAddress}</p>
+						{/if}
+						<p class="text-xs opacity-70">{wordsAddress ? t.wordsHintHub : t.wordsHint}</p>
 					</section>
 				{/if}
 			</div>
+			{#if hub}<p class="text-xs opacity-70">{t.hubHint(hub)}</p>{/if}
 			<p class="flex items-center gap-2 text-sm" role="status">
 				{#if share.connected}
 					<span class="icon-[material-symbols-light--check-circle-outline] text-success size-5 shrink-0" aria-hidden="true"></span>{t.connected}

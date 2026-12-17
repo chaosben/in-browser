@@ -1,6 +1,7 @@
 import { handleTree } from '../sync/handle-tree.js';
 import type { Tree } from '../sync/tree.js';
 import { memoryMeetingPoint } from '@in-browser/meet/memory.js';
+import type { Entry } from '@in-browser/meet/protocol.js';
 import type { Link } from './link.js';
 import { meetingNetwork } from './meeting.js';
 import type { Network, NetworkRoom } from './network.js';
@@ -14,6 +15,15 @@ export async function folderTree(name: string): Promise<Tree & { clear(): Promis
 	await opfs.removeEntry(name, { recursive: true }).catch(() => {});
 	const root = await opfs.getDirectoryHandle(name, { create: true });
 	return { ...handleTree(root), clear: () => opfs.removeEntry(name, { recursive: true }).catch(() => {}) };
+}
+
+/** A meeting point in memory that lets in only whom `admit` allows (a hub), with the network of the devices coming
+ * from outside – `key`: the access key they show – and that of its own device */
+export function lockedHub(admit: (entry: Entry) => boolean) {
+	const point = memoryMeetingPoint();
+	point.admit = admit;
+	const outside = (key?: string) => meetingNetwork({ origin: () => 'ws://hub', connect: point.connect, key, retry: 50 });
+	return { point, outside, inside: meetingNetwork({ origin: () => 'ws://hub', connect: (url) => point.connect(url, true), retry: 50 }) };
 }
 
 /** A meeting point in memory and a network of devices that meet there */

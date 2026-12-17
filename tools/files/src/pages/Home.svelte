@@ -43,13 +43,14 @@
 	import NewVaultDialog from '#lib/components/NewVaultDialog.svelte';
 	import { displayName, listConnections } from '@in-browser/files/sources/registry.js';
 	import { parseInviteCode, parseShareCode } from '@in-browser/files/p2p/auth.js';
+	import { placeOf } from '@in-browser/files/p2p/place.js';
 	import { excludedNow, holdersOf, includeFolder, p2pStatus, syncDevicesNow } from '@in-browser/files/p2p/p2p.svelte.js';
 	import { canExclude, inScope } from '@in-browser/files/p2p/scope.js';
 	import { syncNow, syncStatus } from '@in-browser/files/sync/sync.svelte.js';
 	import { fail, newFolder, newTextFile, paste, removeItems, rename, toClipboard, toolUrl, transfer, duplicate, openInNewTab } from '#lib/actions.js';
 	import { connectEntries, connectUi, editConnection } from '#lib/connections.svelte.js';
 	import ConnectDialog from '#lib/components/ConnectDialog.svelte';
-	import { openShareDialog } from '@in-browser/files/share-dialog.svelte.js';
+	import { openShareByWordsDialog, openShareDialog } from '@in-browser/files/share-dialog.svelte.js';
 	import { sendPaths } from '@in-browser/files/send.js';
 	import FileList from '#lib/components/FileList.svelte';
 	import PreviewDialog from '#lib/components/PreviewDialog.svelte';
@@ -61,6 +62,7 @@
 	import FolderScopeDialog from '#lib/components/FolderScopeDialog.svelte';
 	import ScopeSetupDialog from '#lib/components/ScopeSetupDialog.svelte';
 	import JoinDialog from '#lib/components/JoinDialog.svelte';
+	import PlaceDialog from '#lib/components/PlaceDialog.svelte';
 	import PairDialog from '#lib/components/PairDialog.svelte';
 	import SetupDialog from '#lib/components/SetupDialog.svelte';
 	import { closeDevicesDialog, devicesUi, openDevicesDialog } from '#lib/devices.svelte.js';
@@ -764,27 +766,33 @@
 	 * A share link connects this browser to a device of whoever made it and copies files here – asked first, since a
 	 * link can come from anywhere (a message, a page, a document). Not for the share this browser has already.
 	 */
-	async function openSharedLink(code: string) {
+	async function openSharedLink(code: string, at: string | null) {
 		const open = shareSession();
 		if (open?.code !== code) {
-			const message = open && !open.ended ? `${m.shareLink.message} ${m.shareLink.replaces}` : m.shareLink.message;
+			const where = at ? `${m.shareLink.message} ${m.shareLink.at(at)}` : m.shareLink.message;
+			const message = open && !open.ended ? `${where} ${m.shareLink.replaces}` : where;
 			if (!(await ask({ title: m.shareLink.title, message, confirm: m.shareLink.open }))) return;
 		}
 		openSingle = true;
-		navigate(await openShare(code));
+		navigate(await openShare(code, at));
 	}
 
 	function openFromLink(hash: string) {
 		const shared = parseShareCode(hash);
 		const code = parseInviteCode(hash);
-		if (!shared && !code) return;
+		// Four words, from the address a hub leads here with (`https://<hub>/w/<words>`): asked for like typed ones
+		const words = /[#&]words=([a-z]+(?:-[a-z]+){3})(?:&|$)/.exec(hash)?.[1];
+		if (!shared && !code && !words) return;
+		const at = placeOf(hash);
 		// The key leaves the address first (through SvelteKit's router)
 		const url = new URL(location.href);
 		url.hash = '';
 		const cleared = goto(url, { state: page.state, shallow: true, replace: true });
-		if (shared) void cleared.then(() => openSharedLink(shared));
+		if (shared) void cleared.then(() => openSharedLink(shared, at));
+		else if (words) openShareByWordsDialog(words.replace(/-/g, ' '), at ?? '');
 		if (code) {
 			devicesUi.joinCode = code;
+			devicesUi.joinAt = at;
 			openDevicesDialog('join');
 		}
 	}
@@ -1171,8 +1179,10 @@
 	<SetupDialog onclose={closeDevicesDialog} />
 {:else if devicesUi.dialog === 'pair'}
 	<PairDialog onclose={closeDevicesDialog} />
+{:else if devicesUi.dialog === 'place'}
+	<PlaceDialog onclose={closeDevicesDialog} />
 {:else if devicesUi.dialog === 'join'}
-	<JoinDialog code={devicesUi.joinCode} onclose={() => ((devicesUi.joinCode = ''), closeDevicesDialog())} />
+	<JoinDialog code={devicesUi.joinCode} at={devicesUi.joinAt} onclose={() => ((devicesUi.joinCode = ''), (devicesUi.joinAt = null), closeDevicesDialog())} />
 {:else if devicesUi.dialog === 'scope'}
 	<FolderScopeDialog onclose={closeDevicesDialog} />
 {:else if devicesUi.dialog === 'scopeSetup'}

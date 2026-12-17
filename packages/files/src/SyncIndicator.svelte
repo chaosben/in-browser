@@ -62,7 +62,7 @@
 	const view = $derived(p2pStatus.view);
 	/** The meeting point isn't reached, or passes nothing more on today: no device can be met */
 	const meeting = $derived(view.state === 'online' && view.meeting && view.meeting.state !== 'connected' ? view.meeting : null);
-	const meetingLabel = $derived(!meeting ? '' : meeting.state === 'paused' ? t.p2p.meetingPaused(formatTime(meeting.until, lang.current)) : t.p2p.meetingUnreachable);
+	const meetingLabel = $derived(!meeting ? '' : meeting.state === 'paused' ? t.p2p.meetingPaused(formatTime(meeting.until, lang.current)) : view.place ? t.p2p.hubUnreachable(view.place.host) : t.p2p.meetingUnreachable);
 	const others = $derived(view.devices.filter((d) => !d.self));
 	const online = $derived(others.filter((d) => d.online));
 	const syncing = $derived(others.find((d) => d.syncing));

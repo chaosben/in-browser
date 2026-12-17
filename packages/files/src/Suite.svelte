@@ -51,6 +51,8 @@
 {/if}
 {#if shareDialog.opening}
 	<OpenShareDialog
+		words={shareDialog.words}
+		at={shareDialog.at}
 		onclose={() => (shareDialog.opening = false)}
 		onopened={(root) => {
 			shareDialog.opening = false;

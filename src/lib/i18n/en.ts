@@ -113,7 +113,7 @@ const en = {
 			},
 			meeting: {
 				who: 'The meeting point of your devices, run by Cloudflare as part of the website',
-				when: 'While your devices sync, and while someone has open what you share: every device keeps a connection to it.',
+				when: 'While your devices sync, and while someone has open what you share: every device keeps a connection to it. Not when you chose a hub as the meeting point – then they meet there.',
 				sees: 'IP address, time, the amount of data and a room number made from a key only your devices have. What passes through is encrypted from device to device – it can’t read files, file names or device names, and it stores nothing.'
 			},
 			fonts: {
@@ -128,7 +128,7 @@ const en = {
 			},
 			yours: {
 				who: 'Servers you enter yourself',
-				when: 'Connected storage, feeds of the Start Page and their pictures, links and searches you open.',
+				when: 'Connected storage, a hub you chose as the meeting point of your devices (your own or a friend’s), feeds of the Start Page and their pictures, links and searches you open.',
 				sees: 'What you exchange with them – their own rules apply.'
 			},
 			devices: {
@@ -147,12 +147,12 @@ const en = {
 				},
 				sync: {
 					title: 'Syncing',
-					text: 'Your devices meet at a meeting point that Cloudflare runs as part of the website. Files travel through it encrypted from device to device: it passes the encrypted data on, can’t read it and stores nothing. It counts the amount of data per room and per internet address to stay within a daily limit.',
+					text: 'Your devices meet at a meeting point that Cloudflare runs as part of the website. Files travel through it encrypted from device to device: it passes the encrypted data on, can’t read it and stores nothing. It counts the amount of data per room and per internet address to stay within a daily limit. If you choose a hub as the meeting point, your devices and your guests meet there instead and nothing between them passes Cloudflare; the website itself still comes from there. A friend’s hub sees what the meeting point sees – addresses, times and amounts, never contents.',
 					link: { href: '/help/sync#privacy', label: 'Sync and privacy' }
 				},
 				hub: {
 					title: 'Hub',
-					text: 'A hub runs on your own computer. It loads its updates from the in-browser website, reaches the same meeting point as your browsers and fetches feeds and weather for your devices.',
+					text: 'A hub runs on your own computer. It loads its updates from the in-browser website, reaches the same meeting point as your browsers – or is the meeting point, if you set it up so – and fetches feeds and weather for your devices.',
 					link: { href: '/help/hub', label: 'Hub' }
 				},
 				tracking: {

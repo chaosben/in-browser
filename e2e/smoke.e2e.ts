@@ -79,7 +79,7 @@ test('overview, every tool and the 404 page load', async ({ page, problems }) =>
 	// The privacy page from the footer, with the meeting point the sync uses
 	await page.getByRole('contentinfo').getByRole('link', { name: 'Privacy' }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Privacy');
-	await expect(page.getByText('The meeting point of your devices', { exact: false })).toBeVisible();
+	await expect(page.getByText('The meeting point of your devices, run by', { exact: false })).toBeVisible();
 
 	const response = await page.goto('/does-not-exist');
 	expect(response?.status()).toBe(404);

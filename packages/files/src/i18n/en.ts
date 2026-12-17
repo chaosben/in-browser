@@ -154,6 +154,9 @@ const en = {
 		showWords: 'Show four words',
 		wordsHint: 'Easier on another computer: open in-browser there, choose “Open a share” and type these words.',
 		wordsLabel: 'Words for the guest',
+		/** With a hub as meeting point the words are an address */
+		wordsHintHub: 'Easier on another computer: type this address into the browser there – it works once.',
+		hubHint: (host: string) => `Your guest reaches you through your hub ${host}: that works only if its certificate is one every browser accepts.`,
 		wordsLeft: (minutes: number) => (minutes <= 1 ? 'They work for less than a minute more, once.' : `They work for ${minutes} more minutes, once.`),
 		wordsUsed: 'The words were used or ran out.',
 		newWords: 'New words',
@@ -187,6 +190,9 @@ const en = {
 		intro: 'Type the four words the sharing device shows – upper or lower case doesn’t matter.',
 		label: 'Four words',
 		placeholder: 'e.g. apple river cloud stone',
+		hostLabel: 'Hub of whoever shares (only if they named one)',
+		hostPlaceholder: 'e.g. hub.example.org',
+		notHost: 'That is no host name of a hub.',
 		open: 'Open',
 		opening: 'Asking the sharing device …',
 		notWords: 'These aren’t four known words. Check each one.',
@@ -250,6 +256,7 @@ const en = {
 		/** The meeting point isn't reached: no device can be met (`P2pView.meeting`) */
 		meetingUnreachable: 'The meeting point of your devices can’t be reached',
 		meetingPaused: (time: string) => `Syncing with your devices is paused until ${time}`,
+		hubUnreachable: (host: string) => `The hub ${host}, where your devices meet, can’t be reached`,
 		outdated: 'needs an update of in-browser',
 		newer: 'has a newer version – reload this page',
 		missing: (n: number, more: boolean) =>

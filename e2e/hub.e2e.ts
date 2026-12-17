@@ -3,6 +3,7 @@ import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:https';
+import { createServer as createNetServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { sandboxArgs } from '../packages/hub/src/sandbox.js';
@@ -134,6 +135,166 @@ test('a hub passes changes on while the other devices are offline', async ({ bro
 		feedServer.close();
 		await contextA.close();
 		await contextB.close();
+		await rm(dir, { recursive: true, force: true });
+	}
+});
+
+/** A port nothing listens on right now */
+const freePort = () =>
+	new Promise<number>((resolve) => {
+		const server = createNetServer();
+		server.listen(0, '127.0.0.1', () => {
+			const { port } = server.address() as { port: number };
+			server.close(() => resolve(port));
+		});
+	});
+
+// The hub as the meeting point: it is taken in with its setup key at its own address, a second device pairs there,
+// they sync, and a guest opens a share by its link and by the address with four words – none of it through the
+// meeting point of the site.
+test('devices meet at a hub in place of the site', async ({ browser, baseURL }) => {
+	test.setTimeout(180_000);
+	const bundle = join(bundleDir, (await readdir(bundleDir)).find((name) => /^peer-.*\.js$/.test(name))!);
+	const dir = await mkdtemp(join(tmpdir(), 'hub-meet-e2e-'));
+	const sync = join(dir, 'sync');
+	const folder = join(dir, 'files');
+	await mkdir(sync);
+	await mkdir(folder);
+	const port = await freePort();
+	const host = `localhost:${port}`;
+
+	const children: ChildProcess[] = [];
+	const output: string[] = [];
+	const hub = (...args: string[]) => {
+		const child = spawn(process.execPath, [...sandboxArgs(bundle, sync, folder), bundle, args[0], sync, folder, ...args.slice(1)], {
+			env: { ...process.env, IN_BROWSER_ORIGIN: baseURL, IN_BROWSER_HUB_WEB: JSON.stringify({ host, port }) }
+		});
+		child.stdout.on('data', (chunk) => output.push(String(chunk)));
+		child.stderr.on('data', (chunk) => output.push(String(chunk)));
+		children.push(child);
+		return new Promise<number>((resolve) => child.on('exit', (code) => resolve(code ?? 1)));
+	};
+
+	const contexts = await Promise.all([1, 2, 3].map(() => browser.newContext({ locale: 'en-US' })));
+	const [a, b, c] = await Promise.all(contexts.map((context) => context.newPage()));
+	const problems = [watchProblems(a), watchProblems(b), watchProblems(c)];
+	// Every way into a room of the site's meeting point (the hub's are at its own address)
+	const atSite: string[][] = [a, b, c].map((page) => {
+		const seen: string[] = [];
+		page.on('websocket', (socket) => socket.url().startsWith(baseURL!.replace(/^http/, 'ws')) && seen.push(socket.url()));
+		return seen;
+	});
+	const openPanel = async (page: typeof a, id: string) => {
+		const button = page.locator(`[data-panel="${id}"]`);
+		if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
+		await expect(page.getByTestId('panel')).toBeVisible();
+	};
+
+	try {
+		// The laptop sets up its devices – alone so far
+		await a.goto('/files');
+		await a.locator('[data-tab="sync"]').click();
+		await a.locator('[data-command="syncSettings"]:visible').click();
+		await a.getByRole('button', { name: 'Connect devices' }).click();
+		await a.getByRole('button', { name: 'Next' }).click();
+		await a.getByLabel('Name of this device').fill('Laptop');
+		await a.getByRole('button', { name: 'Next' }).click();
+		await a.getByRole('button', { name: 'Close', exact: true }).click();
+
+		// The hub waits at its own address with a setup key
+		const setup = hub('setup', '', 'Server');
+		await expect.poll(() => /Setup key:\s+([0-9A-Z-]+)/.exec(output.join(''))?.[1] ?? '', { timeout: 30_000 }).not.toBe('');
+		const setupKey = /Setup key:\s+([0-9A-Z-]+)/.exec(output.join(''))![1];
+
+		// A closed room lets nobody in
+		expect(await a.evaluate((url) => new Promise((resolve) => ((new WebSocket(url).onclose = (event) => resolve(event.code)))), `ws://${host}/meet/${'0'.repeat(64)}?lane=main&token=${'A'.repeat(43)}`)).toBe(1006);
+		problems[0].length = 0;
+
+		// The laptop names the hub as its meeting point
+		await expect(a.getByTestId('meeting-place')).toContainText('in-browser’s meeting point');
+		await a.getByRole('button', { name: 'Own hub …' }).click();
+		const place = a.getByRole('dialog').filter({ hasText: 'Meet at a hub' });
+		await place.getByLabel('Address of the hub').fill(host);
+		await place.getByLabel('Setup key or access key').fill(setupKey);
+		await place.getByRole('button', { name: 'Check' }).click();
+		await expect(place.getByTestId('place-result')).toContainText('A new hub waits here');
+		const before = atSite[0].length;
+		await place.getByRole('button', { name: 'Meet here' }).click();
+		await expect(a.getByTestId('meeting-place')).toContainText(`your hub ${host}`, { timeout: 30_000 });
+		expect(await setup, output.join('')).toBe(0);
+		void hub('run');
+		await expect(a.getByRole('contentinfo').getByRole('button', { name: 'Sync status: 1 of 1 devices connected' })).toBeVisible({ timeout: 60_000 });
+		// Between `setup` and `run` the hub was away: the laptop's tries in that time failed, as they should
+		problems[0].length = 0;
+
+		// A folder of the laptop reaches the hub's folder
+		await a.evaluate(async () => {
+			const root = await (await navigator.storage.getDirectory()).getDirectoryHandle('files', { create: true });
+			const trip = await root.getDirectoryHandle('Trip', { create: true });
+			const writable = await (await trip.getFileHandle('plan.txt', { create: true })).createWritable();
+			await writable.write('day 1: lake');
+			await writable.close();
+		});
+		await a.reload();
+		await a.locator('[data-tab="sync"]').click();
+		await expect.poll(() => existsSync(join(folder, 'Trip', 'plan.txt')), { timeout: 60_000 }).toBe(true);
+
+		// The phone pairs at the hub: the link names it
+		await a.locator('[data-command="addDevice"]:visible').click();
+		const key = (await a.getByRole('dialog').locator('code').textContent())!.trim();
+		await expect(a.getByRole('dialog')).toContainText(`Your devices meet at ${host}`);
+		await b.goto(`/files#pair=${key.replace(/-/g, '')}&at=${encodeURIComponent(host)}`);
+		await b.getByLabel('Name of this device').fill('Phone');
+		await b.getByRole('button', { name: 'Connect', exact: true }).click();
+		await b.getByRole('dialog', { name: 'Choose what this device syncs' }).getByRole('button', { name: 'Start syncing' }).click();
+		await expect(a.getByText('Phone was added.')).toBeVisible({ timeout: 30_000 });
+		await a.getByRole('button', { name: 'Close', exact: true }).click();
+		await expect(b.getByRole('contentinfo').getByRole('button', { name: 'Sync status: 2 of 2 devices connected' })).toBeVisible({ timeout: 60_000 });
+		// …and the phone gets the folder
+		await expect(b.getByRole('main').getByText('Trip', { exact: true })).toBeVisible({ timeout: 60_000 });
+
+		// A guest opens a share of the laptop by its link: through the hub
+		await openPanel(a, 'shares');
+		const shares = a.getByTestId('panel').getByRole('region', { name: 'Shares' });
+		await shares.getByRole('button', { name: 'Share a folder …' }).click();
+		const picker = a.getByRole('dialog').filter({ hasText: 'Choose a folder to share' });
+		await picker.getByRole('option', { name: 'Trip' }).dblclick();
+		await picker.getByRole('button', { name: 'Share this folder' }).click();
+		const dialog = a.getByRole('dialog').filter({ hasText: 'Share “Trip”' });
+		await dialog.getByRole('button', { name: 'Share', exact: true }).click();
+		const link = await dialog.getByRole('textbox').inputValue();
+		expect(link).toContain(`&at=${encodeURIComponent(host)}`);
+		await c.goto(link.replace(/^https?:\/\/[^/]+/, ''));
+		const question = c.getByRole('dialog').filter({ hasText: 'Open this share?' });
+		await expect(question).toContainText(`The connection runs through ${host}.`);
+		await question.getByRole('button', { name: 'Open share' }).click();
+		await expect(c.getByRole('option', { name: 'plan.txt' })).toBeVisible({ timeout: 30_000 });
+		await expect(dialog.getByText('Guest connected.')).toBeVisible({ timeout: 30_000 });
+
+		// …and, in a browser that has none yet, by the address with four words: the hub leads into Files
+		await openPanel(c, 'folders');
+		await c.getByTestId('panel').getByText('Trip from Laptop', { exact: true }).click({ button: 'right' });
+		await c.getByRole('menuitem', { name: 'Disconnect' }).click();
+		await dialog.getByRole('button', { name: 'Show four words' }).click();
+		const address = (await dialog.getByTestId('share-words-address').textContent())!.trim();
+		expect(address).toMatch(new RegExp(`^http://${host}/w/[a-z]+(-[a-z]+){3}$`));
+		await c.goto(address);
+		const words = c.getByRole('dialog').filter({ hasText: 'Open a share' });
+		await expect(words.getByLabel('Hub of whoever shares')).toHaveValue(host);
+		await words.getByRole('button', { name: 'Open', exact: true }).click();
+		await expect(c.getByRole('option', { name: 'plan.txt' })).toBeVisible({ timeout: 30_000 });
+
+		// Nothing of it went through the site's meeting point: the laptop not since it moved, the others never
+		expect(atSite[0].slice(before)).toEqual([]);
+		expect(atSite[1]).toEqual([]);
+		expect(atSite[2]).toEqual([]);
+		expect(problems.flat()).toEqual([]);
+	} catch (e) {
+		console.log(output.join(''));
+		throw e;
+	} finally {
+		for (const child of children) child.kill();
+		for (const context of contexts) await context.close();
 		await rm(dir, { recursive: true, force: true });
 	}
 });

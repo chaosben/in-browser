@@ -1,7 +1,9 @@
 import { mkdir, readdir, stat, statfs } from 'node:fs/promises';
 import { join } from 'node:path';
 import { hostname } from 'node:os';
-import { parseInviteCode } from '@in-browser/files/p2p/auth.js';
+import { newInviteCode, parseInviteCode } from '@in-browser/files/p2p/auth.js';
+import { meetOrigin, placeOf } from '@in-browser/files/p2p/place.js';
+import type { Network } from '@in-browser/files/p2p/network.js';
 import { normalize } from '@in-browser/files/path.js';
 import { Device } from '@in-browser/files/p2p/device.js';
 import type { P2pView } from '@in-browser/files/p2p/view.js';
@@ -12,7 +14,8 @@ import { cleanTrash, DEFAULT_RETENTION, retentionOf, TRASH_ROOT } from '@in-brow
 import { cleanVersions, listVersions } from '@in-browser/files/sync/versions.js';
 import de from '@in-browser/files/i18n/de.js';
 import en from '@in-browser/files/i18n/en.js';
-import { EXIT_REMOVED, PAIR_LINK, type FromPeer, type ToPeer } from './ipc.js';
+import { EXIT_REMOVED, PAIR_LINK, WEB_CONFIG, type FromPeer, type ToPeer } from './ipc.js';
+import { friendsFile, startWeb, type Web, type WebConfig } from './web.js';
 import { fileStore } from './store.js';
 import { fsTree } from './tree.js';
 import { watchTree } from './watch.js';
@@ -21,7 +24,7 @@ import { nodeNet } from './net.js';
 
 // The sync process of one hub instance (the bundle the site serves as `/hub/peer-<commit>.js`). The
 // starter runs it with Node's permission model: it may read and write only its instance folder and the synced
-// folder. Usage: `peer.js run|pair|status <instance folder> <synced folder> [link] [device name] [excluded folder …]`.
+// folder. Usage: `peer.js run|pair|setup|status <instance folder> <synced folder> [link] [device name] [excluded folder …]`.
 
 const [command, instanceDir, folder, ...rest] = process.argv.slice(2);
 const send = (message: FromPeer) => process.send?.(message);
@@ -40,14 +43,41 @@ const TRASH_INTERVAL = 60 * 60 * 1000;
 /** Kept free on the disk of the synced folder: a file that would take more is refused (a full disk stops more than the sync) */
 const DISK_RESERVE = 512 * 1024 * 1024;
 /** Where the devices meet: the site (its Worker); `IN_BROWSER_ORIGIN` names another one (development, tests) */
-const meetingOrigin = () => (process.env.IN_BROWSER_ORIGIN || BRAND.suiteUrl).replace(/\/+$/, '').replace(/^http/, 'ws');
+const site = () => (process.env.IN_BROWSER_ORIGIN || BRAND.suiteUrl).replace(/\/+$/, '');
+const meetingOrigin = () => site().replace(/^http/, 'ws');
+/** The web server of this instance (`listen` of the starter): with it the hub is a meeting point itself */
+const webConfig = process.env[WEB_CONFIG] ? (JSON.parse(process.env[WEB_CONFIG]) as WebConfig) : null;
+let web: Web | null = null;
 
-async function device(onChange?: (view: P2pView) => void) {
+/** `serve`: with the web server, where the instance has one (never for a command beside the running hub) */
+async function device(onChange?: (view: P2pView) => void, serve = false) {
 	await mkdir(folder, { recursive: true });
-	return new Device({
+	let made: Device | null = null;
+	if (serve && webConfig) {
+		web = await startWeb({
+			config: webConfig,
+			site: site(),
+			device: () => (made?.group ? made.identity.id : null),
+			friends: friendsFile(join(instanceDir, 'friends.json')),
+			log
+		});
+		log(`Meeting point: ${webConfig.host} (port ${web.port}${webConfig.proxy ? ', behind a web server' : webConfig.cert ? ', with its own certificate' : ', without a certificate'}).`);
+	}
+	// At its own meeting point the hub's device is in the rooms without a connection; other hubs are reached like the site
+	const local = web ? meetingNetwork({ origin: () => 'ws://hub', connect: web.point.connect }) : null;
+	const others = new Map<string, Network>();
+	const networkAt = (host: string, key?: string) => {
+		if (local && host === webConfig?.host) return local;
+		const id = `${host}\n${key ?? ''}`;
+		if (!others.has(id)) others.set(id, meetingNetwork({ origin: () => meetOrigin(host), key }));
+		return others.get(id)!;
+	};
+	return (made = new Device({
 		store: await fileStore(instanceDir),
 		tree,
 		network: meetingNetwork({ origin: meetingOrigin }),
+		networkAt,
+		...(web && { doors: web.doors }),
 		conflictLabel: (name) => messages.p2p.conflictLabel(name),
 		onChange,
 		onEvent: (event) => {
@@ -63,7 +93,7 @@ async function device(onChange?: (view: P2pView) => void) {
 		log: (event, data) => {
 			if (process.env.IN_BROWSER_DEBUG || LOGGED.has(event)) log(event, JSON.stringify(data));
 		}
-	});
+	}));
 }
 
 /** One line whenever the online devices or the state change */
@@ -91,7 +121,7 @@ function reporter() {
 }
 
 async function run() {
-	const d = await device(reporter());
+	const d = await device(reporter(), true);
 	await d.start();
 	if (!d.group) {
 		log('Not paired yet: run "pair" first.');
@@ -119,6 +149,7 @@ async function run() {
 		// Let a running sync finish (transfers are atomic, so cutting one off after a while is safe too)
 		for (let waited = 0; d.busy && waited < 60_000; waited += 500) await new Promise((r) => setTimeout(r, 500));
 		d.stop();
+		web?.close();
 		process.exit(0);
 	};
 	process.on('message', (message: ToPeer) => message.type === 'stop' && void stop());
@@ -137,9 +168,36 @@ async function pair() {
 	// Folders of My files this device leaves out from the start (`--exclude`, e.g. `Videos` or `/Photos/2019`)
 	const scope = rest.slice(2).filter(Boolean).map((folder) => normalize('/' + folder.replace(/\\/g, '/')));
 	log(`Pairing as "${name}"${scope.length ? ` without ${scope.join(', ')}` : ''} – keep the browser with the link open …`);
-	await d.join(code, name, 10 * 60_000, { scope });
+	// The link names where the devices meet when that is not the site (`…&at=<host>`)
+	await d.join(code, name, 10 * 60_000, { scope, at: placeOf(process.env[PAIR_LINK] || rest[0] || '') });
 	log(`Paired with: ${[...d.group!.members.values()].map((m) => m.name).join(', ')}`);
 	d.stop();
+	process.exit(0);
+}
+
+/** How long a setup key is good for */
+const SETUP_TTL = 24 * 60 * 60 * 1000;
+
+/** Pairing without the site: the hub waits at its own meeting point with a setup key the user types into Files
+ * (“Own hub”); the browser takes it in as a device and makes it where the devices meet */
+async function setup() {
+	if (!webConfig) throw new Error('This instance has no web server yet. Set it up first: listen <name> --host <host name> --port <port> …');
+	const name = rest[1] || hostname();
+	const d = await device(undefined, true);
+	await d.start();
+	if (d.group) throw new Error('This instance is already paired. In Files, enter its address under "Meeting point" to meet at it.');
+	const scope = rest.slice(2).filter(Boolean).map((folder) => normalize('/' + folder.replace(/\\/g, '/')));
+	const code = newInviteCode();
+	console.log(`\nIn Files on a device of yours: "Sync" → "Meeting point" → "Own hub", and enter\n`);
+	console.log(`  Address:    ${webConfig.host}`);
+	console.log(`  Setup key:  ${code.replace(/(.{5})(?=.)/g, '$1-')}\n`);
+	console.log('The key works once, for 24 hours, while this command runs.\n');
+	await d.join(code, name, SETUP_TTL, { scope, at: webConfig.host });
+	log(`Paired with: ${[...d.group!.members.values()].map((m) => m.name).join(', ')}`);
+	// The answer of the last step still goes out
+	await new Promise((r) => setTimeout(r, 1000));
+	d.stop();
+	web?.close();
 	process.exit(0);
 }
 
@@ -179,9 +237,9 @@ async function trashSize(dir: string): Promise<{ files: number; bytes: number }>
 	return total;
 }
 
-const commands: Record<string, () => Promise<void>> = { run, pair, status };
+const commands: Record<string, () => Promise<void>> = { run, pair, setup, status };
 if (!commands[command] || !instanceDir || !folder) {
-	console.error('Usage: peer.js run|pair|status <instance folder> <synced folder> [link] [device name]');
+	console.error('Usage: peer.js run|pair|setup|status <instance folder> <synced folder> [link] [device name]');
 	process.exit(2);
 }
 commands[command]().catch((e: unknown) => {

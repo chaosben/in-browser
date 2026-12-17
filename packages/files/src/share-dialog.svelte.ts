@@ -11,7 +11,7 @@ import { onLeavePage } from '@in-browser/brand/ui/page-scope.js';
 /** What the share dialog shows: a new share of `path` (a folder, or with `single` one file or package), or the share `id` */
 export type ShareTarget = { path: string; single?: boolean } | { id: string };
 
-export const shareDialog = $state<{ target: ShareTarget | null; opening: boolean }>({ target: null, opening: false });
+export const shareDialog = $state<{ target: ShareTarget | null; opening: boolean; words: string; at: string }>({ target: null, opening: false, words: '', at: '' });
 
 onLeavePage(() => {
 	shareDialog.target = null;
@@ -23,8 +23,11 @@ export function openShareDialog(target: ShareTarget) {
 	shareDialog.target = target;
 }
 
-/** Opens the dialog asking for a share's four words */
-export function openShareByWordsDialog() {
+/** Opens the dialog asking for a share's four words – filled in from the address a hub leads here with
+ * (`https://<hub>/w/<words>`: the words and the hub, `at`) */
+export function openShareByWordsDialog(words = '', at = '') {
+	shareDialog.words = words;
+	shareDialog.at = at;
 	shareDialog.opening = true;
 }
 

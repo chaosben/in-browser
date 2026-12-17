@@ -8,11 +8,17 @@
 	import { filesErrorText, filesMessages } from './i18n/index.svelte.js';
 	import { openShareByWords } from './sources/connections.svelte.js';
 	import { completions, parseWords, wordLists, WORD_COUNT, type WordLists } from './p2p/words.js';
+	import { parseHost } from './p2p/place.js';
 
-	let { onopened, onclose }: { onopened: (root: string) => void; onclose: () => void } = $props();
+	let { words: givenWords = '', at: givenAt = '', onopened, onclose }: { words?: string; at?: string; onopened: (root: string) => void; onclose: () => void } = $props();
 
 	const t = $derived(filesMessages().openShare);
-	let text = $state('');
+	// svelte-ignore state_referenced_locally
+	let text = $state(givenWords);
+	/** The hub of whoever shares, when their devices meet at one (`p2p/place.ts`); empty: the site */
+	// svelte-ignore state_referenced_locally
+	let host = $state(givenAt);
+	const at = $derived(host.trim() ? parseHost(host) : null);
 	let busy = $state(false);
 	let error = $state<string | null>(null);
 	let lists = $state<WordLists | null>(null);
@@ -40,9 +46,13 @@
 			error = t.notWords;
 			return;
 		}
+		if (host.trim() && !at) {
+			error = t.notHost;
+			return;
+		}
 		busy = true;
 		try {
-			onopened(await openShareByWords(text));
+			onopened(await openShareByWords(text, at));
 		} catch (err) {
 			error = err instanceof FilesError && err.code === 'ended' ? t.ended : err instanceof FilesError && err.code === 'offline' ? t.offline : filesErrorText(err);
 		} finally {
@@ -73,6 +83,10 @@
 				<button type="button" class="btn btn-sm btn-ghost font-mono" onclick={() => complete(word)}>{word}</button>
 			{/each}
 		</div>
+		<label class="flex flex-col gap-1">
+			<span class="text-sm font-semibold">{t.hostLabel}</span>
+			<input bind:value={host} class="input input-sm w-full font-mono" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder={t.hostPlaceholder} disabled={busy} />
+		</label>
 		<p class="min-h-5 text-sm" class:text-error={!!error} role={error ? 'alert' : 'status'}>
 			{#if busy}<span class="loading loading-spinner loading-xs mr-1"></span>{t.opening}{:else if error}{error}{/if}
 		</p>

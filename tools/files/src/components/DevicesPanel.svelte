@@ -145,7 +145,7 @@
 			<p role="alert" class="text-warning flex gap-1.5 text-xs">
 				<span class="icon-[material-symbols-light--cloud-off-outline] size-4 shrink-0" aria-hidden="true"></span>
 				<span>
-					{meeting.state === 'paused' ? m.devices.meetingPaused(time(meeting.until)) : m.devices.meetingUnreachable}
+					{#if view.place}{meeting.state === 'paused' ? m.devices.hubPaused(view.place.host, time(meeting.until)) : m.devices.hubUnreachable(view.place.host)}{:else}{meeting.state === 'paused' ? m.devices.meetingPaused(time(meeting.until)) : m.devices.meetingUnreachable}{/if}
 					<a class="link" href={resolve('/help/sync') + '#trouble'} target="_blank" rel="noopener">{m.devices.meetingHelp}</a>
 				</span>
 			</p>

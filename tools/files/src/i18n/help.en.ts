@@ -263,7 +263,7 @@ const help = {
 		items: {
 			where: {
 				title: 'Where to find it',
-				text: 'The “Sync” tab holds “Sync now”, “Sync settings” (opens the side panel “Sync”, with “Your devices” at the top), “Add device”, “Choose folders” and “Sync on this device”. In every tool the sync symbol at the right end of the bottom line shows the state and a warning symbol when something needs you; its menu leads here with “Manage devices”.',
+				text: 'The “Sync” tab holds “Sync now”, “Sync settings” (opens the side panel “Sync”, with “Your devices” at the top and below them “Meeting point”: where your devices meet – in-browser’s meeting point or, with “Own hub …”, a hub), “Add device”, “Choose folders” and “Sync on this device”. In every tool the sync symbol at the right end of the bottom line shows the state and a warning symbol when something needs you; its menu leads here with “Manage devices”.',
 				link: { href: '/help/sync', label: 'Syncing your devices' }
 			},
 			first: {
