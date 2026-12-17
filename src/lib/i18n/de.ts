@@ -31,7 +31,7 @@ const de: Messages = {
 		local: { title: 'Keine Uploads', text: 'deine Dateien bleiben auf deinem Gerät' },
 		account: { title: 'Kein Konto', text: 'Seite öffnen und loslegen' },
 		tracking: { title: 'Kein Tracking', text: 'keine Cookies, keine Werbung' },
-		devices: { title: 'Sync ohne Cloud', text: 'direkt zwischen deinen Geräten' },
+		devices: { title: 'Sync ohne Cloud', text: 'von Gerät zu Gerät' },
 		offline: { title: 'Installierbar & offline', text: 'läuft auch ohne Internet' },
 		encrypted: { title: 'Verschlüsselte Ordner', text: 'gocryptfs und Cryptomator, direkt im Browser entsperrt' },
 		openSource: { title: 'Open Source', text: 'MIT-Lizenz', link: 'Quellcode auf GitHub' }
@@ -104,15 +104,10 @@ const de: Messages = {
 				when: 'Wenn du eine Seite öffnest und wenn in-browser nach einem Update sieht; ein Hub sieht einmal pro Stunde nach.',
 				sees: 'IP-Adresse, die angefragte Seite und den Browser – wie bei jeder Website.'
 			},
-			stun: {
-				who: 'STUN-Server von Cloudflare und Google',
-				when: 'Nur wenn sich deine Geräte verbinden: Sync, eine Freigabe, eine Fernbedienung.',
-				sees: 'Nur die IP-Adresse: Sie sagen jedem Gerät seine öffentliche Adresse.'
-			},
-			relays: {
-				who: 'Öffentliche Nostr-Relays',
-				when: 'Nur wenn sich deine Geräte suchen und kein Hub von dir ihnen hilft.',
-				sees: 'IP-Adresse, Zeitpunkt und verschlüsselte Verbindungsangebote – nicht deine Dateien, Dateinamen oder Gerätenamen.'
+			meeting: {
+				who: 'Der Treffpunkt deiner Geräte, von Cloudflare als Teil der Website betrieben',
+				when: 'Während deine Geräte synchronisieren und solange jemand geöffnet hat, was du freigibst: Jedes Gerät hält eine Verbindung dorthin.',
+				sees: 'IP-Adresse, Zeitpunkt, die Datenmenge und eine Raumnummer aus einem Schlüssel, den nur deine Geräte haben. Was hindurchgeht, ist von Gerät zu Gerät verschlüsselt – er kann weder Dateien noch Datei- oder Gerätenamen lesen und speichert nichts.'
 			},
 			fonts: {
 				who: 'Fontsource und jsDelivr',
@@ -132,7 +127,7 @@ const de: Messages = {
 			devices: {
 				who: 'Deine Geräte und deine Gäste',
 				when: 'Während deine Geräte synchronisieren und wenn jemand öffnet, was du freigibst.',
-				sees: 'Gegenseitig die IP-Adresse: Sie verbinden sich direkt.'
+				sees: 'Was du mit ihnen synchronisierst oder teilst – nicht gegenseitig die IP-Adresse: Sie treffen sich am Treffpunkt.'
 			}
 		},
 		hosts: 'Adressen',
@@ -145,12 +140,12 @@ const de: Messages = {
 				},
 				sync: {
 					title: 'Synchronisieren',
-					text: 'Dateien gehen direkt und verschlüsselt zwischen deinen Geräten. Relays und STUN-Server helfen ihnen nur, sich zu finden. Wo es keinen direkten Weg gibt, gehen sie durch deinen eigenen Hub, Ende-zu-Ende-verschlüsselt.',
+					text: 'Deine Geräte treffen sich an einem Treffpunkt, den Cloudflare als Teil der Website betreibt. Dateien gehen von Gerät zu Gerät verschlüsselt hindurch: Er reicht die verschlüsselten Daten weiter, kann sie nicht lesen und speichert nichts. Er zählt die Datenmenge je Raum und je Internetadresse, um in einer Tagesgrenze zu bleiben.',
 					link: { href: '/help/sync#privacy', label: 'Sync und Datenschutz' }
 				},
 				hub: {
 					title: 'Hub',
-					text: 'Ein Hub läuft auf deinem eigenen Rechner. Er lädt seine Updates von der Website von in-browser, erreicht dieselben Relays und STUN-Server und holt Feeds und Wetter für deine Geräte.',
+					text: 'Ein Hub läuft auf deinem eigenen Rechner. Er lädt seine Updates von der Website von in-browser, erreicht denselben Treffpunkt wie deine Browser und holt Feeds und Wetter für deine Geräte.',
 					link: { href: '/help/hub', label: 'Hub' }
 				},
 				tracking: {

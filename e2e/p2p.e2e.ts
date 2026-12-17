@@ -1,13 +1,12 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 import { watchProblems } from './fixtures.js';
-import { fakeRelay, type RelayEvent } from './relay.js';
 
 // The P2P sync in one flow: two devices (separate browser contexts = separate OPFS and IndexedDB) pair with a one-time
-// key and sync – through a fake relay, with real WebRTC between them – and one is removed. Then a guest share: A shares
+// key and sync – through the meeting point of the site's Worker (`wrangler dev`) – and one is removed. Then a guest share: A shares
 // one folder; C – another browser, not one of A's devices – opens the link, gets only that folder as a synced copy
 // (kept after reloading), writes into it (“Edit”), and loses it when A ends the share: nothing of it stays in C's
-// storage – never in its My files, and the copy is deleted. The relays see only a few events.
+// storage – never in its My files, and the copy is deleted.
 
 /** Names in My files of a browser (its own storage, not what it sees live) */
 function ownFiles(page: Page): Promise<string[]> {
@@ -19,8 +18,7 @@ function ownFiles(page: Page): Promise<string[]> {
 	});
 }
 
-/** Most events one key sent to one relay within a minute (public relays allow 60) */
-/** Opens the sync dialog from the ribbon tab "Sync" of Files */
+/** Opens the side panel “Sync” from the ribbon tab "Sync" of Files */
 async function syncSettings(page: Page) {
 	await page.locator('[data-tab="sync"]').click();
 	await page.locator('[data-command="syncSettings"]:visible').click();
@@ -38,22 +36,10 @@ async function openPanel(page: Page, id: string) {
 	await expect(page.getByTestId('panel')).toBeVisible();
 }
 
-function busiestKey(events: RelayEvent[]): number {
-	const byKey = new Map<string, number[]>();
-	for (const e of events) byKey.set(`${e.relay} ${e.pubkey}`, [...(byKey.get(`${e.relay} ${e.pubkey}`) ?? []), e.at]);
-	let max = 0;
-	for (const times of byKey.values()) for (const t of times) max = Math.max(max, times.filter((u) => u >= t && u < t + 60_000).length);
-	return max;
-}
-
-
 test('two devices pair, sync and can be removed; a guest gets a shared folder until the share ends', async ({ browser }) => {
 	test.setTimeout(150_000);
-	const relay = fakeRelay();
 	const contextA = await browser.newContext({ locale: 'en-US' });
 	const contextB = await browser.newContext({ locale: 'en-US' });
-	await relay.attach(contextA);
-	await relay.attach(contextB);
 	const a = await contextA.newPage();
 	const b = await contextB.newPage();
 	const problems = [...[a, b].map(watchProblems)];
@@ -69,13 +55,13 @@ test('two devices pair, sync and can be removed; a guest gets a shared folder un
 	await a.getByRole('textbox', { name: 'Rename' }).press('Enter');
 	await a.goto('/files');
 
-	// A: connect devices → how it works → name → key (closing returns to the sync dialog)
-	// The ribbon tab "Sync" opens the sync dialog, which holds the rest
+	// A: connect devices → how it works → name → key
+	// The ribbon tab "Sync" opens the side panel “Sync”, which holds the rest
 	await syncSettings(a);
 	await a.getByRole('button', { name: 'Connect devices' }).click();
 	await expect(a.getByRole('heading', { name: 'How it works', exact: true })).toBeVisible();
 	await a.getByRole('dialog').getByRole('tab', { name: 'For experts' }).click();
-	await expect(a.getByRole('dialog').getByText('Signaling')).toBeVisible();
+	await expect(a.getByRole('dialog').getByText('Meeting point', { exact: true })).toBeVisible();
 	await a.getByRole('dialog').getByRole('tab', { name: 'Simple' }).click();
 	await a.getByRole('button', { name: 'Next' }).click();
 	await a.getByLabel('Name of this device').fill('Laptop');
@@ -97,15 +83,13 @@ test('two devices pair, sync and can be removed; a guest gets a shared folder un
 	await choose.getByRole('button', { name: 'Start syncing' }).click();
 	await expect(choose).toBeHidden();
 	await a.getByRole('button', { name: 'Close', exact: true }).click();
-	// Back in the sync dialog, which now lists the phone
-	await expect(a.getByRole('heading', { name: 'Sync', exact: true })).toBeVisible();
-	await a.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).last().click();
+	// The panel now lists the phone
+	await expect(a.getByTestId('panel').getByText('Phone')).toBeVisible();
 
-	// Both see each other: short status in the footer, details in the dialog
+	// Both see each other: short status in the footer, details in the panel
 	await expect(syncStatus(a, '1 of 1 devices connected')).toBeVisible({ timeout: 30_000 });
 	await syncSettings(b);
-	await expect(b.getByRole('dialog').getByText('Laptop')).toBeVisible();
-	await b.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).last().click();
+	await expect(b.getByTestId('panel').getByText('Laptop')).toBeVisible();
 
 	// A goes to the overview and back into Files: pages change without reloading, so its device and the connection
 	// stay (a page loaded anew would start both again, and the other device would see it gone for seconds)
@@ -119,9 +103,8 @@ test('two devices pair, sync and can be removed; a guest gets a shared folder un
 
 	// A turns the troubleshooting log on
 	await syncSettings(a);
-	await a.getByText('Troubleshooting').click();
+	await a.getByTestId('panel').getByText('Troubleshooting').click();
 	await a.getByLabel('Record a log of the sync (devices and folder)').check();
-	await a.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).last().click();
 
 	// A creates a folder, it shows up on B
 	await a.locator('[data-tab="home"]').click();
@@ -164,7 +147,7 @@ test('two devices pair, sync and can be removed; a guest gets a shared folder un
 
 	// A exports the log: it shows the sync and the folder
 	await syncSettings(a);
-	await a.getByText('Troubleshooting').click();
+	if (!(await a.getByRole('button', { name: 'Export log' }).isVisible())) await a.getByTestId('panel').getByText('Troubleshooting').click();
 	await expect(a.getByRole('button', { name: 'Export log' })).toBeEnabled({ timeout: 10_000 });
 	const [download] = await Promise.all([a.waitForEvent('download'), a.getByRole('button', { name: 'Export log' }).click()]);
 	expect(download.suggestedFilename()).toMatch(/^in-browser-sync-log-Laptop-.*\.txt$/);
@@ -172,7 +155,6 @@ test('two devices pair, sync and can be removed; a guest gets a shared folder un
 	expect(logContent).toContain('# in-browser sync log');
 	expect(logContent).toContain('/Projects');
 	expect(logContent).toMatch(/\[p2p\] (sync|serve)\./);
-	await a.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).last().click();
 
 	// The footer of another tool shows the devices
 	const editor = await contextB.newPage();
@@ -187,16 +169,14 @@ test('two devices pair, sync and can be removed; a guest gets a shared folder un
 	await syncSettings(a);
 	await a.getByRole('button', { name: 'Remove “Phone”' }).click();
 	await a.getByRole('dialog').getByRole('button', { name: 'Remove device' }).click();
-	await expect(a.getByRole('dialog').getByText('Phone')).toHaveCount(0);
-	await a.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).last().click();
+	await expect(a.getByTestId('panel').getByText('Phone')).toHaveCount(0);
 	await expect(syncStatus(b, 'This device was removed from your devices')).toBeVisible({ timeout: 30_000 });
 
 	// B resets to the start and keeps its files; the hint is gone and it can be connected again
 	await syncSettings(b);
 	await b.getByRole('button', { name: 'Reset, keep files' }).click();
-	await expect(b.getByRole('dialog').getByRole('button', { name: 'Connect devices' })).toBeVisible();
+	await expect(b.getByTestId('panel').getByRole('button', { name: 'Connect devices' })).toBeVisible();
 	await expect(b.getByText('This device was removed from your devices.')).toHaveCount(0);
-	await b.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).last().click();
 	await expect(b.getByRole('contentinfo').getByRole('button', { name: /^Sync status/ })).toHaveCount(0);
 	await expect(b.getByRole('main').getByText('Projects', { exact: true })).toBeVisible();
 	// Even after a reload the state stays reset
@@ -206,7 +186,6 @@ test('two devices pair, sync and can be removed; a guest gets a shared folder un
 
 	// --- A guest share ---
 	const contextC = await browser.newContext({ locale: 'en-US' });
-	await relay.attach(contextC);
 	const c = await contextC.newPage();
 	problems.push(watchProblems(c));
 
@@ -301,7 +280,6 @@ test('two devices pair, sync and can be removed; a guest gets a shared folder un
 	await expect(a.getByRole('option', { name: 'Private' })).toHaveCount(0);
 	await expect(a.getByText('“Private” is in the trash.')).toBeVisible();
 
-	expect(busiestKey(relay.events())).toBeLessThan(30);
 	expect(problems.flat()).toEqual([]);
 	await contextA.close();
 	await contextB.close();

@@ -118,7 +118,7 @@ const help: typeof en = {
 			},
 			network: {
 				title: 'Wenn keine Verbindung zustande kommt',
-				text: 'Beide Geräte brauchen eine direkte Verbindung (oder deinen Hub dazwischen). Sagt die Fernsteuerung nach 20 Sekunden, dass der Player nicht antwortet, ist das Netz streng (Arbeit, Hotel): Starte den Hotspot des Handys und verbinde den Rechner damit, oder bring beide ins selbe WLAN.',
+				text: 'Beide Geräte brauchen Internet: Sie sprechen über den Treffpunkt deiner Geräte miteinander und müssen deshalb nicht im selben Netz sein. Sagt die Fernsteuerung nach 20 Sekunden, dass der Player nicht antwortet, prüfe die Internetverbindung von beiden.',
 				link: { href: '/help/sync', label: 'Wie sich Geräte verbinden' }
 			}
 		}

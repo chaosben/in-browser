@@ -1,6 +1,7 @@
 import type { Share } from './shares.js';
 import type { HeldFolder } from '../sync/plan.js';
 import type { Staleness } from './staleness.js';
+import type { NetworkState } from './network.js';
 
 // What the UI shows of the device sync (`Device.view()`, mirrored to every tab as `p2pStatus.view`). Its own module,
 // so the app can show the status before the sync code (`device.ts`) is loaded.
@@ -10,10 +11,8 @@ export interface DeviceView {
 	name: string;
 	self: boolean;
 	online: boolean;
-	/** In the room, but no direct connection came about */
+	/** In the room, but no connection to it came about */
 	unreachable: boolean;
-	/** Connected, but not directly: the hub passes the frames on */
-	throughHub?: boolean;
 	/** Has an older protocol version: it needs the update */
 	outdated: boolean;
 	/** Has a newer protocol version: this device needs the update */
@@ -44,12 +43,8 @@ export interface P2pView {
 	lastSync: number;
 	/** Another device is known to have changes this one is missing */
 	behind: boolean;
-	/** Connections to devices in the same network fail: the browser may not use the local network (an operating
-	 * system's permission), or the network keeps its devices apart */
-	localBlocked?: boolean;
-	/** An address of a device there (`host:port`), from the first failed connection on: a request to it makes the browser ask for the local network
-	 * (`local-network.ts`) */
-	localAddress?: string;
+	/** Whether the meeting point is reached, or passes nothing more on today (`meeting.ts`) */
+	meeting?: NetworkState;
 	/** Folders shared with a guest right now */
 	shares: ShareView[];
 	/** What the other ends of connections offer live now (`live-ends.ts`), with this device's paths */

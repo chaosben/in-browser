@@ -16,9 +16,8 @@ the following third-party software. All of it is used unmodified. The full licen
 | Material Symbols (icons, `@iconify-json/material-symbols`) | 1.2.100 (Iconify set) | Apache-2.0 | © Google | icon picker (Screen Capture) | https://github.com/google/material-design-icons |
 | [Phosphor Icons](https://phosphoricons.com) (`@iconify-json/ph`) | 1.2.2 (Iconify set) | MIT | © Phosphor Icons | icon picker | https://github.com/phosphor-icons/core |
 | [Tabler Icons](https://tabler.io/icons) (`@iconify-json/tabler`) | 1.2.46 (Iconify set) | MIT | © Paweł Kuna | icon picker | https://github.com/tabler/tabler-icons |
-| [Trystero](https://github.com/dmotz/trystero) (`trystero`, `@trystero-p2p/core`, `@trystero-p2p/nostr`) | 0.27.0 | MIT | © 2021 Dan Motzenbecker | device sync | https://github.com/dmotz/trystero |
-| [noble-secp256k1](https://github.com/paulmillr/noble-secp256k1) (`@noble/secp256k1`) | 3.2.0 | MIT | © 2019 Paul Miller | device sync (via Trystero) | https://github.com/paulmillr/noble-secp256k1 |
 | [client-zip](https://github.com/Touffy/client-zip) (`client-zip`) | 2.5.1 | MIT | © 2020 David Junger | Files | https://github.com/Touffy/client-zip |
+| [ws](https://github.com/websockets/ws) (`ws`) | 8.23.3 | MIT | © 2011 Einar Otto Stangvik, © 2013 Arnout Kazemier and contributors, © 2016 Luigi Pinca and contributors | meeting point outside the Worker: the dev server (`packages/meet`) | https://github.com/websockets/ws |
 | [uqr](https://github.com/unjs/uqr) (`uqr`) | 0.1.3 | MIT | © Project Nayuki, © 2023 Anthony Fu | QR codes of pairing and sharing (`packages/files`) | https://github.com/unjs/uqr |
 | [bwip-js](https://github.com/metafloor/bwip-js) (`bwip-js`) | 4.11.4 | MIT | © 2011-2026 Mark Warren | Barcodes and QR codes (`packages/graphics`; PDF Editor, Screen Capture) | https://github.com/metafloor/bwip-js |
 | [CodeMirror](https://codemirror.net) (`@codemirror/*`, `@lezer/*`, `style-mod`, `crelt`, `w3c-keyname`, `@marijn/find-cluster-break`) | 6.x (exact versions in `package-lock.json`) | MIT | © 2016–2024 Marijn Haverbeke and others | Text Editor | https://github.com/codemirror |
@@ -50,25 +49,12 @@ the following third-party software. All of it is used unmodified. The full licen
 
 ## hub
 
-The sync process of the [hub](packages/hub/README.md) (`/hub/peer-<commit>.js`) bundles, besides
-Trystero and noble-secp256k1 (see above):
-
-| Component | Version | License | Copyright | Source |
-| --- | --- | --- | --- | --- |
-| [werift](https://github.com/shinyoshiaki/werift-webrtc) (`werift`) | 0.27.0 | MIT | © shinyoshiaki | https://github.com/shinyoshiaki/werift-webrtc |
-| libwebrtc (portions ported in werift) | – | BSD-3-Clause | © 2011 The WebRTC project authors | https://webrtc.googlesource.com/src |
-| [Mediabunny](https://mediabunny.dev) (`mediabunny`, via werift) | 1.66.0 | MPL-2.0 | © Vanilagy | https://github.com/Vanilagy/mediabunny/tree/v1.66.0 |
-| [buffer](https://github.com/feross/buffer) (`buffer`) | 6.0.3 | MIT | © Feross Aboukhadijeh and contributors | https://github.com/feross/buffer |
-| [base64-js](https://github.com/beatgammit/base64-js) (`base64-js`) | 1.5.1 | MIT | © 2014 Jameson Little | https://github.com/beatgammit/base64-js |
-| [ieee754](https://github.com/feross/ieee754) (`ieee754`) | 1.2.1 | BSD-3-Clause | © 2008 Fair Oaks Labs, Inc. | https://github.com/feross/ieee754 |
-| [multicast-dns](https://github.com/mafintosh/multicast-dns) (`multicast-dns`) | 7.2.5 | MIT | © 2015 Mathias Buus | https://github.com/mafintosh/multicast-dns |
-| [dns-packet](https://github.com/mafintosh/dns-packet) (`dns-packet`) | 5.6.1 | MIT | © 2016 Mathias Buus | https://github.com/mafintosh/dns-packet |
-| [thunky](https://github.com/mafintosh/thunky) (`thunky`) | 1.1.0 | MIT | © 2018 Mathias Buus | https://github.com/mafintosh/thunky |
-| [ip-codec](https://github.com/martinheidegger/ip-codec) (`@leichtgewicht/ip-codec`) | 2.0.5 | MIT | © 2021 Martin Heidegger | https://github.com/martinheidegger/ip-codec |
+The sync process of the [hub](packages/hub/README.md) (`/hub/peer-<commit>.js`) bundles no third-party
+component: it reaches the other devices with Node's own WebSocket.
 
 ## Mediabunny (MPL-2.0)
 
-Screen Capture (compiled and minified) and the hub (bundled, not minified) include Mediabunny unmodified,
+Screen Capture (compiled and minified) includes Mediabunny unmodified,
 under the [Mozilla Public License 2.0](https://www.mozilla.org/en-US/MPL/2.0/). The source code of exactly this
 version is available at https://github.com/Vanilagy/mediabunny/tree/v1.66.0. The MPL applies to Mediabunny's files
 only; it does not extend to the rest of this project.
@@ -88,7 +74,7 @@ document does not put the document under the GPL). All fonts are unmodified; the
 
 ## BSD, Zlib, 0BSD
 
-The BSD-licensed parts (PDF.js resources, ieee754, libwebrtc portions in werift), pako (Zlib) and tslib (0BSD) are
+The BSD-licensed parts (PDF.js resources), pako (Zlib) and tslib (0BSD) are
 redistributed unmodified; their copyright notices are listed above and their full license texts ship with each
 package.
 

@@ -1,14 +1,13 @@
 import { mkdir, readdir, stat, statfs } from 'node:fs/promises';
 import { join } from 'node:path';
 import { hostname } from 'node:os';
-import { createPolyfillRTCPeerConnection } from 'werift/polyfill';
-import type { MeetingPoint } from '@in-browser/files/p2p/meet.js';
 import { parseInviteCode } from '@in-browser/files/p2p/auth.js';
 import { normalize } from '@in-browser/files/path.js';
 import { Device } from '@in-browser/files/p2p/device.js';
 import type { P2pView } from '@in-browser/files/p2p/view.js';
 import { resolve } from '@in-browser/files/p2p/members.js';
-import { createTrysteroNetwork } from '@in-browser/files/p2p/trystero.js';
+import { meetingNetwork } from '@in-browser/files/p2p/meeting.js';
+import { BRAND } from '@in-browser/brand/brand.js';
 import { cleanTrash, DEFAULT_RETENTION, retentionOf, TRASH_ROOT } from '@in-browser/files/trash.js';
 import { cleanVersions, listVersions } from '@in-browser/files/sync/versions.js';
 import de from '@in-browser/files/i18n/de.js';
@@ -16,12 +15,9 @@ import en from '@in-browser/files/i18n/en.js';
 import { EXIT_REMOVED, PAIR_LINK, type FromPeer, type ToPeer } from './ipc.js';
 import { fileStore } from './store.js';
 import { fsTree } from './tree.js';
-import { ICE_PORTS } from './ports.js';
-import { keepForwarded } from './upnp.js';
 import { watchTree } from './watch.js';
 import { startJobs } from './jobs.js';
 import { nodeNet } from './net.js';
-import { defaultAddresses, meetingPoint } from './direct.js';
 
 // The sync process of one hub instance (the bundle the site serves as `/hub/peer-<commit>.js`). The
 // starter runs it with Node's permission model: it may read and write only its instance folder and the synced
@@ -34,9 +30,8 @@ const log = (...args: unknown[]) => console.log(new Date().toISOString(), ...arg
 const german = /^de\b/i.test(process.env.LC_ALL || process.env.LC_MESSAGES || process.env.LANG || Intl.DateTimeFormat().resolvedOptions().locale);
 const messages = german ? de : en;
 
-/** What `hub.log` always tells (the rest of the sync's log only with `IN_BROWSER_DEBUG`): who signed in on which
- * way, and who held the one session at a time for how long – enough to see why a device waited, no paths */
-const LOGGED = new Set(['signIn.ok', 'signIn.rejected', 'peer.closed', 'session.end', 'session.error', 'serve.begin', 'serve.end', 'pass.failed', 'meet.failed']);
+/** What `hub.log` always tells (the rest of the sync's log only with `IN_BROWSER_DEBUG`): who signed in, and who held the one session at a time for how long – enough to see why a device waited, no paths */
+const LOGGED = new Set(['signIn.ok', 'signIn.rejected', 'peer.closed', 'session.end', 'session.error', 'serve.begin', 'serve.end', 'network.state']);
 /** What the sync replaces or deletes here is kept for a while (`sync/versions.ts`), next to the device's state */
 const versionsDir = join(instanceDir ?? '', 'versions');
 const tree = fsTree(folder, { versions: versionsDir });
@@ -44,35 +39,15 @@ const tree = fsTree(folder, { versions: versionsDir });
 const TRASH_INTERVAL = 60 * 60 * 1000;
 /** Kept free on the disk of the synced folder: a file that would take more is refused (a full disk stops more than the sync) */
 const DISK_RESERVE = 512 * 1024 * 1024;
-/** Fixed WebRTC ports forwarded by the router (`IN_BROWSER_ICE_PORTS=off`: random ports, no forwarding – tests) */
-const icePorts = process.env.IN_BROWSER_ICE_PORTS === 'off' ? undefined : ICE_PORTS;
+/** Where the devices meet: the site (its Worker); `IN_BROWSER_ORIGIN` names another one (development, tests) */
+const meetingOrigin = () => (process.env.IN_BROWSER_ORIGIN || BRAND.suiteUrl).replace(/\/+$/, '').replace(/^http/, 'ws');
 
-/** This computer's address per family towards the internet, looked up again every minute (the network may change) */
-let interfaces: { udp4?: string; udp6?: string } = {};
-async function lookUpInterfaces() {
-	interfaces = await defaultAddresses().catch(() => interfaces);
-}
-
-async function device(onChange?: (view: P2pView) => void, meeting?: MeetingPoint) {
+async function device(onChange?: (view: P2pView) => void) {
 	await mkdir(folder, { recursive: true });
-	const relays = process.env.IN_BROWSER_RELAYS?.split(',').filter(Boolean);
-	await lookUpInterfaces();
-	setInterval(() => void lookUpInterfaces(), 60_000).unref();
-	// One socket per address family and connection (werift takes one per address of the computer otherwise, and
-	// `ICE_PORTS` would run out – decided by the user, 2026-12-09)
-	const Base = createPolyfillRTCPeerConnection(icePorts ? { icePortRange: icePorts } : {});
-	class Rtc extends Base {
-		constructor(config: ConstructorParameters<typeof Base>[0] = {}) {
-			super({ ...config, ...(interfaces.udp4 || interfaces.udp6 ? { iceInterfaceAddresses: interfaces } : {}), iceUseIpv6: !!interfaces.udp6 || !interfaces.udp4 });
-		}
-	}
-	// werift's polyfill implements what Trystero uses, not every static member of the DOM type
-	const rtcPolyfill = Rtc as unknown as typeof RTCPeerConnection;
 	return new Device({
 		store: await fileStore(instanceDir),
 		tree,
-		network: createTrysteroNetwork({ rtcPolyfill, relays }),
-		meeting,
+		network: meetingNetwork({ origin: meetingOrigin }),
 		conflictLabel: (name) => messages.p2p.conflictLabel(name),
 		onChange,
 		onEvent: (event) => {
@@ -116,10 +91,7 @@ function reporter() {
 }
 
 async function run() {
-	// The devices reach the hub directly next time (`direct.ts`); the router's public address goes on their tickets
-	let publicAddress: string | undefined;
-	const meeting = meetingPoint({ portRange: icePorts, publicAddress: () => publicAddress, log });
-	const d = await device(reporter(), meeting);
+	const d = await device(reporter());
 	await d.start();
 	if (!d.group) {
 		log('Not paired yet: run "pair" first.');
@@ -131,7 +103,6 @@ async function run() {
 		void d.localChange(paths);
 		jobs.changed(paths);
 	});
-	if (icePorts) keepForwarded(icePorts, (line) => log(line), (address) => (publicAddress = address));
 	const clean = async () => {
 		await cleanTrash(tree);
 		const retention = await retentionOf(tree).catch(() => DEFAULT_RETENTION);
@@ -148,7 +119,6 @@ async function run() {
 		// Let a running sync finish (transfers are atomic, so cutting one off after a while is safe too)
 		for (let waited = 0; d.busy && waited < 60_000; waited += 500) await new Promise((r) => setTimeout(r, 500));
 		d.stop();
-		meeting.stop();
 		process.exit(0);
 	};
 	process.on('message', (message: ToPeer) => message.type === 'stop' && void stop());

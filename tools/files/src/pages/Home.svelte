@@ -55,7 +55,6 @@
 	import PreviewDialog from '#lib/components/PreviewDialog.svelte';
 	import PropertiesDialog from '#lib/components/PropertiesDialog.svelte';
 	import VersionsDialog from '#lib/components/VersionsDialog.svelte';
-	import SyncDialog from '#lib/components/SyncDialog.svelte';
 	import TrashView from '#lib/components/TrashView.svelte';
 	import ExcludeFolderDialog from '#lib/components/ExcludeFolderDialog.svelte';
 	import ExplainDialog from '#lib/components/ExplainDialog.svelte';
@@ -460,7 +459,7 @@
 			id: 'syncSettings',
 			label: m.commands.syncSettings,
 			icon: 'icon-[material-symbols-light--settings-outline]',
-			run: () => openDevicesDialog('sync')
+			run: () => (panel = 'sync')
 		},
 		addDevice: {
 			id: 'addDevice',
@@ -563,7 +562,8 @@
 
 	const panels: PanelSpec<FilesPanelContext>[] = [
 		{ id: 'folders', icon: 'icon-[material-symbols-light--account-tree-outline]', label: m.panels.folders, load: async () => (await import('#lib/panels/FoldersPanel.svelte')).default },
-		{ id: 'shares', icon: 'icon-[material-symbols-light--share-outline]', label: m.share.section, load: async () => (await import('#lib/panels/SharesPanel.svelte')).default }
+		{ id: 'shares', icon: 'icon-[material-symbols-light--share-outline]', label: m.share.section, load: async () => (await import('#lib/panels/SharesPanel.svelte')).default },
+		{ id: 'sync', icon: 'icon-[material-symbols-light--sync]', label: m.syncHub.title, load: async () => (await import('#lib/panels/SyncPanel.svelte')).default }
 	];
 	const openPanel = { get: () => panel, set: (id: string | null) => (panel = id) };
 
@@ -863,7 +863,7 @@
 		if (page.url.searchParams.get('panel') !== 'sync') return;
 		untrack(() => {
 			taken('panel');
-			openDevicesDialog('sync');
+			panel = 'sync';
 		});
 	});
 
@@ -1165,9 +1165,7 @@
 		}}
 	/>
 {/if}
-{#if devicesUi.dialog === 'sync'}
-	<SyncDialog onclose={closeDevicesDialog} />
-{:else if devicesUi.dialog === 'explain'}
+{#if devicesUi.dialog === 'explain'}
 	<ExplainDialog onclose={closeDevicesDialog} />
 {:else if devicesUi.dialog === 'setup'}
 	<SetupDialog onclose={closeDevicesDialog} />

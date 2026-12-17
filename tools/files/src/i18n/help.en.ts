@@ -14,7 +14,7 @@ const help = {
 			},
 			layout: {
 				title: 'Layout',
-				text: 'The top bar shows the path of the open folder – click a level to go back to it. Below it lies the ribbon: “Undo” on the left, then the tabs “Home” (new and “Upload”, clipboard, organize, select, find), “Share” (share with a guest, download), “Connect” (connect a folder on your computer, allow access, disconnect), “Sync” (sync now, sync settings, devices) and “View” (list or tiles, sort, hidden items, panels, refresh). While entries are selected, the tab “Selection”, set off in color, holds what you can do with them (in the trash: the tab “Trash”); the ribbon switches to it by itself and back to the tab before when nothing is selected anymore. On the left edge a narrow bar holds the side panels “Folders” (open at the start: My files as a tree, below it your connected folders, at the end the trash) and “Shares”; click one to open it next to the list, click it again to close it, and drag its right edge to make it wider. Middle: the content of the open folder. The bottom line counts the items of the folder, shows a running upload, how much storage is used and how many items are selected; at its right end the sync symbol shows the state of syncing, as in every tool.'
+				text: 'The top bar shows the path of the open folder – click a level to go back to it. Below it lies the ribbon: “Undo” on the left, then the tabs “Home” (new and “Upload”, clipboard, organize, select, find), “Share” (share with a guest, download), “Connect” (connect a folder on your computer, allow access, disconnect), “Sync” (sync now, sync settings, devices) and “View” (list or tiles, sort, hidden items, panels, refresh). While entries are selected, the tab “Selection”, set off in color, holds what you can do with them (in the trash: the tab “Trash”); the ribbon switches to it by itself and back to the tab before when nothing is selected anymore. On the left edge a narrow bar holds the side panels “Folders” (open at the start: My files as a tree, below it your connected folders, at the end the trash), “Shares” and “Sync” (your devices, the folder on your computer, troubleshooting); click one to open it next to the list, click it again to close it, and drag its right edge to make it wider. Middle: the content of the open folder. The bottom line counts the items of the folder, shows a running upload, how much storage is used and how many items are selected; at its right end the sync symbol shows the state of syncing, as in every tool.'
 			},
 			ribbon: {
 				title: 'Ribbon display',
@@ -238,7 +238,7 @@ const help = {
 		items: {
 			connect: {
 				title: 'Syncing with a folder',
-				text: '“Sync settings” in the “Sync” tab opens the sync settings; under “Folder on your computer” click “Choose folder” and pick a folder. “Choose folders for …” opens first: each folder with what would come into the browser and what would go into the folder; nothing is copied until “Start syncing” (“Later” keeps it waiting). Later, “Choose folders …” there changes the choice – a deselected folder stays in My files and in the folder on your computer, it just isn’t synced anymore. From then on Files keeps the browser storage and that folder in sync in both directions; when a file was changed on both sides, the newer version wins. Syncing runs while any in-browser tool is open in this browser. Only Chrome and Edge on a desktop computer can do this.',
+				text: '“Sync settings” in the “Sync” tab opens the side panel “Sync” with the sync settings; under “Folder on your computer” click “Choose folder” and pick a folder. “Choose folders for …” opens first: each folder with what would come into the browser and what would go into the folder; nothing is copied until “Start syncing” (“Later” keeps it waiting). Later, “Choose folders …” there changes the choice – a deselected folder stays in My files and in the folder on your computer, it just isn’t synced anymore. From then on Files keeps the browser storage and that folder in sync in both directions; when a file was changed on both sides, the newer version wins. Syncing runs while any in-browser tool is open in this browser. Only Chrome and Edge on a desktop computer can do this.',
 				tip: 'Choose an empty folder or one meant only for in-browser – everything in it becomes part of Files. A folder your sync tool (Syncthing, Nextcloud, Dropbox …) carries along gets your documents to other computers as well.',
 				link: { href: '/help/storage', label: 'The folder on your computer' }
 			},
@@ -263,7 +263,7 @@ const help = {
 		items: {
 			where: {
 				title: 'Where to find it',
-				text: 'The “Sync” tab holds “Sync now”, “Sync settings” (with “Your devices” at the top), “Add device”, “Choose folders” and “Sync on this device”. In every tool the sync symbol at the right end of the bottom line shows the state and a warning symbol when something needs you; its menu leads here with “Manage devices”.',
+				text: 'The “Sync” tab holds “Sync now”, “Sync settings” (opens the side panel “Sync”, with “Your devices” at the top), “Add device”, “Choose folders” and “Sync on this device”. In every tool the sync symbol at the right end of the bottom line shows the state and a warning symbol when something needs you; its menu leads here with “Manage devices”.',
 				link: { href: '/help/sync', label: 'Syncing your devices' }
 			},
 			first: {
@@ -282,7 +282,7 @@ const help = {
 			},
 			status: {
 				title: 'Status of the devices',
-				text: 'The list shows this device (click its name to rename it) and every other one: connected, syncing, when it was last seen or synced – also when another device saw it (“last seen 2 hours ago by Laptop”) – and “up to date” when it has the same files as this one, as far as your devices know. Hints in warning color say when a device is probably not up to date, can’t be reached (often mobile data or a company network) or needs an update. Syncing happens while at least two devices have in-browser open; “Sync now” starts it right away.',
+				text: 'The list shows this device (click its name to rename it) and every other one: connected, syncing, when it was last seen or synced – also when another device saw it (“last seen 2 hours ago by Laptop”) – and “up to date” when it has the same files as this one, as far as your devices know. Hints in warning color say when a device is probably not up to date, can’t be reached or needs an update. Syncing happens while at least two devices have in-browser open; “Sync now” starts it right away.',
 				link: { href: '/help/sync', label: 'When devices don’t sync' }
 			},
 			folders: {
@@ -302,7 +302,7 @@ const help = {
 			},
 			explain: {
 				title: 'How it works and diagnostics',
-				text: 'The question mark next to “Your devices” opens “How it works”: “Simple” explains the principle, “For experts” the technology, and while devices are connected it shows the diagnostics – how each device is connected and which relays are reachable. “Copy diagnostics” copies them, e.g. for a bug report.'
+				text: 'The question mark next to “Your devices” opens “How it works”: “Simple” explains the principle, “For experts” the technology, and while devices are connected it shows the diagnostics – whether the meeting point is reached and how each device is connected. “Copy diagnostics” copies them, e.g. for a bug report.'
 			},
 			log: {
 				title: 'Troubleshooting',

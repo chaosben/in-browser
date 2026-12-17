@@ -3,7 +3,7 @@ import type { ConnectionView } from '@in-browser/files/sources/connections.svelt
 import type { ShareView } from '@in-browser/files/p2p/view.js';
 import type { Item } from '#lib/items.js';
 
-// What the side panels of Files (folders – with the connected ones and the trash –, shares) get from the page
+// What the side panels of Files (folders – with the connected ones and the trash –, shares, sync) get from the page
 
 export interface FilesPanelContext {
 	/** The open folder */

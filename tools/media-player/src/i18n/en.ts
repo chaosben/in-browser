@@ -100,7 +100,7 @@ const en = {
 
 	remote: {
 		connecting: 'Connecting to the player …',
-		unreachable: 'The player doesn\'t answer. Both devices need a direct connection: in a strict network (at work, in a hotel) a phone\'s hotspot or the same Wi-Fi helps.',
+		unreachable: 'The player doesn\'t answer. Both devices need the internet, and the player must be open on the other one.',
 		gone: 'The player was closed.',
 		failed: 'The remote control could not be started.',
 		leave: 'End remote control',

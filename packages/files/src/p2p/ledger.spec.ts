@@ -130,6 +130,7 @@ describe('ledger', () => {
 describe('state of a device', () => {
 	it('reads the state of before the ledger and never one of a newer version', () => {
 		expect(migrateState({ v: 1, ops: [], scope: ['/Videos'], log: [], vector: {}, devices: {}, invites: [] })).toMatchObject({ v: STATE_VERSION, scope: ['/Videos'] });
+		expect(migrateState({ v: 2, ops: [], scope: [], log: [], vector: {}, devices: {}, invites: [], hub: { hub: 'x' } })).not.toHaveProperty('hub');
 		expect(() => migrateState({ v: STATE_VERSION + 1 })).toThrow(StateError);
 	});
 });

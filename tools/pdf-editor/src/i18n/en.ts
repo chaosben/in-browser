@@ -724,7 +724,7 @@ const en = {
 		failed: 'The presentation could not be opened.',
 		ended: 'The presentation has ended.',
 		connecting: 'Connecting to the presentation …',
-		unreachable: 'The presentation can’t be reached. in-browser has to be open with the slides on the other side; both need the internet to find each other. On different networks (mobile data and a company or hotel network) a direct connection often fails: put the computer into your phone’s hotspot or both into the same Wi-Fi.',
+		unreachable: 'The presentation can’t be reached. in-browser has to be open with the slides on the other side; both need the internet to reach each other.',
 		matching: 'The slides are being brought up to date …',
 		otherVersion: 'The slides still show another version of this PDF – the previews and notes here may not match. It arrives once the two devices reach each other; keep in-browser open on both.',
 		remoteEnded: 'The slides were closed. Their keys still work on the other side if they are opened again.',

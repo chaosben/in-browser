@@ -15,11 +15,13 @@ interface TestDevice {
 }
 
 const started: TestDevice[] = [];
+/** What the devices of a test logged */
+const logged: string[] = [];
 
 async function device(network: Network, name: string, store = memoryStore(), tree?: TestDevice['tree']): Promise<TestDevice> {
 	tree ??= await folderTree(`device-${name}`);
 	let view: P2pView | null = null;
-	const device = new Device({ store, tree, network, conflictLabel: (n) => `conflict ${n}`, onChange: (v) => (view = v) });
+	const device = new Device({ store, tree, network, conflictLabel: (n) => `conflict ${n}`, onChange: (v) => (view = v), log: (event, data) => logged.push(`${name} ${event} ${JSON.stringify(data)}`) });
 	await device.start();
 	const d = { device, tree, store, view: () => view! };
 	started.push(d);
@@ -27,6 +29,7 @@ async function device(network: Network, name: string, store = memoryStore(), tre
 }
 
 afterEach(async () => {
+	logged.length = 0;
 	for (const d of started.splice(0)) {
 		d.device.stop();
 		await d.tree.clear();
@@ -61,6 +64,8 @@ describe('P2P devices', { timeout: 30_000 }, () => {
 		await a.device.localChange(['/hello.txt']);
 		// The file exists as soon as writing starts: wait for its content
 		await until(async () => (await readText(b.tree, '/hello.txt').catch(() => '')) === 'from A', 15_000, 'file on B');
+		// The session ran on a connection of its own, signed in on both sides: a large transfer holds up nothing else
+		expect(logged.filter((line) => line.includes('lane.open') && line.includes('"files"')).map((line) => line[0]).sort()).toEqual(['A', 'B']);
 
 		const c = await device(network, 'C');
 		await expect(c.device.join(code, 'C', 1500)).rejects.toThrow('timeout');

@@ -18,7 +18,8 @@ import { mergeOps, resolve, verifyOps, type Group, type Op } from './members.js'
 /** 3: a device being set up answers sessions with `setup`; large new folders held for confirmation on either side */
 /** 4: removals carry only the hash of the new room secret; secrets and what devices know follow after the sign-in */
 /** 5: sessions compare ledgers (`ledger.ts`) – what changed is told by versions, steps carry them */
-export const PROTOCOL = 5;
+/** 6: devices meet at the meeting point (`meeting.ts`); nothing changed in what they say, but nobody of before is met */
+export const PROTOCOL = 6;
 
 export interface HelloAnswer {
 	v: number;

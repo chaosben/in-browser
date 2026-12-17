@@ -5,6 +5,7 @@ import tailwindcss from '@tailwindcss/vite';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { browserLog } from './vite-browser-log.ts';
+import { nodeMeetingPoint } from './packages/meet/src/node.ts';
 
 /** Commit being built (`abc1234`, `-dirty` with uncommitted changes), `dev` without git – shown in the footer */
 function commit() {
@@ -35,6 +36,16 @@ export default defineConfig(({ command }) => ({
 	plugins: [
 		// Dev only: browser errors and `debug()` messages in `.debug/browser.log`, labeled per browser
 		browserLog(),
+		// Dev only: the meeting point of the device sync, which the site's Worker is otherwise (`src/worker/`)
+		{
+			name: 'in-browser-meet',
+			apply: 'serve',
+			configureServer(server) {
+				const point = nodeMeetingPoint();
+				server.httpServer?.on('upgrade', (request, socket, head) => void point.upgrade(request, socket, head));
+				server.httpServer?.on('close', () => point.close());
+			}
+		},
 		tailwindcss(),
 		sveltekit({
 			compilerOptions: {

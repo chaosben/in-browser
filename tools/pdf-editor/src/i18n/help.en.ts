@@ -406,9 +406,9 @@ const help = {
 				options: {
 					stable: { label: 'If the connection drops', text: 'The computer keeps showing the slide; about 5 seconds after the phone was last heard, its keys and a clicker work there again. The phone shows that it is connecting and finds the slides again by itself – within seconds, also after it reloaded or the computer’s browser was restarted (the shared PDF lies there as a copy until the share ends). Commands are places, not steps: a command sent twice never skips a slide.' },
 					change: { label: 'Changing something on the way', text: 'Open the PDF on the phone in another tab, change it – a note, a text, when something shows – and it is saved as always. The computer gets the new version through the share and shows it on the slide it is at, without asking; the remote control reads it anew too. Until both have the same version, the remote control says “The slides are being brought up to date …”; if that stays, the two devices don’t reach each other right now – the slides go on with the version they have.' },
-					network: { label: 'What the connection needs', text: 'Both devices need the internet to find each other; then they talk directly. If the computer’s network and your phone’s mobile data can’t reach each other (company and hotel networks often block it), the phone says so after about 20 seconds – put the computer into your phone’s hotspot or both into the same Wi-Fi.' }
+					network: { label: 'What the connection needs', text: 'Both devices need the internet, from any network that reaches the in-browser website – they don’t have to be in the same one: the phone on mobile data and the computer in a company or hotel network work too. If they don’t reach each other, the phone says so after about 20 seconds: check the internet connection of both.' }
 				},
-				tip: 'Try it before the talk on the computer you will use. If its network is strict, start the phone’s hotspot and connect the computer to it – that works almost everywhere. Keep the phone’s screen on; in-browser asks it not to turn off while the remote control is open.'
+				tip: 'Try it before the talk on the computer you will use. Keep the phone’s screen on; in-browser asks it not to turn off while the remote control is open.'
 			},
 			pointer: {
 				title: 'Pointer',

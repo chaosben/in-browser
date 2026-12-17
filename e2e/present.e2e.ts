@@ -1,6 +1,5 @@
 import { PDFDocument, StandardFonts } from 'pdf-lib';
 import { expect, test, watchProblems } from './fixtures.js';
-import { fakeRelay } from './relay.js';
 import { getFile, putFile, shot } from './pdf.js';
 
 // Presenting a PDF: the presenter view in the editor's tab with the slides in a window of their own – the window
@@ -107,11 +106,8 @@ test('presents with the presenter view: the slides window follows, is found agai
 
 test('a phone shares a PDF by four words and steers the slides on another computer', async ({ browser }) => {
 	test.setTimeout(120_000);
-	const relay = fakeRelay();
 	const phoneContext = await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 }, hasTouch: true });
 	const laptopContext = await browser.newContext({ locale: 'en-US', viewport: { width: 1280, height: 800 } });
-	await relay.attach(phoneContext);
-	await relay.attach(laptopContext);
 	const phone = await phoneContext.newPage();
 	const laptop = await laptopContext.newPage();
 	const problems = [phone, laptop].map(watchProblems);
@@ -222,11 +218,8 @@ test('a phone shares a PDF by four words and steers the slides on another comput
 
 test('a paired device is offered the remote control of slides shown on the other one, also when its tab was in the back', async ({ browser }) => {
 	test.setTimeout(150_000);
-	const relay = fakeRelay();
 	const laptopContext = await browser.newContext({ locale: 'en-US', viewport: { width: 1400, height: 900 } });
 	const phoneContext = await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 }, hasTouch: true });
-	await relay.attach(laptopContext);
-	await relay.attach(phoneContext);
 	const laptop = await laptopContext.newPage();
 	const phone = await phoneContext.newPage();
 	const problems = [laptop, phone].map(watchProblems);

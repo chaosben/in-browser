@@ -61,6 +61,7 @@ describe('a pass through the hub', () => {
 		let closed = 0;
 		a.onClose(() => closed++);
 		b.onClose(() => closed++);
+		b.onFrame(() => {});
 		await a.send(frame(100, 3));
 		await a.send(frame(100, 5)).catch(() => {});
 		await new Promise((r) => setTimeout(r, 50));

@@ -267,7 +267,7 @@ async function lead(code: string, release: () => void) {
 	};
 	const sync = shareSync({
 		session,
-		network: async () => (await import('../p2p/trystero.js')).trysteroNetwork,
+		network: async () => (await import('../p2p/meeting.js')).siteNetwork(),
 		dir,
 		live: liveEnd,
 		base: { load: async () => (await idbGet<Base>(baseKey(name))) ?? new Map(), save: (base) => idbSet(baseKey(name), base) },

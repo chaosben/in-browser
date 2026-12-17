@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Base } from '../sync/plan.js';
+import type { Link } from './link.js';
 import { Rpc } from './rpc.js';
 import { drive, Gate, serve, type DriveOptions, type Tree } from './session.js';
 import { folderTree, linkedPair, readText, until, writeText } from './testing.js';
@@ -12,9 +13,23 @@ let rpcA: Rpc;
 let rpcB: Rpc;
 let base: Base;
 
+/** Bytes the first connection of a test may still carry; beyond them it ends (a connection lost mid-transfer) */
+let carries = Infinity;
+const limited = (link: Link): Link => ({
+	...link,
+	async send(frame) {
+		if ((carries -= frame.length) < 0) {
+			link.close();
+			throw new Error('Link closed');
+		}
+		return link.send(frame);
+	}
+});
+
 beforeEach(async () => {
 	[a, b] = await Promise.all([folderTree('test-a'), folderTree('test-b')]);
-	const [linkA, linkB] = await linkedPair();
+	carries = Infinity;
+	const [linkA, linkB] = (await linkedPair()).map(limited);
 	rpcA = new Rpc(linkA);
 	rpcB = new Rpc(linkB);
 	serve(rpcB, { tree: b, gate: new Gate() });
@@ -179,12 +194,11 @@ describe('P2P session', { timeout: 30_000 }, () => {
 			await writer.write(data);
 			await writer.close();
 		};
-		/** Starts a sync and cuts the connection once the receiving device writes its temporary file */
-		const interrupted = async (receiver: Tree) => {
-			const running = sync().catch(() => null);
-			await until(async () => (await receiver.names('/')).some((n) => n.endsWith('.part')), 20_000, 'transfer started');
-			rpcA.close();
-			await running;
+		/** Runs a sync whose connection is lost after 8 of the file's 40 MiB */
+		const interrupted = async () => {
+			carries = 8 << 20;
+			await sync().catch(() => null);
+			carries = Infinity;
 		};
 		/** A new connection between the same devices */
 		const reconnect = async () => {
@@ -196,7 +210,7 @@ describe('P2P session', { timeout: 30_000 }, () => {
 
 		it('leaves nothing behind on the receiving device', async () => {
 			await writeBig(b, '/photo.jpg', big());
-			await interrupted(a);
+			await interrupted();
 			await until(async () => (await a.names('/')).length === 0, 5000, 'A cleaned up');
 			expect(await a.names('/')).toEqual([]);
 			await reconnect();
@@ -210,7 +224,7 @@ describe('P2P session', { timeout: 30_000 }, () => {
 			await writeText(b, '/project.json', 'old on B');
 			await new Promise((r) => setTimeout(r, 20));
 			await writeBig(a, '/project.json', big());
-			await interrupted(b);
+			await interrupted();
 			await until(async () => (await b.names('/')).length === 1, 5000, 'B cleaned up');
 			expect(await b.names('/')).toEqual(['project.json']);
 			expect(await readText(b, '/project.json')).toBe('old on B');

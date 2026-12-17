@@ -12,7 +12,7 @@ const help: typeof enHelp = {
 			},
 			layout: {
 				title: 'Aufbau',
-				text: 'Die obere Leiste zeigt den Pfad des geöffneten Ordners – ein Klick auf eine Ebene führt dorthin zurück. Darunter liegt das Menüband: links „Rückgängig“, dann die Registerkarten „Start“ (Neu und „Hochladen“, Zwischenablage, Organisieren, Auswählen, Suchen), „Freigeben“ (für einen Gast freigeben, herunterladen), „Verbinden“ (einen Ordner deines Rechners verbinden, Zugriff erlauben, trennen), „Sync“ (jetzt synchronisieren, Sync-Einstellungen, Geräte) und „Ansicht“ (Liste oder Kacheln, sortieren, versteckte Elemente, Seitenleisten, aktualisieren). Solange Einträge ausgewählt sind, enthält die farbig abgesetzte Registerkarte „Auswahl“, was du mit ihnen tun kannst (im Papierkorb: die Registerkarte „Papierkorb“); das Menüband wechselt von selbst dorthin und zurück zur vorherigen Registerkarte, sobald nichts mehr ausgewählt ist. Am linken Rand hält eine schmale Leiste die Seitenleisten „Ordner“ (zu Beginn offen: Meine Dateien als Baum, darunter deine verbundenen Ordner, am Ende der Papierkorb) und „Freigaben“; ein Klick öffnet eine neben der Liste, ein zweiter schließt sie, und an ihrem rechten Rand ziehst du sie breiter. In der Mitte der Inhalt des geöffneten Ordners. Die untere Zeile zählt die Elemente des Ordners, zeigt ein laufendes Hochladen, wie viel Speicher belegt ist und wie viele Elemente ausgewählt sind; ganz rechts zeigt das Sync-Symbol den Sync-Status, wie in jedem Tool.'
+				text: 'Die obere Leiste zeigt den Pfad des geöffneten Ordners – ein Klick auf eine Ebene führt dorthin zurück. Darunter liegt das Menüband: links „Rückgängig“, dann die Registerkarten „Start“ (Neu und „Hochladen“, Zwischenablage, Organisieren, Auswählen, Suchen), „Freigeben“ (für einen Gast freigeben, herunterladen), „Verbinden“ (einen Ordner deines Rechners verbinden, Zugriff erlauben, trennen), „Sync“ (jetzt synchronisieren, Sync-Einstellungen, Geräte) und „Ansicht“ (Liste oder Kacheln, sortieren, versteckte Elemente, Seitenleisten, aktualisieren). Solange Einträge ausgewählt sind, enthält die farbig abgesetzte Registerkarte „Auswahl“, was du mit ihnen tun kannst (im Papierkorb: die Registerkarte „Papierkorb“); das Menüband wechselt von selbst dorthin und zurück zur vorherigen Registerkarte, sobald nichts mehr ausgewählt ist. Am linken Rand hält eine schmale Leiste die Seitenleisten „Ordner“ (zu Beginn offen: Meine Dateien als Baum, darunter deine verbundenen Ordner, am Ende der Papierkorb), „Freigaben“ und „Sync“ (deine Geräte, der Ordner auf deinem Rechner, Fehlersuche); ein Klick öffnet eine neben der Liste, ein zweiter schließt sie, und an ihrem rechten Rand ziehst du sie breiter. In der Mitte der Inhalt des geöffneten Ordners. Die untere Zeile zählt die Elemente des Ordners, zeigt ein laufendes Hochladen, wie viel Speicher belegt ist und wie viele Elemente ausgewählt sind; ganz rechts zeigt das Sync-Symbol den Sync-Status, wie in jedem Tool.'
 			},
 			ribbon: {
 				title: 'Darstellung des Menübands',
@@ -236,7 +236,7 @@ const help: typeof enHelp = {
 		items: {
 			connect: {
 				title: 'Mit einem Ordner synchronisieren',
-				text: '„Sync-Einstellungen“ in der Registerkarte „Sync“ öffnet die Sync-Einstellungen; klick unter „Ordner auf deinem Rechner“ auf „Ordner wählen“ und wähle einen Ordner. Zuerst öffnet sich „Ordner für … auswählen“: jeder Ordner mit dem, was in den Browser käme und was in den Ordner ginge; nichts wird kopiert, bis du „Synchronisieren starten“ wählst („Später“ lässt ihn warten). Später ändert „Ordner auswählen …“ dort die Auswahl – ein abgewählter Ordner bleibt in Meine Dateien und im Ordner auf deinem Rechner, er wird nur nicht mehr abgeglichen. Ab dann hält Dateien den Browserspeicher und diesen Ordner in beide Richtungen gleich; wurde eine Datei auf beiden Seiten geändert, gewinnt die neuere Fassung. Das Synchronisieren läuft, solange irgendein Tool von in-browser in diesem Browser offen ist. Das können nur Chrome und Edge am Computer.',
+				text: '„Sync-Einstellungen“ in der Registerkarte „Sync“ öffnet die Seitenleiste „Sync“ mit den Sync-Einstellungen; klick unter „Ordner auf deinem Rechner“ auf „Ordner wählen“ und wähle einen Ordner. Zuerst öffnet sich „Ordner für … auswählen“: jeder Ordner mit dem, was in den Browser käme und was in den Ordner ginge; nichts wird kopiert, bis du „Synchronisieren starten“ wählst („Später“ lässt ihn warten). Später ändert „Ordner auswählen …“ dort die Auswahl – ein abgewählter Ordner bleibt in Meine Dateien und im Ordner auf deinem Rechner, er wird nur nicht mehr abgeglichen. Ab dann hält Dateien den Browserspeicher und diesen Ordner in beide Richtungen gleich; wurde eine Datei auf beiden Seiten geändert, gewinnt die neuere Fassung. Das Synchronisieren läuft, solange irgendein Tool von in-browser in diesem Browser offen ist. Das können nur Chrome und Edge am Computer.',
 				tip: 'Wähle einen leeren Ordner oder einen nur für in-browser – alles darin wird Teil von „Meine Dateien“. Ein Ordner, den dein Sync-Tool (Syncthing, Nextcloud, Dropbox …) mitnimmt, bringt deine Dokumente auch auf andere Rechner.',
 				link: { href: '/help/storage', label: 'Der Ordner auf deinem Rechner' }
 			},
@@ -261,7 +261,7 @@ const help: typeof enHelp = {
 		items: {
 			where: {
 				title: 'Wo du es findest',
-				text: 'Die Registerkarte „Sync“ enthält „Jetzt synchronisieren“, „Sync-Einstellungen“ (oben mit „Deine Geräte“), „Gerät hinzufügen“, „Ordner auswählen“ und „Auf diesem Gerät synchronisieren“. In jedem Tool zeigt das Sync-Symbol ganz rechts in der unteren Zeile den Stand und ein Warnsymbol, wenn etwas dich braucht; sein Menü führt mit „Geräte verwalten“ hierher.',
+				text: 'Die Registerkarte „Sync“ enthält „Jetzt synchronisieren“, „Sync-Einstellungen“ (öffnet die Seitenleiste „Sync“, oben mit „Deine Geräte“), „Gerät hinzufügen“, „Ordner auswählen“ und „Auf diesem Gerät synchronisieren“. In jedem Tool zeigt das Sync-Symbol ganz rechts in der unteren Zeile den Stand und ein Warnsymbol, wenn etwas dich braucht; sein Menü führt mit „Geräte verwalten“ hierher.',
 				link: { href: '/help/sync', label: 'Deine Geräte synchronisieren' }
 			},
 			first: {
@@ -280,7 +280,7 @@ const help: typeof enHelp = {
 			},
 			status: {
 				title: 'Stand der Geräte',
-				text: 'Die Liste zeigt dieses Gerät (ein Klick auf seinen Namen benennt es um) und jedes andere: verbunden, synchronisiert gerade, wann es zuletzt gesehen oder synchronisiert wurde – auch wenn ein anderes Gerät es gesehen hat („zuletzt vor 2 Stunden von Laptop gesehen“) – und „aktuell“, wenn es dieselben Dateien hat wie dieses, soweit deine Geräte es wissen. Hinweise in Warnfarbe sagen, wenn ein Gerät wahrscheinlich nicht aktuell ist, nicht erreichbar ist (oft Mobilfunk oder ein Firmennetz) oder ein Update braucht. Synchronisiert wird, solange mindestens zwei Geräte in-browser geöffnet haben; „Jetzt synchronisieren“ startet es sofort.',
+				text: 'Die Liste zeigt dieses Gerät (ein Klick auf seinen Namen benennt es um) und jedes andere: verbunden, synchronisiert gerade, wann es zuletzt gesehen oder synchronisiert wurde – auch wenn ein anderes Gerät es gesehen hat („zuletzt vor 2 Stunden von Laptop gesehen“) – und „aktuell“, wenn es dieselben Dateien hat wie dieses, soweit deine Geräte es wissen. Hinweise in Warnfarbe sagen, wenn ein Gerät wahrscheinlich nicht aktuell ist, nicht erreichbar ist oder ein Update braucht. Synchronisiert wird, solange mindestens zwei Geräte in-browser geöffnet haben; „Jetzt synchronisieren“ startet es sofort.',
 				link: { href: '/help/sync', label: 'Wenn Geräte nicht synchronisieren' }
 			},
 			folders: {
@@ -300,7 +300,7 @@ const help: typeof enHelp = {
 			},
 			explain: {
 				title: 'So funktioniert’s und Diagnose',
-				text: 'Das Fragezeichen neben „Deine Geräte“ öffnet „So funktioniert’s“: „Einfach“ erklärt das Prinzip, „Für Experten“ die Technik und zeigt, während Geräte verbunden sind, die Diagnose – wie jedes Gerät verbunden ist und welche Relays erreichbar sind. „Diagnose kopieren“ kopiert sie, z. B. für eine Fehlermeldung.'
+				text: 'Das Fragezeichen neben „Deine Geräte“ öffnet „So funktioniert’s“: „Einfach“ erklärt das Prinzip, „Für Experten“ die Technik und zeigt, während Geräte verbunden sind, die Diagnose – ob der Treffpunkt erreicht wird und wie jedes Gerät verbunden ist. „Diagnose kopieren“ kopiert sie, z. B. für eine Fehlermeldung.'
 			},
 			log: {
 				title: 'Fehlersuche',

@@ -7,17 +7,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { sandboxArgs } from '../packages/hub/src/sandbox.js';
 import { watchProblems } from './fixtures.js';
-import { fakeRelay } from './relay.js';
 
 // The hub (the built sync process, run in its sandbox like the starter does) keeps the files while the
 // browsers are closed: the laptop adds a folder and goes offline, the phone gets it later from the hub – together
 // with a file written into the hub's folder by hand. It also fetches a feed the browser may not read (jobs): through
-// the job file, and at once when asked on the live channel. Without relays, the browsers then reach the hub directly
-// and find each other through it (meeting point, `meet.ts`).
+// the job file, and at once when asked on the live channel. All of them meet at the meeting point of the site's
+// Worker (`wrangler dev`).
 
 const bundleDir = join(import.meta.dirname, '..', 'build', 'hub');
 
-test('a hub passes changes on while the other devices are offline', async ({ browser }) => {
+test('a hub passes changes on while the other devices are offline', async ({ browser, baseURL }) => {
 	test.setTimeout(150_000);
 	const bundle = join(bundleDir, (await readdir(bundleDir)).find((name) => /^peer-.*\.js$/.test(name))!);
 	const dir = await mkdtemp(join(tmpdir(), 'hub-e2e-'));
@@ -37,13 +36,11 @@ test('a hub passes changes on while the other devices are offline', async ({ bro
 	await new Promise<void>((resolve) => feedServer.listen(0, 'localhost', resolve));
 	const feedUrl = `https://localhost:${(feedServer.address() as { port: number }).port}/feed.xml`;
 
-	const relay = fakeRelay();
-	const relayUrl = await relay.listen();
 	const children: ChildProcess[] = [];
 	const output: string[] = [];
 	const hub = (...args: string[]) => {
 		const child = spawn(process.execPath, [...sandboxArgs(bundle, sync, folder), bundle, args[0], sync, folder, ...args.slice(1)], {
-			env: { ...process.env, IN_BROWSER_RELAYS: relayUrl, IN_BROWSER_ICE_PORTS: 'off', IN_BROWSER_JOBS_LOCAL: 'on', NODE_TLS_REJECT_UNAUTHORIZED: '0' }
+			env: { ...process.env, IN_BROWSER_ORIGIN: baseURL, IN_BROWSER_JOBS_LOCAL: 'on', NODE_TLS_REJECT_UNAUTHORIZED: '0' }
 		});
 		child.stdout.on('data', (chunk) => output.push(String(chunk)));
 		child.stderr.on('data', (chunk) => output.push(String(chunk)));
@@ -53,8 +50,6 @@ test('a hub passes changes on while the other devices are offline', async ({ bro
 
 	const contextA = await browser.newContext({ locale: 'en-US' });
 	const contextB = await browser.newContext({ locale: 'en-US' });
-	await relay.attach(contextA);
-	await relay.attach(contextB);
 	let a = await contextA.newPage();
 	let b = await contextB.newPage();
 	const problems = [watchProblems(a), watchProblems(b)];
@@ -82,7 +77,6 @@ test('a hub passes changes on while the other devices are offline', async ({ bro
 		expect(await hub('pair', `http://localhost/files#pair=${key.replace(/-/g, '')}`, 'Server'), output.join('')).toBe(0);
 		await expect(a.getByText('Server was added.')).toBeVisible({ timeout: 30_000 });
 		await a.getByRole('button', { name: 'Close', exact: true }).click();
-		await a.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).last().click();
 
 		void hub('run');
 		await expect(a.getByRole('contentinfo').getByRole('button', { name: 'Sync status: 2 of 2 devices connected' })).toBeVisible({ timeout: 60_000 });
@@ -117,8 +111,7 @@ test('a hub passes changes on while the other devices are offline', async ({ bro
 		// Edited by hand in the hub's folder while both browsers are closed
 		await writeFile(join(folder, 'Projects', 'Notes.txt'), 'from the hub');
 
-		// No relay passes anything on now: the phone reaches the hub with its ticket and gets both from it
-		relay.silence();
+		// The phone gets both from the hub
 		b = await contextB.newPage();
 		problems.push(watchProblems(b));
 		await b.goto('/files');
@@ -126,7 +119,7 @@ test('a hub passes changes on while the other devices are offline', async ({ bro
 		await b.getByRole('main').getByText('Projects', { exact: true }).dblclick();
 		await expect(b.getByRole('main').getByText('Notes.txt', { exact: true })).toBeVisible({ timeout: 60_000 });
 
-		// The laptop comes back too and finds the phone through the hub
+		// The laptop comes back too
 		a = await contextA.newPage();
 		problems.push(watchProblems(a));
 		await a.goto('/files');
@@ -138,7 +131,6 @@ test('a hub passes changes on while the other devices are offline', async ({ bro
 		throw e;
 	} finally {
 		for (const child of children) child.kill();
-		relay.close();
 		feedServer.close();
 		await contextA.close();
 		await contextB.close();

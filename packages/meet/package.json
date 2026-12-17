@@ -1,0 +1,13 @@
+{
+	"name": "@in-browser/meet",
+	"private": true,
+	"license": "MIT",
+	"type": "module",
+	"description": "The meeting point of in-browser: rooms that pass encrypted packets on between the devices in them – the same core for the site's Worker and a user's hub (included as source code)",
+	"exports": {
+		"./*.js": "./src/*.ts"
+	},
+	"dependencies": {
+		"ws": "8.23.3"
+	}
+}

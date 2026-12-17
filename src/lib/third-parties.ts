@@ -4,9 +4,8 @@
 // (`project.md`).
 
 import { BRAND } from '@in-browser/brand/brand.js';
-import { RELAYS, STUN } from '@in-browser/files/p2p/servers.js';
 
-export type PartyId = 'hosting' | 'stun' | 'relays' | 'fonts' | 'weather' | 'yours' | 'devices';
+export type PartyId = 'hosting' | 'meeting' | 'fonts' | 'weather' | 'yours' | 'devices';
 
 export interface Party {
 	id: PartyId;
@@ -21,8 +20,8 @@ export const hostOf = (url: string) => url.replace(/^[a-z]+:(\/\/)?/, '').replac
 /** In the order of the page: what always happens first, then what only a feature does */
 export const THIRD_PARTIES: readonly Party[] = [
 	{ id: 'hosting', hosts: [hostOf(BRAND.suiteUrl)], show: false },
-	{ id: 'stun', hosts: STUN.map(hostOf), show: true },
-	{ id: 'relays', hosts: RELAYS.map(hostOf), show: true },
+	// The meeting point of the device sync: the site's own Worker (`src/worker/`), the same host
+	{ id: 'meeting', hosts: [hostOf(BRAND.suiteUrl)], show: false },
 	{ id: 'fonts', hosts: ['api.fontsource.org', 'cdn.jsdelivr.net'], show: true },
 	{ id: 'weather', hosts: ['api.open-meteo.com', 'geocoding-api.open-meteo.com'], show: true },
 	// Presets of connected storage: reached only once the user connects such a provider
@@ -47,11 +46,9 @@ export const NOT_CONTACTED: Readonly<Record<string, string>> = {
 	's3.eu-central-1.amazonaws.com': 'example in a comment',
 	'docs.cryptomator.org': 'source of a format, in a comment',
 	'www.sqlite.org': 'source of a format, in a comment',
-	'svelte.dev': 'documentation, in a comment',
 	'ns.adobe.com': 'XML namespace written into PDFs',
 	'purl.org': 'XML namespace written into PDFs',
 	'www.xfa.org': 'XML namespace of PDF forms',
 	'www.w3.org': 'XML namespace of SVG',
-	x: 'placeholder base for reading a path, in the Service Worker',
-	'schemas.xmlsoap.org': 'XML namespace of UPnP (the hub talks to the router at home)'
+	x: 'placeholder base for reading a path, in the Service Worker'
 };

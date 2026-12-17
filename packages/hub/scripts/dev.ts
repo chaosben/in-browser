@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { mkdir, readdir } from 'node:fs/promises';
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
@@ -8,8 +8,9 @@ import { sandboxArgs } from '../src/sandbox.ts';
 
 // A hub for development (`npm run hub:dev [-- <name>]`): builds the sync process, pairs it with the
 // browser on localhost the first time (asks for the link of "Add device" in Files) and runs it in its sandbox, with
-// its state and folder in `.hub-dev/<name>/`. Random WebRTC ports (no clash with an installed hub, no UPnP) and the
-// debug log; environment variables already set win (`IN_BROWSER_JOBS_LOCAL=on`, `IN_BROWSER_RELAYS`).
+// its state and folder in `.hub-dev/<name>/`. It meets the browser at the dev server the link came from (kept in
+// `.hub-dev/<name>/origin`), with the debug log; environment variables already set win (`IN_BROWSER_JOBS_LOCAL=on`,
+// `IN_BROWSER_ORIGIN`).
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const name = process.argv[2] || 'dev';
@@ -19,7 +20,9 @@ if (!/^[\w-]+$/.test(name)) {
 }
 const sync = join(root, '.hub-dev', name, 'sync');
 const folder = join(root, '.hub-dev', name, 'files');
-const env = { IN_BROWSER_ICE_PORTS: 'off', IN_BROWSER_DEBUG: '1', ...process.env };
+/** Where the dev server runs: its meeting point is the hub's too */
+const originFile = join(root, '.hub-dev', name, 'origin');
+const env: NodeJS.ProcessEnv = { IN_BROWSER_ORIGIN: (await readFile(originFile, 'utf8').catch(() => '')).trim() || 'http://localhost:5173', IN_BROWSER_DEBUG: '1', ...process.env };
 
 /** Runs a command to its end; resolves to its exit code and output (`capture`), or passes the output through */
 function exec(args: string[], options: { capture?: boolean; env?: NodeJS.ProcessEnv } = {}) {
@@ -59,6 +62,10 @@ if (/Not paired yet/.test(status.output)) {
 	const input = createInterface({ input: process.stdin, output: process.stdout });
 	const link = (await input.question('Link from "Add device" in Files (on localhost): ')).trim();
 	input.close();
+	if (URL.canParse(link) && !process.env.IN_BROWSER_ORIGIN) {
+		env.IN_BROWSER_ORIGIN = new URL(link).origin;
+		await writeFile(originFile, env.IN_BROWSER_ORIGIN);
+	}
 	const paired = await exec(peer('pair', '', `${name} (dev)`), { env: { ...env, [PAIR_LINK]: link } });
 	if (paired.code !== 0) process.exit(paired.code);
 }

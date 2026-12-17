@@ -4,10 +4,10 @@ import type { Link } from './link.js';
 // as a Link. Trystero over public Nostr relays in the app (`trystero.ts`), an in-page hub in the browser specs.
 
 export interface Network {
-	join(roomId: string, password: string): NetworkRoom;
-	/** A connection to a device in the same network failed (`same-network.ts`): the local network lets nothing
-	 * through; `address`: one of that device there (`host:port`), when it named one. Returns how to stop listening. */
-	onLocalFailure?(handler: (address?: string) => void): () => void;
+	/** `lane`: a connection of its own in the room, beside the main one (`meeting.ts`) */
+	join(roomId: string, password: string, lane?: string): NetworkRoom;
+	/** Whether the meeting point is reached. Returns how to stop listening. */
+	onState?(handler: (state: NetworkState) => void): () => void;
 }
 
 export interface NetworkRoom {
@@ -17,3 +17,6 @@ export interface NetworkRoom {
 	onUnreachable?(handler: (peerId: string) => void): void;
 	leave(): void;
 }
+
+/** `paused`: the meeting point passes nothing more on until `until` (its share of the day is used up) */
+export type NetworkState = { state: 'connected' } | { state: 'unreachable' } | { state: 'paused'; until: number };

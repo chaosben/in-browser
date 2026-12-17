@@ -66,7 +66,7 @@ const help: typeof enHelp = {
 						},
 						devices: {
 							title: 'Auf deinen anderen Geräten',
-							text: 'Verbinde dein Telefon, deinen Laptop oder dein Tablet in Dateien unter „Deine Geräte“: Die Dateien synchronisieren sich dann direkt untereinander, ohne Cloud. Jedes Gerät hat eine vollständige Kopie.',
+							text: 'Verbinde dein Telefon, deinen Laptop oder dein Tablet in Dateien unter „Deine Geräte“: Die Dateien synchronisieren sich dann untereinander, von Gerät zu Gerät verschlüsselt. Jedes Gerät hat eine vollständige Kopie.',
 							link: { href: '/help/sync', label: 'Synchronisieren zwischen deinen Geräten' }
 						},
 						download: {
@@ -94,14 +94,14 @@ const help: typeof enHelp = {
 
 		sync: {
 			title: 'Synchronisieren zwischen deinen Geräten',
-			summary: 'Verbinde Telefon, Laptop und Tablet – direkt, verschlüsselt, ohne Cloud',
+			summary: 'Verbinde Telefon, Laptop und Tablet – von Gerät zu Gerät verschlüsselt, ohne Konto',
 			topics: {
 				basics: {
 					title: 'So funktioniert’s',
 					items: {
-						direct: {
-							title: 'Direkt zwischen deinen Geräten',
-							text: 'Deine Geräte tauschen ihre Dateien direkt miteinander aus, verschlüsselt, ohne Cloud und ohne Konto. Jedes Gerät hat eine vollständige Kopie der synchronisierten Dateien und funktioniert auch ohne die anderen.'
+						meeting: {
+							title: 'Von Gerät zu Gerät verschlüsselt',
+							text: 'Deine Geräte tauschen ihre Dateien verschlüsselt aus, ohne Konto. Sie treffen sich an einem Treffpunkt, der Teil der Website von in-browser ist: Er reicht die Daten weiter, kann sie nicht lesen und speichert nichts. So klappt es aus jedem Netz, das die Website erreicht – zu Hause, über Mobilfunk, im Firmennetz –, ohne etwas einzurichten. Jedes Gerät hat eine vollständige Kopie der synchronisierten Dateien und funktioniert auch ohne die anderen.'
 						},
 						connected: {
 							title: 'Nur Meine Dateien',
@@ -115,7 +115,7 @@ const help: typeof enHelp = {
 						},
 						hub: {
 							title: 'Immer an: der Hub',
-							text: 'Ein kleines Programm für einen Rechner oder Heimserver, das sich wie ein Browser zu deinen Geräten gesellt und die Dateien in einem gewöhnlichen Ordner hält. Änderungen kommen dann auch an, wenn deine anderen Geräte nie gleichzeitig online sind. Über ihn finden sich deine Geräte auch untereinander – schneller und ohne die öffentlichen Relays.',
+							text: 'Ein kleines Programm für einen Rechner oder Heimserver, das sich wie ein Browser zu deinen Geräten gesellt und die Dateien in einem gewöhnlichen Ordner hält. Änderungen kommen dann auch an, wenn deine anderen Geräte nie gleichzeitig online sind.',
 							link: { href: '/help/hub', label: 'Hub einrichten' }
 						},
 						browsers: {
@@ -186,7 +186,7 @@ const help: typeof enHelp = {
 						},
 						large: {
 							title: 'Große neue Ordner warten',
-							text: 'Käme ein neuer Ordner auf ein Gerät und ist er größer als die Größe in den Einstellungen oder passt nicht in den freien Speicher des Browsers, wartet er: Der Sync-Dialog in Dateien sagt „Neuer Ordner … wartet auf deine Bestätigung“, die Fußzeile jedes Tools „Neuer Ordner … wartet“. Alles andere synchronisiert weiter. Für den Ordner auf deinem Rechner gilt dasselbe: Dort zählt, was in den Browser kommt. Ein Hub wartet nie, er hat die Platte für sich.',
+							text: 'Käme ein neuer Ordner auf ein Gerät und ist er größer als die Größe in den Einstellungen oder passt nicht in den freien Speicher des Browsers, wartet er: Die Seitenleiste „Sync“ in Dateien sagt „Neuer Ordner … wartet auf deine Bestätigung“, die Fußzeile jedes Tools „Neuer Ordner … wartet“. Alles andere synchronisiert weiter. Für den Ordner auf deinem Rechner gilt dasselbe: Dort zählt, was in den Browser kommt. Ein Hub wartet nie, er hat die Platte für sich.',
 							options: {
 								sync: { label: 'Synchronisieren', text: 'Der Ordner kommt doch auf dieses Gerät.' },
 								exclude: { label: 'Ausschließen', text: 'Dieses Gerät lässt den Ordner aus (er bleibt auf den anderen Geräten, hier öffnet er sich live). Beim Ordner auf deinem Rechner: Er bleibt an beiden Orten und wird nur nicht abgeglichen.' }
@@ -239,16 +239,16 @@ const help: typeof enHelp = {
 					items: {
 						encrypted: {
 							title: 'Durchgehend verschlüsselt',
-							text: 'Dateien gehen direkt über verschlüsselte Verbindungen (WebRTC) zwischen deinen Geräten. Jedes Gerät hat ein eigenes Schlüsselpaar, das es nie verlässt; ein Gerät kommt nur mit einem Einmalschlüssel von einem deiner Geräte dazu.'
+							text: 'Dateien gehen von Gerät zu Gerät verschlüsselt: Nur deine Geräte haben die Schlüssel, und der Treffpunkt, der sie weiterreicht, kann sie nicht lesen. Jedes Gerät hat ein eigenes Schlüsselpaar, das es nie verlässt; ein Gerät kommt nur mit einem Einmalschlüssel von einem deiner Geräte dazu.'
 						},
 						atRest: {
 							title: 'Auf den Geräten selbst',
 							text: 'Auf jedem Gerät – im Browser, im synchronisierten Ordner auf deinem Rechner, auf einem Hub – liegen die Dateien, wie sie sind, lesbar für jeden, der an dieses Gerät kommt. Für das, was dort unlesbar bleiben soll, nimm einen verschlüsselten Ordner: Nur seine verschlüsselte Form reist und wird gespeichert, und er öffnet sich nur mit seinem Passwort.',
 							link: { href: '/help/connected#encrypted', label: 'Verschlüsselte Ordner' }
 						},
-						relays: {
+						meeting: {
 							title: 'Was Dritte sehen',
-							text: 'Mit einem Hub suchen deine Geräte ihn dort, wo sie ihn zuletzt erreicht haben, und finden sich über ihn; niemand sonst ist beteiligt. Ohne Hub, oder wenn er nicht erreichbar ist, legen die Geräte verschlüsselte Verbindungsangebote auf öffentlichen Nostr-Relays ab, um sich zu finden. Die Relays sehen IP-Adressen und Zeitpunkte, aber weder deine Dateien noch Datei- oder Gerätenamen. STUN-Server von Cloudflare und Google nennen jedem Gerät seine öffentliche Adresse (es fragt beide, damit ein ausgefallener deine Geräte nicht trennt); sie sehen die Adresse, sonst nichts.',
+							text: 'Jedes Gerät – auch ein Hub – hält eine Verbindung zum Treffpunkt deiner Geräte, den Cloudflare als Teil der Website betreibt. Er sieht die IP-Adresse, den Zeitpunkt und die Datenmenge, aber nicht deine Dateien, Datei- oder Gerätenamen, und er speichert nichts. Deine Geräte sehen die IP-Adresse der anderen nicht.',
 							link: { href: '/data-protection', label: 'Wer was sieht' }
 						}
 					}
@@ -256,15 +256,18 @@ const help: typeof enHelp = {
 				trouble: {
 					title: 'Wenn sich Geräte nicht verbinden',
 					items: {
-						localNetwork: {
-							title: '„Dieser Browser erreicht keine Geräte in deinem Netz“',
-							text: 'Steht in der Geräteliste und im Menü des Sync-Symbols, wenn Verbindungen zu Geräten in deinem eigenen Netz immer wieder scheitern, während das Internet funktioniert. Die Geräte verbinden sich dann bestenfalls über einen Hub („über den Hub verbunden“) oder gar nicht. Ab Android 17 lässt das System eine App nur mit der Berechtigung „Geräte in der Nähe“ ins lokale Netz – auch den Browser, und ein Update des Browsers kann das von einem Tag auf den anderen auslösen. in-browser lässt den Browser von selbst danach fragen, einmal, sobald ein Gerät in deinem Netz nicht erreicht wird; „Zugriff erlauben“ in der Geräteliste (Dateien → „Sync-Einstellungen“) fragt erneut. Hast du Nein gesagt oder kommt keine Frage? Dann gib sie in den Systemeinstellungen: „Apps“ → dein Browser → „Berechtigungen“ → „Geräte in der Nähe“ → „Zulassen“. Danach verbinden sich die Geräte innerhalb einer Minute. Ist die Berechtigung da, trennt vielleicht das WLAN seine Geräte voneinander (Gastnetze, „Client-Isolation“ im Router).',
-							tip: 'Es ging bis vor Kurzem und die Geräte sind im selben WLAN? Prüfe zuerst die Berechtigung des Browsers. Es ging in diesem WLAN noch nie? Sieh im Router nach der Einstellung für Gäste oder getrennte Geräte.'
+						meetingUnreachable: {
+							title: '„Der Treffpunkt deiner Geräte ist nicht erreichbar“',
+							text: 'Steht in der Geräteliste in Dateien (mit „Mehr dazu“) und im Menü des Sync-Symbols unten rechts, das dann das Warnsymbol zeigt. Dieses Gerät erreicht den Treffpunkt nicht, deshalb wird gerade nichts mit deinen anderen Geräten synchronisiert. Es wird von selbst erneut versucht – prüfe deine Internetverbindung. Deine Dateien auf diesem Gerät bleiben nutzbar, und Verpasstes wird danach nachgeholt.'
+						},
+						meetingPaused: {
+							title: '„Die Synchronisation mit deinen Geräten pausiert bis …“',
+							text: 'Der Treffpunkt ist kostenlos und begrenzt: Er reicht pro Tag höchstens 5 GB für deine Gruppe von Geräten und 20 GB für eine Internetadresse weiter (meist alle Geräte hinter demselben Router). Ist das verbraucht, pausiert die Synchronisation bis zum nächsten Tag – der Tag wechselt um 00:00 UTC, die Meldung nennt die Uhrzeit – und geht dann von selbst weiter. Nichts geht verloren, und du musst nichts tun.',
+							tip: 'Große Mengen – Aufnahmen, Archive? Lass solche Ordner auf Geräten weg, die sie nicht brauchen („Ordner wählen“), oder nimm sie über einen Ordner auf deinem Rechner mit, den dein eigenes Sync-Programm erfasst.'
 						},
 						unreachable: {
-							title: '„Online, aber nicht erreichbar“',
-							text: 'Beide Geräte sind online, aber das Netz blockiert direkte Verbindungen – oft Mobilfunk, Firmen- oder Hotel-WLAN. Einen Umweg-Server von uns für Dateien gibt es nicht. Mit einem Hub, den beide Geräte erreichen, verbinden sie sich stattdessen über ihn: In der Geräteliste steht dann „über den Hub verbunden“. Das ist langsamer als eine direkte Verbindung, und die Dateien laufen verschlüsselt durch deinen Hub, sodass er sie nicht lesen kann. Ohne Hub versuch es im selben WLAN, oder richte zu Hause einen Hub mit freigegebenen Ports ein: Den erreichen deine Geräte fast überall.',
-							tip: 'Siehst du oft „über den Hub verbunden“? Alles funktioniert, nur langsamer. Bring beide Geräte ins selbe WLAN, wenn du große Dateien bewegst.'
+							title: '„online, aber nicht erreichbar“',
+							text: 'Beide Geräte erreichen den Treffpunkt, aber zwischen ihnen kam noch keine Verbindung zustande. Es wird von selbst erneut versucht; in deinem Netz musst du nichts einrichten. Bleibt es so, sieh unten bei „Diagnose“ nach.'
 						},
 						outdated: {
 							title: '„Braucht ein Update“ oder „Hat eine neuere Version“',
@@ -272,7 +275,7 @@ const help: typeof enHelp = {
 						},
 						diagnostics: {
 							title: 'Diagnose',
-							text: 'In Dateien zeigt „Deine Geräte“ → „So funktioniert’s“ → „Für Experten“, wie jedes Gerät verbunden ist, ob es über den Hub oder die Relays gefunden wurde und ob die Relays erreichbar sind. „Diagnose kopieren“ kopiert das für eine Fehlermeldung.'
+							text: 'In Dateien zeigt „Deine Geräte“ → „So funktioniert’s“ → „Für Experten“, ob der Treffpunkt erreicht wird und wie jedes Gerät verbunden ist. „Diagnose kopieren“ kopiert das für eine Fehlermeldung.'
 						}
 					}
 				}
@@ -424,11 +427,11 @@ const help: typeof enHelp = {
 						},
 						valid: {
 							title: 'Wie lange und für wen',
-							text: 'Beim Freigeben wählst du, wie lange es gilt: eine Stunde, einen Tag (Standard), eine Woche oder bis du sie beendest – eine vergessene Freigabe endet von selbst. Sie kann jeweils ein Browser nutzen: Solange ein Gast verbunden ist, erfährt ein zweiter Browser, dass die Freigabe gerade in einem anderen Browser geöffnet ist, und versucht es selbst wieder. Wer den Link hat, kommt also hinein, solange niemand sonst drin ist – gib ihn nur deinem Gast und beende Freigaben, die du nicht mehr brauchst. Lass in-browser auf diesem Gerät offen, bis der Gast alles hat und wann immer Änderungen ankommen sollen – im selben WLAN ist die Verbindung am schnellsten und zuverlässigsten. Was der Gast schon hat, bleibt dort nutzbar, während dieses Gerät weg ist.'
+							text: 'Beim Freigeben wählst du, wie lange es gilt: eine Stunde, einen Tag (Standard), eine Woche oder bis du sie beendest – eine vergessene Freigabe endet von selbst. Sie kann jeweils ein Browser nutzen: Solange ein Gast verbunden ist, erfährt ein zweiter Browser, dass die Freigabe gerade in einem anderen Browser geöffnet ist, und versucht es selbst wieder. Wer den Link hat, kommt also hinein, solange niemand sonst drin ist – gib ihn nur deinem Gast und beende Freigaben, die du nicht mehr brauchst. Lass in-browser auf diesem Gerät offen, bis der Gast alles hat und wann immer Änderungen ankommen sollen. Was der Gast schon hat, bleibt dort nutzbar, während dieses Gerät weg ist.'
 						},
 						guest: {
 							title: 'Als Gast',
-							text: 'Ein Link zu einer Freigabe fragt zuerst („Diese Freigabe öffnen?“): Das Öffnen verbindet deinen Browser direkt mit dem Gerät dessen, der den Link erstellt hat, und kopiert das Freigegebene auf deines – wähle „Freigabe öffnen“ also nur, wenn du weißt, von wem der Link stammt. Ist in diesem Browser schon eine andere Freigabe offen, wird sie geschlossen und ihre Kopie gelöscht; die Frage sagt es dazu. Ein freigegebener Ordner erscheint dann in Dateien in der Seitenleiste „Ordner“ unter Meine Dateien als „Ordner von“ dem, der ihn freigibt – dem Namen aus dessen Einstellungen („Profil“ → „Dein Name“), sonst dem seines Geräts –, mit einem Schloss, wenn du nur ansehen darfst – dann fehlen dort in den Menüs „Ausschneiden“, „Duplizieren“, „Verschieben nach …“, „Umbenennen“ und „Löschen“, und nichts lässt sich hineinziehen oder hochladen. Du kannst die Dateien in jedem Tool öffnen, herunterladen oder in deine eigenen Dateien kopieren. Was freigegeben ist, wird in deinen Browser kopiert und mit dem freigebenden Gerät abgeglichen; eine Zeile über der Liste sagt, was gerade geschieht („Die Freigabe wird geholt …“ oder dass das freigebende Gerät gerade nicht erreichbar ist – dann siehst du die Freigabe so, wie sie zuletzt war, und kannst sie weiter nutzen). Bevor eine Freigabe geholt wird, die groß ist (standardmäßig ab 1 GB, die Einstellung „Vor dem Synchronisieren neuer Ordner fragen ab“ unter „Sync“) oder nicht in den freien Speicher deines Browsers passt, wirst du gefragt: „Holen“ startet es. Dein Browser merkt sich die Freigabe – auch nachdem er geschlossen war –, bis sie endet, abläuft oder du „Trennen“ wählst. Beendet das freigebende Gerät sie, siehst du sofort „Die Freigabe wurde beendet.“, und ihre Kopie wird aus deinem Browser gelöscht – „Entfernen“ nimmt den Eintrag weg; was du in deine eigenen Dateien kopiert hast, bleibt.'
+							text: 'Ein Link zu einer Freigabe fragt zuerst („Diese Freigabe öffnen?“): Das Öffnen verbindet deinen Browser mit dem Gerät dessen, der den Link erstellt hat, und kopiert das Freigegebene auf deines – wähle „Freigabe öffnen“ also nur, wenn du weißt, von wem der Link stammt. Ist in diesem Browser schon eine andere Freigabe offen, wird sie geschlossen und ihre Kopie gelöscht; die Frage sagt es dazu. Ein freigegebener Ordner erscheint dann in Dateien in der Seitenleiste „Ordner“ unter Meine Dateien als „Ordner von“ dem, der ihn freigibt – dem Namen aus dessen Einstellungen („Profil“ → „Dein Name“), sonst dem seines Geräts –, mit einem Schloss, wenn du nur ansehen darfst – dann fehlen dort in den Menüs „Ausschneiden“, „Duplizieren“, „Verschieben nach …“, „Umbenennen“ und „Löschen“, und nichts lässt sich hineinziehen oder hochladen. Du kannst die Dateien in jedem Tool öffnen, herunterladen oder in deine eigenen Dateien kopieren. Was freigegeben ist, wird in deinen Browser kopiert und mit dem freigebenden Gerät abgeglichen; eine Zeile über der Liste sagt, was gerade geschieht („Die Freigabe wird geholt …“ oder dass das freigebende Gerät gerade nicht erreichbar ist – dann siehst du die Freigabe so, wie sie zuletzt war, und kannst sie weiter nutzen). Bevor eine Freigabe geholt wird, die groß ist (standardmäßig ab 1 GB, die Einstellung „Vor dem Synchronisieren neuer Ordner fragen ab“ unter „Sync“) oder nicht in den freien Speicher deines Browsers passt, wirst du gefragt: „Holen“ startet es. Dein Browser merkt sich die Freigabe – auch nachdem er geschlossen war –, bis sie endet, abläuft oder du „Trennen“ wählst. Beendet das freigebende Gerät sie, siehst du sofort „Die Freigabe wurde beendet.“, und ihre Kopie wird aus deinem Browser gelöscht – „Entfernen“ nimmt den Eintrag weg; was du in deine eigenen Dateien kopiert hast, bleibt.'
 						},
 						copies: {
 							title: 'Was beim Gast bleibt',
@@ -437,7 +440,7 @@ const help: typeof enHelp = {
 						},
 						live: {
 							title: 'Live mit einem Gast oder deinen Geräten',
-							text: 'Startet der Gast – oder eines deiner eigenen Geräte – mit dem, was du freigibst, etwas live, z. B. eine Präsentation einer PDF oder Bilder im Medienplayer, sagt es jedes Tool von in-browser auf deiner Seite in einer Meldung („Dein Gast präsentiert …“) mit dem Weg hinein („Fernsteuern“) – in einem Tab, der im Hintergrund war, sobald du zu ihm zurückkommst; solange es läuft, steht es auch im Menü des Sync-Symbols unten rechts. Diese Live-Verbindungen gehen direkt zwischen den beiden Browsern wie die Freigabe selbst und brauchen auf beiden Seiten offenes in-browser. Die Seite, die du dafür öffnest, übernimmt die Verbindungen dieses Browsers von seinen anderen Tabs, damit ein Handy sie behält, auch wenn diese Tabs schlafen.',
+							text: 'Startet der Gast – oder eines deiner eigenen Geräte – mit dem, was du freigibst, etwas live, z. B. eine Präsentation einer PDF oder Bilder im Medienplayer, sagt es jedes Tool von in-browser auf deiner Seite in einer Meldung („Dein Gast präsentiert …“) mit dem Weg hinein („Fernsteuern“) – in einem Tab, der im Hintergrund war, sobald du zu ihm zurückkommst; solange es läuft, steht es auch im Menü des Sync-Symbols unten rechts. Diese Live-Verbindungen gehen wie die Freigabe selbst über den Treffpunkt, auf eigenen Verbindungen – eine große Übertragung hält sie nicht auf –, und brauchen auf beiden Seiten offenes in-browser. Die Seite, die du dafür öffnest, übernimmt die Verbindungen dieses Browsers von seinen anderen Tabs, damit ein Handy sie behält, auch wenn diese Tabs schlafen.',
 							link: { href: '/help/pdf-editor#present', label: 'Präsentieren mit Fernsteuerung' }
 						},
 						end: {
@@ -460,8 +463,9 @@ const help: typeof enHelp = {
 							text: 'Deine Geräte synchronisieren sich nur, solange auf mindestens zweien in-browser offen ist. Der Hub ist ein kleines Programm für einen Rechner oder Heimserver, der immer an ist: Er gesellt sich wie ein Browser zu deinen Geräten und hält die Dateien in einem gewöhnlichen Ordner. Änderungen kommen dann auch an, wenn deine anderen Geräte nie gleichzeitig online sind, und du kannst in dem Ordner mit jedem Programm arbeiten.'
 						},
 						meeting: {
-							title: 'Wo sich deine Geräte treffen',
-							text: 'Jedes Gerät merkt sich, wo es den Hub zuletzt erreicht hat, und sucht ihn dort zuerst, sobald die Seite aufgeht – direkt, meist in einem Bruchteil einer Sekunde. Über den Hub findet es deine anderen Geräte, die online sind, sodass sie sich ohne die öffentlichen Relays verbinden. Ist der Hub dort nicht erreichbar – ausgeschaltet, neu gestartet oder unter einer neuen Adresse –, finden sich die Geräte wie bisher über die öffentlichen Relays und lernen dort den neuen Weg zum Hub; nach einem Neustart des Hubs passiert das einmal. Ein Gerät hinzufügen und Freigaben für Gäste laufen immer über die Relays. Der Hub hat so Platz für etwa 12 Geräte; weitere finden ihn über die Relays. Können sich zwei deiner Geräte nicht direkt verbinden – ein Netz, das es verhindert –, reicht der Hub ihre Daten durch, so verschlüsselt, dass nur sie sie lesen können; sobald eine direkte Verbindung klappt, übernimmt sie.'
+							title: 'Über den Treffpunkt',
+							text: 'Der Hub hält wie ein Browser eine Verbindung zum Treffpunkt deiner Geräte und trifft sie dort. Dafür muss nichts geöffnet oder weitergeleitet werden – er muss nur die Website erreichen. Was er austauscht, ist von Gerät zu Gerät verschlüsselt und zählt zur Datenmenge, die der Treffpunkt pro Tag weiterreicht.',
+							link: { href: '/help/sync#trouble', label: 'Wenn die Synchronisation pausiert' }
 						},
 						needs: {
 							title: 'Was du brauchst',
@@ -504,7 +508,7 @@ const help: typeof enHelp = {
 						},
 						service: {
 							title: '3. Dauerhaft laufen lassen',
-							text: 'Richtet einen Hintergrunddienst ein: unter Linux einen systemd-Benutzerdienst, unter Windows eine Aufgabe bei der Anmeldung. Außerdem gibt er die Ports des Hubs in der Firewall des Rechners frei (ufw oder firewalld unter Linux, die Windows-Firewall) – dafür fragt er einmal nach deinem Passwort oder der Erlaubnis von Windows.',
+							text: 'Richtet einen Hintergrunddienst ein: unter Linux einen systemd-Benutzerdienst, unter Windows eine Aufgabe bei der Anmeldung.',
 							code: 'in-browser-hub install home',
 							tip: 'Unter Linux endet ein Benutzerdienst, wenn du dich abmeldest. Auf einem Server erlaubst du ihm mit „loginctl enable-linger $USER“ weiterzulaufen.'
 						},
@@ -514,8 +518,8 @@ const help: typeof enHelp = {
 							options: {
 								pair: { label: 'pair <name>', text: 'Fügt eine neue Instanz als Gerät hinzu und fragt nach dem Link aus „Gerät hinzufügen“. „--folder <dir>“ wählt den synchronisierten Ordner (Standard: im Datenordner), „--name <device name>“ den Namen, den deine Geräte sehen, „--exclude <ordner>“ lässt einen Ordner von Meine Dateien aus (für mehrere wiederholen, z. B. „--exclude Videos --exclude Fotos/2019“). Ohne „--exclude“ bekommt der Rechner alles.' },
 								run: { label: 'run <name>', text: 'Startet eine Instanz im Vordergrund, z. B. um zuzusehen.' },
-								install: { label: 'install <name>', text: 'Lässt sie im Hintergrund und bei jedem Start laufen und gibt ihre Ports in der Firewall frei. „uninstall <name>“ beendet das und behält die Daten und die Firewall-Regel (andere Instanzen nutzen dieselben Ports); es nennt den Befehl, der die Regel entfernt.' },
-								remove: { label: 'remove', text: 'Nimmt den Hub vom Rechner: die Hintergrunddienste aller Instanzen, die Firewall-Regel, den Befehl und den Datenordner mit dem Schlüssel jeder Instanz. Es fragt vorher und dann für jeden synchronisierten Ordner, ob er mitgehen soll – ohne „y“ bleibt er. Node.js bleibt installiert.' },
+								install: { label: 'install <name>', text: 'Lässt sie im Hintergrund und bei jedem Start laufen. „uninstall <name>“ beendet das und behält die Daten.' },
+								remove: { label: 'remove', text: 'Nimmt den Hub vom Rechner: die Hintergrunddienste aller Instanzen, den Befehl und den Datenordner mit dem Schlüssel jeder Instanz – auch die Firewall-Regel, die eine frühere Version angelegt hat. Es fragt vorher und dann für jeden synchronisierten Ordner, ob er mitgehen soll – ohne „y“ bleibt er. Node.js bleibt installiert.' },
 								status: { label: 'status [<name>]', text: 'Zeigt Geräte, Ordner, Papierkorb und frühere Versionen einer oder aller Instanzen.' },
 								update: { label: 'update', text: 'Sucht jetzt nach einer neuen Version statt innerhalb der Stunde.' }
 							}
@@ -526,7 +530,7 @@ const help: typeof enHelp = {
 						},
 						logs: {
 							title: 'Protokoll',
-							text: 'Unter Linux mit „journalctl --user -u in-browser-hub@home -f“; auf jedem System in der Datei „hub.log“ im Ordner der Instanz. Es nennt, welche Geräte online sind, wann sich eines angemeldet hat und auf welchem Weg, und wie lange jeder Abgleich mit einem Gerät gedauert hat – der Hub gleicht mit einem Gerät zugleich ab, die anderen warten so lange. Keine Dateinamen, außer bei Konfliktkopien.'
+							text: 'Unter Linux mit „journalctl --user -u in-browser-hub@home -f“; auf jedem System in der Datei „hub.log“ im Ordner der Instanz. Es nennt, welche Geräte online sind, wann sich eines angemeldet hat, und wie lange jeder Abgleich mit einem Gerät gedauert hat – der Hub gleicht mit einem Gerät zugleich ab, die anderen warten so lange. Keine Dateinamen, außer bei Konfliktkopien.'
 						},
 						remove: {
 							title: 'Entfernen',
@@ -559,37 +563,15 @@ const help: typeof enHelp = {
 					}
 				},
 				outside: {
-					title: 'Von außen erreichbar',
+					title: 'Netzwerk',
 					items: {
 						why: {
-							title: 'Warum das wichtig ist',
-							text: 'Geräte verbinden sich direkt, ohne Umweg-Server. Zu Hause klappt das immer, aus den meisten Netzen unterwegs auch – vor allem, wenn beide Seiten IPv6 haben. Nur wenige Netze – manche Mobilfunk- und Firmennetze – lassen eine Verbindung bloß durch, wenn der Hub an deinem Router von außen erreichbar ist. Für sie leitet der Hub seine Ports weiter und öffnet die Firewall.'
-						},
-						upnp: {
-							title: 'Automatisch: UPnP',
-							text: 'Der Hub nutzt immer die UDP-Ports 29400–29449 und bittet deinen Router, sie an ihn weiterzuleiten. Klappt das, erreichen ihn deine Geräte unterwegs auch an der öffentlichen Adresse des Routers. Sein Protokoll sagt, ob das geklappt hat, z. B. „Router: UDP 29400-29449 forwarded to 192.168.178.20 via UPnP“.'
-						},
-						fritzbox: {
-							title: 'FRITZ!Box und andere Router',
-							text: 'FRITZ!Box: Öffne unter „Heimnetz“ → „Netzwerk“ diesen Rechner und setz den Haken bei „Selbstständige Portfreigaben für dieses Gerät erlauben“. Andere Router: Schalte UPnP ein (Portfreigaben durch Geräte).'
-						},
-						manual: {
-							title: 'Von Hand',
-							text: 'Ohne UPnP leitest du UDP 29400–29449 in deinem Router an diesen Rechner weiter; das Protokoll nennt seine Adresse.'
-						},
-						firewall: {
-							title: 'Firewall',
-							text: '„install“ gibt UDP 29400–29449 in ufw, firewalld und der Windows-Firewall selbst frei (Regel „in-browser hub“). Hast du das abgelehnt oder nutzt du eine andere Firewall, erlaube den Bereich selbst, z. B. mit ufw:',
-							tip: 'Die Regel unter Windows gilt für ein Node.js-Programm. Ist Node.js umgezogen (anderswo neu installiert), sagt es das Protokoll: Führe „in-browser-hub install <Name>“ noch einmal aus, dann ersetzt es die Regel.',
-							code: 'sudo ufw allow 29400:29449/udp'
-						},
-						cgnat: {
-							title: 'DS-Lite und Carrier-Grade-NAT',
-							text: 'Eine Weiterleitung braucht zu Hause eine öffentliche IPv4-Adresse. Hinter DS-Lite oder Carrier-Grade-NAT hilft sie nicht – das Protokoll sagt es dann. Geräte mit IPv6 an beiden Enden können sich trotzdem verbinden.'
+							title: 'Nichts zu öffnen',
+							text: 'Der Hub erreicht deine Geräte über den Treffpunkt, aus jedem Netz, das die Website erreicht. Er braucht keinen offenen Port, keine Weiterleitung im Router und keine Firewall-Regel. Eine Portweiterleitung, die du für eine frühere Version im Router eingerichtet hast, kann weg; die Firewall-Regel „in-browser hub“ einer früheren Version wird nicht mehr genutzt – „in-browser-hub remove“ nimmt sie mit dem Hub weg.'
 						},
 						debug: {
-							title: 'Der Ursache auf der Spur',
-							text: 'Setz IN_BROWSER_DEBUG=1 in der Umgebung des Dienstes (Linux: „systemctl --user edit in-browser-hub@home“, dann „Environment=IN_BROWSER_DEBUG=1“ unter „[Service]“) und achte im Protokoll auf „peer.unreachable“. IN_BROWSER_ICE_PORTS=off schaltet die festen Ports und die Weiterleitung ab.'
+							title: 'Die Ursache finden',
+							text: 'Setz IN_BROWSER_DEBUG=1 in der Umgebung des Dienstes (Linux: „systemctl --user edit in-browser-hub@home“, dann „Environment=IN_BROWSER_DEBUG=1“ unter „[Service]“): Das Protokoll sagt dann mehr über die Verbindung und den Abgleich.'
 						}
 					}
 				},
@@ -608,13 +590,9 @@ const help: typeof enHelp = {
 							title: 'Abgeschottet',
 							text: 'Das Sync-Programm läuft im Berechtigungsmodell von Node: Es darf nur seine eigenen Daten und den synchronisierten Ordner lesen und schreiben, dazu das Netz nutzen. Was auch immer eines deiner Geräte anfragt, es erreicht nichts außerhalb des synchronisierten Ordners – auch nicht über Verknüpfungen darin, die woandershin führen – und nichts in einem Ordner, den du mit „--exclude“ ausgelassen hast. Eine Datei, nach der weniger als 512 MB auf dem Datenträger des synchronisierten Ordners frei blieben, wird abgelehnt, damit der Rechner nie vollläuft.'
 						},
-						router: {
-							title: 'Router',
-							text: 'Der Hub leitet nur seinen eigenen UDP-Bereich an sich selbst weiter, jeweils für eine Stunde und erneuert, solange er läuft.'
-						},
 						meeting: {
-							title: 'Dort treffen sich nur deine Geräte',
-							text: 'Jedes deiner Geräte bekommt seinen eigenen Zugang zum Hub, einmal gültig und an einen Schlüssel gebunden, den nur sein Browser hat; ein entferntes Gerät verliert ihn. Der Hub verbindet nur deine Geräte miteinander, und sie prüfen sich gegenseitig wie überall, sodass der Hub die Verbindungen, die er vermittelt, nicht mitlesen kann – auch nicht die, die er durchreicht: Sie sind mit Schlüsseln verschlüsselt, die nur die beiden Geräte haben.'
+							title: 'Nur deine Geräte',
+							text: 'Der Hub ist ein Gerät wie deine anderen: Er kommt nur mit einem Einmalschlüssel dazu, und die Geräte prüfen sich gegenseitig mit ihren eigenen Schlüsseln. Was über den Treffpunkt geht, ist mit Schlüsseln verschlüsselt, die nur die beiden Geräte haben – niemand dazwischen kann mitlesen.'
 						},
 						unencrypted: {
 							title: 'Dateien auf der Festplatte',
@@ -777,7 +755,7 @@ const help: typeof enHelp = {
 							options: {
 								folder: { label: 'Ordner auf deinem Rechner', text: 'Nur Chrome und Edge am Rechner.' },
 								screen: { label: 'Bildschirmaufnahme', text: 'Nur am Rechner; Systemton und Installieren nicht in Firefox.' },
-								sync: { label: 'Synchronisieren zwischen Geräten', text: 'Alle unterstützten Browser; auf dem Telefon nur, solange die Seite im Vordergrund ist. Ab Android 17 braucht der Browser die Systemberechtigung „Geräte in der Nähe“, um Geräte in deinem eigenen Netz zu erreichen.' }
+								sync: { label: 'Synchronisieren zwischen Geräten', text: 'Alle unterstützten Browser; auf dem Telefon nur, solange die Seite im Vordergrund ist.' }
 							}
 						},
 						language: {

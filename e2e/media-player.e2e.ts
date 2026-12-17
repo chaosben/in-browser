@@ -1,6 +1,5 @@
 import type { Page } from '@playwright/test';
 import { expect, test, watchProblems } from './fixtures.js';
-import { fakeRelay } from './relay.js';
 import { shot } from './pdf.js';
 
 // The Media Player: a folder plays in name order, “Save as playlist …” keeps it as a playlist, which opens and is
@@ -103,11 +102,8 @@ test('plays a folder, keeps it as a playlist and changes the playlist', async ({
 
 test('a paired phone steers the player and shows the current picture from its own copy', async ({ browser }) => {
 	test.setTimeout(150_000);
-	const relay = fakeRelay();
 	const laptopContext = await browser.newContext({ locale: 'en-US', viewport: { width: 1280, height: 800 } });
 	const phoneContext = await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 }, hasTouch: true });
-	await relay.attach(laptopContext);
-	await relay.attach(phoneContext);
 	const laptop = await laptopContext.newPage();
 	const phone = await phoneContext.newPage();
 	const problems = [laptop, phone].map(watchProblems);

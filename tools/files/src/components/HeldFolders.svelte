@@ -7,7 +7,7 @@
 	import { intlLocale, m } from '#lib/i18n/index.js';
 
 	// New folders held back before they arrive (large, or more than fits): sync them after all or leave them out.
-	// Shared by the folder on disk and the devices in the sync dialog.
+	// Shared by the folder on disk and the devices in the panel “Sync”.
 
 	interface Props {
 		folders: HeldFolder[];

@@ -54,6 +54,9 @@ export class PassEnd {
 	/** Frames that come before the keys are derived wait for them */
 	private derived!: () => void;
 	private ready = new Promise<void>((resolve) => (this.derived = resolve));
+	/** … and for somebody who takes them: the other end may send before this one has handed its link on */
+	private heard!: () => void;
+	private listening = new Promise<void>((resolve) => (this.heard = resolve));
 
 	constructor(private wire: PassWire) {}
 
@@ -95,6 +98,7 @@ export class PassEnd {
 			const data = body.slice();
 			this.decrypting = this.decrypting.then(async () => {
 				await this.ready;
+				await this.listening;
 				if (this.closed) return;
 				let frame: Uint8Array<ArrayBuffer>;
 				try {
@@ -123,6 +127,7 @@ export class PassEnd {
 		if (this.closed) return;
 		this.closed = true;
 		this.derived();
+		this.heard();
 		this.waiting.splice(0).forEach((wake) => wake());
 		this.closeHandlers.forEach((handler) => handler());
 	}
@@ -165,6 +170,7 @@ export class PassEnd {
 			},
 			onFrame: (handler) => {
 				this.frameHandlers.add(handler);
+				this.heard();
 				return () => this.frameHandlers.delete(handler);
 			},
 			onClose: (handler) => {

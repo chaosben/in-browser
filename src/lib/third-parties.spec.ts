@@ -4,12 +4,12 @@ import { NOT_CONTACTED, THIRD_PARTIES } from './third-parties';
 
 const root = new URL('../../', import.meta.url);
 
-/** Shipped code of the site and the hub – no specs, no texts (they name servers, they don't reach them) */
+/** Shipped code of the site and the hub – no specs, no generated types, no texts (they name servers, they don't reach them) */
 function sources(): string[] {
 	const dirs = ['src', ...['packages', 'tools'].flatMap((top) => readdirSync(new URL(top, root)).map((name) => `${top}/${name}/src`))];
 	return dirs.flatMap((dir) =>
 		readdirSync(new URL(dir, root), { recursive: true, encoding: 'utf8' })
-			.filter((file) => /\.(ts|svelte)$/.test(file) && !/\.spec\.ts$/.test(file) && !/(^|\/)i18n\//.test(file))
+			.filter((file) => /\.(ts|svelte)$/.test(file) && !/\.(spec|d)\.ts$/.test(file) && !/(^|\/)i18n\//.test(file))
 			.map((file) => `${dir}/${file}`)
 	);
 }

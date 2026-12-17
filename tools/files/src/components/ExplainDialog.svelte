@@ -44,9 +44,8 @@
 	function diagnosticsText(d: Diagnostics): string {
 		return [
 			`${m.explain.ownFingerprint}: ${groupBase32(d.self)}`,
-			...d.peers.map((p) => `${p.name} (${groupBase32(p.id)}): ${m.explain.connection[p.connection] ?? p.connection}${p.rtt === null ? '' : `, ${m.explain.rtt(p.rtt)}`}, ${m.explain.found[p.found] ?? p.found}`),
-			`STUN: ${d.stun}`,
-			`${m.explain.relays}: ${d.relays.map((r) => `${r.url} ${r.connected ? m.explain.relayConnected : m.explain.relayDisconnected}`).join(', ')}`
+			...d.peers.map((p) => `${p.name} (${groupBase32(p.id)}): ${m.explain.connection[p.connection] ?? p.connection}${p.rtt === null ? '' : `, ${m.explain.rtt(p.rtt)}`}`),
+			`${m.explain.meeting}: ${d.meeting.host} ${m.explain.meetingState[d.meeting.state]}`
 		].join('\n');
 	}
 
@@ -67,13 +66,14 @@
 		</div>
 
 		{#if mode === 'simple'}
-			<!-- Three devices, each connected with each, no server in between -->
+			<!-- Three devices, each connected to the meeting point in the middle -->
 			<svg viewBox="0 0 240 110" class="text-base-content mx-auto h-28 w-full max-w-xs" role="img" aria-label={m.explain.diagram}>
 				<g class="stroke-selection" stroke-width="2" stroke-dasharray="4 3">
-					<line x1="45" y1="70" x2="120" y2="25" />
-					<line x1="195" y1="70" x2="120" y2="25" />
-					<line x1="45" y1="70" x2="195" y2="70" />
+					<line x1="57" y1="72" x2="112" y2="72" />
+					<line x1="176" y1="72" x2="128" y2="72" />
+					<line x1="120" y1="42" x2="120" y2="64" />
 				</g>
+				<circle cx="120" cy="72" r="7" fill="none" stroke="currentColor" stroke-width="2" />
 				<g fill="none" stroke="currentColor" stroke-width="2">
 					<rect x="100" y="8" width="40" height="28" rx="3" />
 					<line x1="94" y1="40" x2="146" y2="40" />
@@ -113,22 +113,14 @@
 								{#each info.peers as peer (peer.id)}
 									<li>
 										{names.get(peer.id) ?? peer.name}: <code class="font-mono">{groupBase32(peer.id)}</code> –
-										{m.explain.connection[peer.connection] ?? peer.connection}{#if peer.rtt !== null}, {m.explain.rtt(peer.rtt)}{/if}, {m.explain.found[peer.found] ?? peer.found}
+										{m.explain.connection[peer.connection] ?? peer.connection}{#if peer.rtt !== null}, {m.explain.rtt(peer.rtt)}{/if}
 									</li>
 								{/each}
 							</ul>
 						{:else}
 							<p class="opacity-70">{m.explain.noPeers}</p>
 						{/if}
-						<p>STUN: <code class="font-mono">{info.stun}</code></p>
-						<div>
-							<span>{m.explain.relays}:</span>
-							<ul class="ml-4">
-								{#each info.relays as relay (relay.url)}
-									<li><code class="font-mono">{relay.url}</code> – {relay.connected ? m.explain.relayConnected : m.explain.relayDisconnected}</li>
-								{/each}
-							</ul>
-						</div>
+						<p>{m.explain.meeting}: <code class="font-mono">{info.meeting.host}</code> – {m.explain.meetingState[info.meeting.state]}</p>
 						<button class="btn btn-xs self-start" onclick={copyDiagnostics}>
 							<span class="icon-[material-symbols-light--content-copy-outline] size-4" aria-hidden="true"></span>
 							{m.explain.copyDiagnostics}

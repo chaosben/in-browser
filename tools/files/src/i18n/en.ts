@@ -295,7 +295,7 @@ const en = {
 
 	devices: {
 		title: 'Your devices',
-		intro: 'Sync these files directly with your other devices – phone, laptop, tablet. No cloud, no account.',
+		intro: 'Sync these files from device to device – phone, laptop, tablet. No cloud, no account.',
 		unsupported: 'This browser can’t sync with other devices. Use a current version of Chrome, Edge, Firefox or Safari.',
 		connect: 'Connect devices',
 		enterKey: 'Enter key',
@@ -309,20 +309,16 @@ const en = {
 		rename: 'Rename',
 		thisDevice: 'this device',
 		online: 'connected',
-		throughHub: 'connected through the hub – the network blocks a direct connection',
 		syncing: (done: number, total: number) => `syncing … ${done}/${total}`,
 		lastSeen: (ago: string) => `last seen ${ago}`,
 		/** Seen by another device, not by this one */
 		lastSeenVia: (ago: string, via: string) => `last seen ${ago} by ${via}`,
 		never: 'not seen yet',
-		unreachable: 'Online, but can’t be reached. The network probably blocks direct connections (e.g. mobile data or a company network).',
-		/** Connections to devices in the same network fail (`P2pView.localBlocked`) */
-		localBlocked:
-			'This browser can’t reach devices in your own network. It probably lacks the permission for the local network – or the Wi-Fi keeps its devices apart.',
-		localBlockedHelp: 'More about this',
-		localAllow: 'Allow access',
-		localAllowed: 'Access allowed. The devices connect within a minute.',
-		localRefused: 'The browser didn’t allow it. Allow it in the settings – “More about this” names the way.',
+		unreachable: 'Online, but no connection to it came about. It is tried again by itself.',
+		/** The meeting point isn't reached, or passes nothing more on today (`P2pView.meeting`) */
+		meetingUnreachable: 'The meeting point of your devices can’t be reached, so nothing syncs with them. It is tried again by itself.',
+		meetingPaused: (time: string) => `The meeting point passes nothing more on today: its free amount of data for a day is used up. Syncing with your devices goes on at ${time}.`,
+		meetingHelp: 'More about this',
 		outdated: 'Needs an update: open in-browser there and reload the page.',
 		newer: 'Runs a newer version: reload this page.',
 		lastSync: (ago: string) => `last synced ${ago}`,
@@ -383,7 +379,7 @@ const en = {
 	/** Asked before a share link (`/files#share=…`) connects */
 	shareLink: {
 		title: 'Open this share?',
-		message: 'This link opens a folder or file that somebody shares with you. Your browser connects directly to their device and copies what is shared onto this device. Open it only if you know who the link is from.',
+		message: 'This link opens a folder or file that somebody shares with you. Your browser connects to their device and copies what is shared onto this device. Open it only if you know who the link is from.',
 		replaces: 'The share that is open in this browser now is closed, and its copy here is deleted.',
 		open: 'Open share'
 	},
@@ -403,34 +399,32 @@ const en = {
 		simple: 'Simple',
 		expert: 'For experts',
 		points: [
-			'Your devices exchange files **directly** with each other – encrypted, without a cloud.',
+			'Your devices exchange files **encrypted from device to device** – they meet at a meeting point that passes the encrypted data on and stores nothing.',
 			'Syncing happens **while at least two devices have in-browser open**. One tab with any tool is enough, even in the background. On a phone only while the page is in front. What was missed is caught up. A **hub** on a computer or home server keeps syncing even when no browser is open.',
 			'**Every device has its own key.** A new device only joins with a one-time key one of your devices issues. You can remove a lost device at any time.',
 			'For each device you can leave out folders. They then stay only where they are.'
 		],
-		diagram: 'Three devices connected directly with each other, no server in between',
+		diagram: 'Three devices, each connected to the meeting point between them',
 		expertSections: [
-			['Transport', 'WebRTC data channels (SCTP over DTLS), directly between the devices, each with each. STUN via stun.cloudflare.com and stun.l.google.com, no TURN – so strict NATs (symmetric NAT, CGNAT on mobile networks) often prevent a connection. A hub uses the fixed UDP ports 29400–29449 and has the router forward them (UPnP), so it is reachable from anywhere. Two devices that can’t connect directly get a pass through the hub: one-time X25519 keys, every frame AES-GCM encrypted, the sign-in bound to the hash of the key exchange – the hub only passes frames on, with a window of 2 MiB per pass.'],
-			['Signaling', 'Through the hub first: on every sign-in a device leaves the fingerprint of a certificate it keeps with the hub and gets a ticket (addresses, port, ICE credentials, the hub’s fingerprint) valid once. Next time it puts the hub’s offer together from it and connects to an ICE lite connection waiting for it alone; through the hub it learns which devices are there, and their offers and answers pass through it. Otherwise, and after a restart of the hub once, Trystero over public Nostr relays. They see IP addresses, timing and a hash of the room; offers and ICE candidates are encrypted with a key derived from the room secret. Every removal brings a new room secret.'],
-			['Identity', 'Ed25519 key pair per device (WebCrypto, not extractable, IndexedDB). The device ID is the fingerprint of the public key. Signing in signs a nonce together with the DTLS fingerprints of the connection, so no relay can sit in between.'],
+			['Transport', 'Every device keeps a WebSocket (TLS) to the meeting point, wss://…/meet/<room> – the site’s Worker, one room object per room. The room says who is there and passes packets on to the device they name; it stores nothing. On top of it every two devices have a connection encrypted end to end: one-time X25519 keys, every frame AES-GCM encrypted with a key per direction and the frame’s number as nonce (a changed, reordered or repeated frame ends it), a window of 2 MiB with receipts. No WebRTC, no STUN, no port to open.'],
+			['Meeting point', 'A room is entered with a token derived from the room secret; the room’s name is the hash of that token, so only who knows the secret gets in and the meeting point never learns it. It sees IP addresses, timing, the amount of data and the room’s name – never contents, file names or keys. It counts packets and bytes per room and per internet address and passes nothing more on for the rest of the day (UTC) once a limit is reached, so it stays within a free allowance. Every removal brings a new room secret.'],
+			['Identity', 'Ed25519 key pair per device (WebCrypto, not extractable, IndexedDB). The device ID is the fingerprint of the public key. Signing in signs a nonce together with the hash of the connection’s key exchange, so the meeting point can’t sit in between.'],
 			['Members', 'Hash-chained log of signed entries (create, add, remove, rename), merged on every contact. A removal beats concurrent entries of the removed device; mutual concurrent removals remove both. A device that was offline learns about a removal from any member – if it meets the removed device first, that one can still sync with it until then.'],
-			['One-time key', '100 bits, valid once and for 24 hours, only while the issuing device is online. Proven by HMAC over the DTLS fingerprints in both directions.'],
+			['One-time key', '100 bits, valid once and for 24 hours, only while the issuing device is online. Proven by HMAC over the hash of the connection’s key exchange in both directions.'],
 			['Sync', 'Every device keeps a ledger: per path the state of the file here and a version vector (device → number of its last change in it), for a deleted path too (180 days). Two devices compare their ledgers; the one with the smaller ID drives. A version that holds the other is taken over without a copy, whatever the clocks say; of two versions made apart the one changed later holds (the clock of the device that changed it) and the other becomes a conflict copy – none for hidden tool data. Files from before the ledger have no version and are compared against the stored state of the last sync of the two devices. SHA-256 avoids needless transfers; many deletions at once wait for confirmation (on either device). Right before overwriting or deleting, the state is compared with the one planned on – what changed meanwhile is left alone. Deletions and replacements from other devices are applied; what you delete goes into the trash folder, which syncs like any other. Renames in upper/lower case only stay renames. Folder choice = intersection of both devices, never causes deletions.'],
 			['Knowledge', 'Change log with running numbers per device and version vectors: the basis of the hints on devices that are probably not up to date, also when they got changes indirectly.'],
 			['Storage', 'Files in the OPFS (persistence requested); keys, member log, ledger, sync state and vectors in IndexedDB.'],
-			['Limits', 'Runs only in an open tab, on phones only in the foreground. What a removed device already has, it keeps. A hub lifts the first limit: a Node process (WebRTC via werift) that joins as a device and keeps the files in a folder on disk.']
+			['Limits', 'Runs only in an open tab, on phones only in the foreground. What a removed device already has, it keeps. A hub lifts the first limit: a Node process that joins as a device and keeps the files in a folder on disk. All users share the meeting point’s allowance for a day.']
 		] as [string, string][],
 		more: 'More about syncing in the help',
 		hub: 'Hub: an always-on device for your computer or home server',
 		source: 'Source code of the P2P module',
 		diagnostics: 'Diagnostics',
 		ownFingerprint: 'This device',
-		connection: { host: 'directly in the local network', srflx: 'through NAT (STUN)', prflx: 'through NAT', relay: 'relayed (TURN)', hub: 'through the hub', unknown: 'unknown' } as Record<string, string>,
-		found: { relays: 'found through the relays', hub: 'found through the hub', ticket: 'reached the hub directly', pass: 'passed on by the hub (encrypted end to end)' } as Record<string, string>,
+		connection: { meet: 'through the meeting point', unknown: 'unknown' } as Record<string, string>,
 		rtt: (ms: number) => `${ms} ms`,
-		relays: 'Relays',
-		relayConnected: 'connected',
-		relayDisconnected: 'not connected',
+		meeting: 'Meeting point',
+		meetingState: { connected: 'reached', unreachable: 'not reached', paused: 'paused for today' },
 		noPeers: 'No device connected right now.',
 		copyDiagnostics: 'Copy diagnostics',
 		copied: 'Diagnostics copied.'

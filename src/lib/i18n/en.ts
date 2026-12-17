@@ -34,7 +34,7 @@ const en = {
 		local: { title: 'No uploads', text: 'your files stay on your device' },
 		account: { title: 'No account', text: 'open the page and get started' },
 		tracking: { title: 'No tracking', text: 'no cookies, no ads' },
-		devices: { title: 'Sync without a cloud', text: 'directly between your devices' },
+		devices: { title: 'Sync without a cloud', text: 'from device to device' },
 		offline: { title: 'Installable & offline', text: 'works without internet, too' },
 		encrypted: { title: 'Encrypted folders', text: 'gocryptfs and Cryptomator, unlocked right in the browser' },
 		openSource: { title: 'Open source', text: 'MIT license', link: 'Source code on GitHub' }
@@ -111,15 +111,10 @@ const en = {
 				when: 'When you open a page and when in-browser looks for an update; a hub looks once an hour.',
 				sees: 'IP address, the page asked for and the browser – as with any website.'
 			},
-			stun: {
-				who: 'STUN servers of Cloudflare and Google',
-				when: 'Only when your devices connect to each other: sync, a share, a remote control.',
-				sees: 'The IP address only: they tell each device its public address.'
-			},
-			relays: {
-				who: 'Public Nostr relays',
-				when: 'Only when your devices look for each other and no hub of yours helps them.',
-				sees: 'IP address, time and encrypted connection offers – not your files, file names or device names.'
+			meeting: {
+				who: 'The meeting point of your devices, run by Cloudflare as part of the website',
+				when: 'While your devices sync, and while someone has open what you share: every device keeps a connection to it.',
+				sees: 'IP address, time, the amount of data and a room number made from a key only your devices have. What passes through is encrypted from device to device – it can’t read files, file names or device names, and it stores nothing.'
 			},
 			fonts: {
 				who: 'Fontsource and jsDelivr',
@@ -139,7 +134,7 @@ const en = {
 			devices: {
 				who: 'Your devices and your guests',
 				when: 'While your devices sync, and when someone opens what you share.',
-				sees: 'Each other’s IP address: they connect directly.'
+				sees: 'What you sync or share with them – not each other’s IP address: they meet at the meeting point.'
 			}
 		},
 		hosts: 'Addresses',
@@ -152,12 +147,12 @@ const en = {
 				},
 				sync: {
 					title: 'Syncing',
-					text: 'Files travel between your devices directly and encrypted. Relays and STUN servers only help them find each other. Where no direct way exists, they pass through your own hub, encrypted end to end.',
+					text: 'Your devices meet at a meeting point that Cloudflare runs as part of the website. Files travel through it encrypted from device to device: it passes the encrypted data on, can’t read it and stores nothing. It counts the amount of data per room and per internet address to stay within a daily limit.',
 					link: { href: '/help/sync#privacy', label: 'Sync and privacy' }
 				},
 				hub: {
 					title: 'Hub',
-					text: 'A hub runs on your own computer. It loads its updates from the in-browser website, reaches the same relays and STUN servers and fetches feeds and weather for your devices.',
+					text: 'A hub runs on your own computer. It loads its updates from the in-browser website, reaches the same meeting point as your browsers and fetches feeds and weather for your devices.',
 					link: { href: '/help/hub', label: 'Hub' }
 				},
 				tracking: {

@@ -723,7 +723,7 @@ const de: Messages = {
 		failed: 'Die Präsentation konnte nicht geöffnet werden.',
 		ended: 'Die Präsentation ist beendet.',
 		connecting: 'Verbinde mit der Präsentation …',
-		unreachable: 'Die Präsentation ist nicht erreichbar. Auf der anderen Seite muss in-browser mit den Folien offen sein; beide brauchen Internet, um sich zu finden. In verschiedenen Netzen (Mobilfunk und ein Firmen- oder Hotelnetz) klappt eine direkte Verbindung oft nicht: Hol den Rechner in den Hotspot deines Handys oder beide ins selbe WLAN.',
+		unreachable: 'Die Präsentation ist nicht erreichbar. Auf der anderen Seite muss in-browser mit den Folien offen sein; beide brauchen Internet, um sich zu erreichen.',
 		matching: 'Die Folien werden abgeglichen …',
 		otherVersion: 'Die Folien zeigen noch eine andere Fassung dieser PDF – Vorschau und Notizen hier passen dann vielleicht nicht. Sie kommt an, sobald sich die beiden Geräte erreichen; lass in-browser auf beiden offen.',
 		remoteEnded: 'Die Folien wurden geschlossen. Werden sie wieder geöffnet, funktionieren ihre Tasten dort weiter.',

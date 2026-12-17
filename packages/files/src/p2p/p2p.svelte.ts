@@ -71,7 +71,7 @@ const eventHandlers = new Set<(event: DeviceEvent) => void>();
 
 /** Starts the P2P machinery in this tab (once) */
 export function startP2p() {
-	if (started || typeof window === 'undefined' || !('RTCPeerConnection' in window) || !navigator.storage?.getDirectory) {
+	if (started || typeof window === 'undefined' || !('WebSocket' in window) || !navigator.storage?.getDirectory) {
 		p2pStatus.supported = typeof window !== 'undefined' && 'RTCPeerConnection' in window;
 		return;
 	}
@@ -245,19 +245,13 @@ let watching = false;
 /** Starts this tab's device; `mine` is the lead it starts for – taken away meanwhile, nothing starts (or stays) */
 async function lead(mine: number) {
 	const log = await journal('p2p');
-	// Loaded only in the leading tab (Trystero and its Nostr crypto are not needed elsewhere)
-	const [{ Device }, { idbStore }, { trysteroNetwork }, { browserDirect }] = await Promise.all([
-		import('./device.js'),
-		import('./store.js'),
-		import('./trystero.js'),
-		import('./direct.js')
-	]);
+	// Loaded only in the leading tab
+	const [{ Device }, { idbStore }, { siteNetwork }] = await Promise.all([import('./device.js'), import('./store.js'), import('./meeting.js')]);
 	if (mine !== generation) return;
 	const made = (device = new Device({
 		store: idbStore,
 		tree: opfsTree,
-		network: trysteroNetwork,
-		direct: browserDirect,
+		network: siteNetwork(),
 		conflictLabel: (name) => filesMessages().p2p.conflictLabel(name),
 		log: log.add,
 		holdLarge: true,
@@ -482,18 +476,16 @@ export function onP2pEvent(handler: (event: DeviceEvent) => void): () => void {
 
 export interface Diagnostics {
 	self: string;
-	stun: string;
-	relays: { url: string; connected: boolean }[];
-	peers: { id: string; name: string; connection: string; rtt: number | null; found: 'relays' | 'hub' | 'ticket' | 'pass' }[];
+	/** The meeting point the devices meet at, and whether this one reaches it */
+	meeting: { host: string; state: 'connected' | 'unreachable' | 'paused' };
+	peers: { id: string; name: string; connection: string; rtt: number | null }[];
 }
 
 async function diagnosticsHere(): Promise<Diagnostics> {
 	const d = device!;
-	const { relayStates, STUN } = await import('./trystero.js');
 	return {
 		self: d.identity.id,
-		stun: STUN.join(', '),
-		relays: relayStates(),
+		meeting: { host: location.host, state: d.view().meeting?.state ?? 'connected' },
 		peers: await d.connectionStats()
 	};
 }

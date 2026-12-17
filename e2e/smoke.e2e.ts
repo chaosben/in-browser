@@ -68,18 +68,18 @@ test('overview, every tool and the 404 page load', async ({ page, problems }) =>
 	// Help pages: the first one with its search, a suite page and the help of a tool
 	await page.getByRole('banner').getByRole('link', { name: 'Help' }).click();
 	await expect(page).toHaveURL(/\/help$/);
-	await page.getByRole('searchbox', { name: 'Search help' }).fill('fritz');
-	await page.getByRole('link', { name: /Hub.*Reachable from outside/ }).click();
+	await page.getByRole('searchbox', { name: 'Search help' }).fill('forwarding');
+	await page.getByRole('link', { name: /Hub.*Network/ }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hub: an always-on device');
 	await expect(page.getByText('curl -fsSL https://in-browser.org/hub/install.sh | sh')).toBeVisible();
 	await page.goto('/help/pdf-editor');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('PDF Editor help');
 	await expect(page.getByRole('link', { name: 'Open PDF Editor' })).toHaveAttribute('href', '/pdf-editor');
 
-	// The privacy page from the footer, with the relays the sync really uses
+	// The privacy page from the footer, with the meeting point the sync uses
 	await page.getByRole('contentinfo').getByRole('link', { name: 'Privacy' }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Privacy');
-	await expect(page.getByText('relay.nostr.net', { exact: false })).toBeVisible();
+	await expect(page.getByText('The meeting point of your devices', { exact: false })).toBeVisible();
 
 	const response = await page.goto('/does-not-exist');
 	expect(response?.status()).toBe(404);

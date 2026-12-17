@@ -19,3 +19,8 @@ export function formatAgo(time: number, now: number, locale: string): string {
 	}
 	return format.format(value, 'year');
 }
+
+/** A time of day as the language writes it (“00:00”, “12:00 AM”) */
+export function formatTime(time: number, locale: string): string {
+	return new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(time);
+}

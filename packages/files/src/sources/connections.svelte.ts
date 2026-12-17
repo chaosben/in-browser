@@ -480,6 +480,6 @@ export async function openShare(code: string): Promise<string> {
 export async function openShareByWords(text: string): Promise<string> {
 	const code = parseWords(text, await wordLists());
 	if (!code) throw new FilesError('notFound', '/');
-	const key = await codeFromWords(code, async () => (await import('../p2p/trystero.js')).trysteroNetwork);
+	const key = await codeFromWords(code, async () => (await import('../p2p/meeting.js')).siteNetwork());
 	return openShare(key);
 }

@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EXIT_REMOVED, PAIR_LINK, type FromPeer, type ToPeer } from './ipc.js';
 import { sandboxArgs } from './sandbox.js';
-import { firewallNote, install, removeServices, uninstall } from './service.js';
+import { install, removeServices, uninstall } from './service.js';
 import { launcherFiles, writeLauncher } from './launcher.js';
 import { removeExcept } from './remove.js';
 import { readJson, writeAtomic } from './json.js';
@@ -175,8 +175,6 @@ async function run(name: string) {
 	}, 60_000).unref();
 
 	say(`Starting "${name}" (folder ${folder}).`);
-	const note = firewallNote(name);
-	if (note) say(note);
 	while (!stopping) {
 		const now = await updates.ensure();
 		running = now.commit;

@@ -1,10 +1,11 @@
 import { deviceTraits } from '@in-browser/files/p2p/names.js';
 import { m } from '#lib/i18n/index.js';
 
-// Which of the sync dialogs of Files is open (placed once in Home.svelte)
+// Which of the sync dialogs of Files is open (placed once in Home.svelte). What there is to see about syncing –
+// devices, the folder on this computer, the log – is the side panel “Sync” (`panels/SyncPanel.svelte`).
 
 /** `scopeSetup`: this device's folder choice after joining; `folderScope`: the synced folder's */
-export type DevicesDialog = 'sync' | 'explain' | 'setup' | 'pair' | 'join' | 'scope' | 'scopeSetup' | 'folderScope';
+export type DevicesDialog = 'explain' | 'setup' | 'pair' | 'join' | 'scope' | 'scopeSetup' | 'folderScope';
 
 export const devicesUi = $state<{
 	dialog: DevicesDialog | null;
@@ -12,20 +13,14 @@ export const devicesUi = $state<{
 	joinCode: string;
 	/** Folder whose exclusion is being asked about */
 	exclude: string | null;
-	/** Dialog to return to when the current one closes (the sync dialog, for those opened from it) */
-	back: DevicesDialog | null;
-}>({ dialog: null, joinCode: '', exclude: null, back: null });
+}>({ dialog: null, joinCode: '', exclude: null });
 
 export function openDevicesDialog(dialog: DevicesDialog | null) {
-	if (devicesUi.dialog === 'sync' && dialog && dialog !== 'sync') devicesUi.back = 'sync';
-	if (!dialog || dialog === 'sync') devicesUi.back = null;
 	devicesUi.dialog = dialog;
 }
 
-/** Closes the open dialog (back to the sync dialog if it was opened from there) */
 export function closeDevicesDialog() {
-	devicesUi.dialog = devicesUi.back;
-	devicesUi.back = null;
+	devicesUi.dialog = null;
 }
 
 /** Suggested name of this device, e.g. “Chrome on Windows” */

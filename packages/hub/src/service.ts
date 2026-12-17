@@ -3,7 +3,6 @@ import { existsSync } from 'node:fs';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { ICE_PORTS } from './ports.js';
 
 // Running instances in the background: on Linux one systemd user unit template `in-browser-hub@.service`
 // (an instance per name), on Windows one scheduled task per name at logon. Both start the command
@@ -48,13 +47,12 @@ const run = (command: string, args: string[]) => execFileSync(command, args, { s
 /** Runs quietly; true when it exits with 0 */
 const succeeds = (command: string, args: string[]) => spawnSync(command, args, { stdio: 'ignore' }).status === 0;
 
-// The firewall of this computer: the router forwards the ports (UPnP), but a firewall of its own drops what comes
-// in unasked – browsers behind a strict NAT can only reach the hub that way. `install` allows the range once (it
-// asks for the admin password); a rule that is there already is kept. On Windows the rule names the Node program,
-// which can move with an update of Node: then `install` replaces it, and `run` says so.
+// The firewall of this computer: the hub needs nothing in it any more – it reaches the meeting point like a browser.
+// Earlier versions allowed a UDP range for it; `remove` takes that rule away where it is still there.
 
 export const FIREWALL_RULE = 'in-browser hub';
-const [FROM, TO] = ICE_PORTS;
+/** The UDP range earlier versions opened */
+const [FROM, TO] = [29400, 29449];
 
 /** PowerShell command adding the Windows firewall rule: only for this Node, only the range, in every network profile
  * (home networks are often classified as public) */
@@ -83,54 +81,6 @@ const sameProgram = (programs: string[]) => programs.some((program) => program.t
 function elevated(command: string) {
 	const encoded = Buffer.from(command, 'utf16le').toString('base64');
 	succeeds('powershell.exe', ['-NoProfile', '-Command', `Start-Process powershell.exe -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList '-NoProfile','-EncodedCommand','${encoded}'`]);
-}
-
-/** Windows: a hint when the firewall rule names another Node than the one running (empty otherwise) */
-export function firewallNote(name: string): string {
-	if (process.platform !== 'win32') return '';
-	const programs = windowsRulePrograms();
-	if (!programs || sameProgram(programs)) return '';
-	return `The firewall rule "${FIREWALL_RULE}" is for another Node.js (${programs.join(', ')}). To let devices outside your home network in again: in-browser-hub install ${name}`;
-}
-
-/** Allows the hub's UDP range in the firewall of this computer; never fails the installation */
-export function openFirewall() {
-	const range = `UDP ${FROM}-${TO}`;
-	if (process.platform === 'win32') {
-		const programs = windowsRulePrograms();
-		if (programs && sameProgram(programs)) return;
-		console.log(`Allowing ${range} in the Windows firewall${programs ? ' for this Node.js' : ''}, so devices outside your home network can reach this hub – Windows asks for permission.`);
-		// A rule for a Node that moved (an update of Node) gives way to one for this one
-		elevated(`${programs ? `${removeWindowsRule}; ` : ''}${windowsRule(process.execPath)}`);
-		const now = windowsRulePrograms();
-		if (now && sameProgram(now)) console.log(`Firewall: ${range} allowed (rule "${FIREWALL_RULE}").`);
-		else console.log(`Firewall: not changed. As administrator in PowerShell: ${windowsRule(process.execPath)}`);
-		return;
-	}
-	if (process.platform !== 'linux') return;
-	const commands = linuxRule((service) => succeeds('systemctl', ['is-active', '--quiet', service]));
-	if (!commands.length) return;
-	const root = process.getuid?.() === 0;
-	const shown = commands.map((c) => (root ? '' : 'sudo ') + c.join(' ')).join(' && ');
-	console.log(`Allowing ${range} in the firewall (${commands[0][0]}), so devices outside your home network can reach this hub${root ? '' : ' – sudo asks for your password'}:`);
-	console.log(`  ${shown}`);
-	try {
-		for (const command of commands) run(root ? command[0] : 'sudo', root ? command.slice(1) : command);
-	} catch {
-		console.log(`Firewall: not changed. Run it yourself: ${shown}`);
-	}
-}
-
-/** How to remove the rule (`uninstall` keeps it: other instances use the same ports) */
-function firewallHint() {
-	if (process.platform === 'win32') {
-		if (windowsRuleExists()) console.log(`The firewall rule "${FIREWALL_RULE}" stays for other instances. Without any: Remove-NetFirewallRule -DisplayName ${psString(FIREWALL_RULE)} (as administrator)`);
-		return;
-	}
-	if (process.platform !== 'linux') return;
-	const commands = linuxRule((service) => succeeds('systemctl', ['is-active', '--quiet', service]), true);
-	if (!commands.length) return;
-	console.log(`The firewall keeps UDP ${FROM}-${TO} open for other instances. Without any: ${commands.map((c) => `sudo ${c.join(' ')}`).join(' && ')}`);
 }
 
 /** Takes the range back from the firewall (`remove`); never fails */
@@ -166,12 +116,10 @@ export async function install(name: string, command: string) {
 		run('schtasks', ['/Create', '/F', '/SC', 'ONLOGON', '/RL', 'LIMITED', '/TN', taskName(name), '/TR', taskCommand(command, name)]);
 		run('schtasks', ['/Run', '/TN', taskName(name)]);
 		console.log(`Runs now and at every logon (scheduled task "${taskName(name)}").`);
-		openFirewall();
 		return;
 	}
 	if (!systemd()) {
 		console.log(`No systemd here: start it yourself, e.g. at login: "${command}" run ${name}`);
-		openFirewall();
 		return;
 	}
 	const dir = unitDir();
@@ -182,19 +130,16 @@ export async function install(name: string, command: string) {
 	console.log(`Runs now and at every login (${unitName(name)}).`);
 	console.log(`To keep it running while you are logged out: loginctl enable-linger ${process.env.USER ?? '$USER'}`);
 	console.log(`Log: journalctl --user -u ${unitName(name)} -f`);
-	openFirewall();
 }
 
 export async function uninstall(name: string) {
 	if (process.platform === 'win32') {
 		run('schtasks', ['/End', '/TN', taskName(name)]);
 		run('schtasks', ['/Delete', '/F', '/TN', taskName(name)]);
-		firewallHint();
 		return;
 	}
 	if (!systemd()) return;
 	run('systemctl', ['--user', 'disable', '--now', unitName(name)]);
-	firewallHint();
 }
 
 /** `remove`: stops and deletes the services of all instances, the unit file and the firewall rule; never fails */

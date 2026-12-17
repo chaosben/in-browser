@@ -119,7 +119,7 @@ const help = {
 			},
 			network: {
 				title: 'When it doesn’t connect',
-				text: 'Both devices need a direct connection (or your hub between them). If the remote control says after 20 seconds that the player doesn’t answer, the network is strict (at work, in a hotel): start the phone’s hotspot and connect the computer to it, or use the same Wi-Fi.',
+				text: 'Both devices need the internet: they talk through the meeting point of your devices, so they don’t have to be in the same network. If the remote control says after 20 seconds that the player doesn’t answer, check the internet connection of both.',
 				link: { href: '/help/sync', label: 'How devices connect' }
 			}
 		}

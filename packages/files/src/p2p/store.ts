@@ -1,5 +1,4 @@
 import type { Share } from './shares.js';
-import type { HubTicket } from './meet.js';
 import { idbDelete, idbGet, idbSet } from '../sync/idb.js';
 import type { Base, BaseEntry } from '../sync/plan.js';
 import { identityOf, createIdentity, type Identity } from './identity.js';
@@ -14,8 +13,10 @@ import type { Op } from './members.js';
  * can't read, add the step to `MIGRATIONS` and a test. A newer state is never read (`StateError`): an older page or
  * hub that finds one leaves the sync to a newer one instead of writing over it.
  * 2: the ledger (`ledger.ts`) says what changed – code from before it would sync past it.
+ * 3: devices meet at the meeting point (`meeting.ts`) – a page from before it would wait where nobody comes, so it
+ * gives the lead to a newer one; the way to the hub kept for the old way goes.
  */
-export const STATE_VERSION = 2;
+export const STATE_VERSION = 3;
 
 /** The stored state was written by a newer version */
 export class StateError extends Error {
@@ -28,7 +29,8 @@ export class StateError extends Error {
 /** `MIGRATIONS[n]` brings a state of version n to n + 1 */
 const MIGRATIONS: Record<number, (state: Record<string, unknown>) => Record<string, unknown>> = {
 	// The state itself stays as it is; the ledger is made from the bases at the first sync (`seed`)
-	1: (state) => state
+	1: (state) => state,
+	2: ({ hub: _, ...state }) => state
 };
 
 /** A stored state as this version reads it (`null`: none stored) */
@@ -60,11 +62,6 @@ export interface P2pState {
 	removed?: true;
 	/** Just joined: waits for the user's folder choice before anything is transferred */
 	setupPending?: true;
-	/** How this device reaches the hub directly next time (`meet.ts`; only this device's own, never passed on) */
-	hub?: HubTicket & {
-		/** Starts at which the hub didn't answer it (`dialHub`) */
-		tries?: number;
-	};
 }
 
 export const emptyState = (): P2pState => ({ v: STATE_VERSION, ops: [], scope: [], log: [], vector: {}, devices: {}, invites: [] });

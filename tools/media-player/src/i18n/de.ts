@@ -102,7 +102,7 @@ const de: typeof en = {
 
 	remote: {
 		connecting: 'Verbinde mit dem Player …',
-		unreachable: 'Der Player antwortet nicht. Beide Geräte brauchen eine direkte Verbindung: In einem strengen Netz (Arbeit, Hotel) hilft der Hotspot eines Handys oder dasselbe WLAN.',
+		unreachable: 'Der Player antwortet nicht. Beide Geräte brauchen Internet, und der Player muss auf dem anderen geöffnet sein.',
 		gone: 'Der Player wurde geschlossen.',
 		failed: 'Die Fernsteuerung konnte nicht starten.',
 		leave: 'Fernsteuerung beenden',

@@ -23,15 +23,12 @@ import {
 import { deviceIdOf, type Identity } from './identity.js';
 import { advance, mergeDevices, mergeLogs, record, type Change, type DeviceInfo, type Vector } from './knowledge.js';
 import type { Link } from './link.js';
-import { HubRoom } from './hub-room.js';
-import { fingerprintOf, ticketOf, type Direct, type MeetingPoint } from './meet.js';
-import { PASS_HELD, PASS_TYPES, PassEnd, passSupported, type PassType } from './pass.js';
 import type { LogFn } from '../sync/log.js';
 import type { HeldFolder } from '../sync/plan.js';
 import { askAboveOf, profileNameOf } from '../settings.js';
 import { createOp, heads, knownRooms, mergeOps, resolve, roomHashOf, verifyOps, type Group, type Op } from './members.js';
 import { uniqueDeviceName } from './names.js';
-import type { Network, NetworkRoom } from './network.js';
+import type { Network, NetworkRoom, NetworkState } from './network.js';
 import { wireErrorOf } from './live.js';
 import { rpcLiveCall } from './live-client.js';
 import { serveLive } from './live-server.js';
@@ -44,7 +41,8 @@ import { OFF_VIEW, type DeviceView, type P2pView, type ShareView } from './view.
 import type { P2pState, Store } from './store.js';
 
 // One device of a group: finds the others (rooms), signs them in, syncs with them, keeps the member log and what
-// everybody knows. Independent of the UI and of the network (the app passes Trystero, the specs an in-page hub).
+// everybody knows. Independent of the UI and of the network (the app passes the meeting point, `meeting.ts`; the specs
+// one in memory).
 
 /** Old rooms are visited this long after a removal, so devices that were offline learn about it */
 const OLD_ROOMS_FOR = 30 * 24 * 60 * 60 * 1000;
@@ -54,8 +52,6 @@ const SIZES_WAIT = 10_000;
 /** A device leaving its group waits this long for the others to take note */
 const LEAVE_WAIT = 2000;
 const INTERVAL = 60_000;
-/** After a start, the rooms of used shares are entered anew this long after it (`rejoinShares`) */
-const REANNOUNCE = [3000, 8000];
 /** Paths a session wrote are no local changes for this long */
 const OWN_WRITE_FOR = 10_000;
 /** A confirmation of held deletions counts for the sessions within this time (on both devices of a session) */
@@ -65,27 +61,6 @@ const ALLOW_DELETES_FOR = 60_000;
  * are still being made) before it fails with `offline`
  */
 const LIVE_CONNECT_WAIT = 15_000;
-/** Reaching the hub directly waits this long before the relays are used (it took about 160 ms in a local network) */
-const DIAL_WAIT = 4000;
-/** A ticket the hub didn't answer is tried this often (once per start) before it is forgotten */
-const DIAL_TRIES = 3;
-/** Failed connections to devices in the same network within `LOCAL_HOLD` that make the view say so */
-const LOCAL_FAILURES = 2;
-const LOCAL_HOLD = 3 * 60_000;
-/** A connection to another device through the hub waits this long to open */
-const CALL_WAIT = 20_000;
-/** A device the hub couldn't connect this one with is tried again after this long */
-const CALL_AGAIN = 60_000;
-/** A device connected only through the hub's pass is tried directly again after this long */
-const CALL_AGAIN_PASSED = 10 * 60_000;
-/** Two devices on the relays that haven't met there after this long get a pass through the hub */
-const RELAYS_GRACE = 30_000;
-/** A key of a pass's exchange is at most this long (X25519: 32 bytes) */
-const PASS_KEY = 64;
-/** Passes the hub keeps per device at most */
-const MAX_PASSES = 8;
-/** The hub waits for devices seen within this time (`MeetingPoint.keep`) */
-const MEET_FOR = 30 * 24 * 60 * 60 * 1000;
 
 export type DeviceEvent =
 	| { type: 'conflicts'; paths: string[] }
@@ -112,10 +87,6 @@ export interface DeviceOptions {
 	onOutdated?: (version: number) => void;
 	/** Free bytes for arriving files where storage is limited (a browser's quota); none: not limited */
 	freeSpace?: () => Promise<number | null>;
-	/** The hub: waits for the group's devices to reach it directly, and connects them with each other (`meet.ts`) */
-	meeting?: MeetingPoint;
-	/** A browser: reaches the hub directly with its ticket, and the other devices through the hub */
-	direct?: Direct;
 	/** Bytes a file arriving from another device may have at most right now (the hub: what its disk has left) */
 	roomLeft?: () => Promise<number | null>;
 	/** Large new folders arriving here wait for confirmation (suite setting `sync.askAbove`). Off where nobody could
@@ -123,68 +94,52 @@ export interface DeviceOptions {
 	holdLarge?: boolean;
 }
 
+/** Connections beside the main one, each a way of its own into the room (`meeting.ts`), so nothing large holds up
+ * what is small and live: `files` carries the sync sessions, `folders` the live requests on folders of another
+ * device. Opened when first needed, left again after `LANE_IDLE` without use. */
+type Lane = 'files' | 'folders';
+const LANES: readonly string[] = ['files', 'folders'] satisfies Lane[];
+const LANE_WAIT = 15_000;
+const LANE_IDLE = 5 * 60_000;
+
 interface Peer {
 	id: string;
 	rpc: Rpc;
 	link: Link;
+	/** The room it was met in: its other connections are made there too */
+	room: string;
+	/** Its connections beside the main one, signed in like it */
+	lanes: Map<Lane, Rpc>;
 	syncing: { done: number; total: number } | null;
 	timer?: ReturnType<typeof setTimeout>;
 	running?: boolean;
 	again?: boolean;
 	/** Answers live requests (`live.ts`) */
 	live?: boolean;
-	/** How it was found: through the relays, through the hub, or it came with its ticket to the hub (`ticket`); `pass`:
-	 * no direct connection, the hub passes its frames on (`pass.ts`) */
-	found: Found;
-	/** Which of several connections to the same device is used (`rankOf`) */
+	/** Which of several connections to the same device is used: 1 – met in the group's current room, 0 – in a replaced one */
 	rank: number;
 	/** Binds the device's live end to this connection (once it is the one used) */
 	bindEnd?: () => void;
-	/** It takes part in passes (an end, or the hub passing them on) */
-	pass?: boolean;
-	/** The other device is a hub that meets devices (its knowledge says so) */
-	hub?: boolean;
-	/** It asked this hub for a ticket: it reaches others through it */
-	meets?: boolean;
 }
 
-export type Found = 'relays' | 'hub' | 'ticket' | 'pass';
-
-/** Devices meet more than once (the hub with its ticket and in the room, the old rooms of the last 30 days): one
- * connection per device is used, the same on both sides – a direct one first, then the current room, then an old
- * one, a pass last. A new connection takes over only once signed in and ranked at least as high (the same rank: the
- * other side came back); the others stay open as spares – closed, their room would meet the device again at once –
- * and one of them takes over when the used one goes. */
-function rankOf(found: Found, oldRoom: boolean): number {
-	if (found === 'pass') return 0;
-	if (found === 'relays') return oldRoom ? 1 : 2;
-	return 3;
-}
-
-/** A device the hub can connect this one with: `direct` – it reached the hub directly (not on the relays); `pass` – it
- * can be connected through the hub when nothing direct works */
-interface HubPeer {
-	id: string;
-	direct: boolean;
-	pass: boolean;
-}
+// Devices meet more than once (the current room and the replaced ones of the last 30 days): one connection per device
+// is used, the same on both sides – the current room's first. A new connection takes over only once signed in and
+// ranked at least as high (the same rank: the other side came back); the others stay open as spares – closed, their
+// room would meet the device again – and one of them takes over when the used one goes.
 
 export class Device {
 	identity!: Identity;
 	state!: P2pState;
 	group: Group | null = null;
 	private peers = new Map<string, Peer>();
-	/** Signed-in connections to a device besides the one used (`rankOf`) */
+	/** Signed-in connections to a device besides the one used (`Peer.rank`) */
 	private spares = new Map<string, Peer[]>();
 	private unreachable = new Set<string>();
-	/** Which device a peer of a room on the relays is (known once it signed in), to name it when it can't be reached */
+	/** Which device a peer of a room is (known once it signed in), to name it when it can't be reached */
 	private met = new Map<string, string>();
-	/** When connections to devices in the same network failed (`same-network.ts`), the newest last */
-	private localFailures: number[] = [];
-	private localTimer?: ReturnType<typeof setTimeout>;
-	/** An address of a device in the local network that wasn't reached (`host:port`) */
-	private localAddress?: string;
-	private offLocalFailure?: () => void;
+	/** Whether the meeting point is reached (`Network.onState`) */
+	private meetingState: NetworkState = { state: 'connected' };
+	private offState?: () => void;
 	private outdated = new Set<string>();
 	/** Devices with a newer protocol version (this one needs the update) */
 	private newer = new Set<string>();
@@ -199,7 +154,6 @@ export class Device {
 	private sessions = new Map<string, LiveSession[]>();
 	/** Word codes handing a share's key over (share id → its room and when it runs out); kept in memory only */
 	private wordRooms = new Map<string, { room: NetworkRoom; expires: number }>();
-	private reannounce: ReturnType<typeof setTimeout>[] = [];
 	private gate = new Gate();
 	private ownWrites = new Map<string, number>();
 	/** The ledger as last read or saved (one session at a time works on it, `Gate`) */
@@ -244,23 +198,12 @@ export class Device {
 	private stopped = false;
 	/** Raised when this device leaves its group: answers of connections from before are dropped */
 	private epoch = 0;
-	/** The group's current room when it goes to the hub first (`hub-room.ts`) */
-	private hubRoom: HubRoom | null = null;
-	/** Devices the hub can connect this one with (its last list), connections being made through it, and failed ones */
-	private hubPeers: HubPeer[] = [];
-	private hubVia: Peer | null = null;
-	private calling = new Set<string>();
-	private callFailed = new Map<string, number>();
-	private tellTimer?: ReturnType<typeof setTimeout>;
-	/** Since when the hub lists a device (two on the relays get a pass after `RELAYS_GRACE`) */
-	private listedSince = new Map<string, number>();
-	private graceTimer?: ReturnType<typeof setTimeout>;
-	/** This device takes part in passes (`pass.ts`): a hub always, a browser with X25519 */
-	private canPass = false;
-	/** Ends of passes of this device, by pass id */
-	private passEnds = new Map<string, { end: PassEnd; peer: string; via: Peer }>();
-	/** The hub: passes it passes on, by id, with the bytes it holds for them */
-	private passes = new Map<string, { ends: [string, string]; held: number }>();
+
+	/** The secrets of the group's rooms this device is in */
+	private roomSecrets = new Map<string, string>();
+	/** The ways beside the main one this device has open in a room, by room and lane */
+	private laneRooms = new Map<string, { room: NetworkRoom; used: number }>();
+	private laneWaiters = new Set<() => void>();
 
 	constructor(private options: DeviceOptions) {}
 
@@ -273,9 +216,168 @@ export class Device {
 
 	/** Enters a room – never once stopped (a start still running when another tab took the lead must not leave a
 	 * device behind that answers in rooms) */
-	private enter(id: string, secret: string): NetworkRoom {
+	private enter(id: string, secret: string, lane?: Lane): NetworkRoom {
 		if (this.stopped) return { onLink() {}, leave() {} };
-		return this.options.network.join(id, secret);
+		return this.options.network.join(id, secret, lane);
+	}
+
+	// --- Connections beside the main one ---
+
+	/** Enters `lane` of a room of the group (`false`: not a room of this device) and notes its use */
+	private enterLane(roomId: string, lane: Lane): boolean {
+		const key = `${roomId}\n${lane}`;
+		const open = this.laneRooms.get(key);
+		if (open) {
+			open.used = this.now();
+			return true;
+		}
+		const secret = this.roomSecrets.get(roomId);
+		if (secret === undefined || this.stopped) return false;
+		const room = this.enter(roomId, secret, lane);
+		room.onLink((link) => this.attachLane(link, lane, key));
+		this.laneRooms.set(key, { room, used: this.now() });
+		return true;
+	}
+
+	/** The connection for `lane` to a device, opened on both sides when it isn't there yet */
+	private async lane(peer: Peer, lane: Lane): Promise<Rpc> {
+		const gone = () => this.peers.get(peer.id) !== peer;
+		if (gone() || !this.enterLane(peer.room, lane)) throw new Error('Connection closed');
+		if (peer.lanes.has(lane)) return peer.lanes.get(lane)!;
+		await peer.rpc.call('lane.open', { lane, room: peer.room });
+		if (!(await this.laneWait(() => gone() || peer.lanes.has(lane))) || gone()) throw new Error('Connection closed');
+		return peer.lanes.get(lane)!;
+	}
+
+	/** Waits until `done` holds (looked at whenever connections change); `false` after `LANE_WAIT` */
+	private async laneWait(done: () => boolean): Promise<boolean> {
+		const end = Date.now() + LANE_WAIT;
+		while (!done()) {
+			const left = end - Date.now();
+			if (left <= 0) return false;
+			await new Promise<void>((resolve) => {
+				const wake = () => {
+					clearTimeout(timer);
+					this.laneWaiters.delete(wake);
+					resolve();
+				};
+				const timer = setTimeout(wake, left);
+				this.laneWaiters.add(wake);
+			});
+		}
+		return true;
+	}
+
+	private wakeLanes() {
+		[...this.laneWaiters].forEach((wake) => wake());
+	}
+
+	/** A device connected in a lane: it signs in as on the main connection, and counts only for a device that is
+	 * signed in there – what the lane carries is answered for nobody else */
+	private attachLane(link: Link, lane: Lane, key: string) {
+		const rpc = new Rpc(link);
+		let peer: Peer | undefined;
+		let verified!: (ok: boolean) => void;
+		const signedIn = new Promise<boolean>((resolve) => (verified = resolve));
+		const handle = (method: string, handler: Handler) =>
+			rpc.handle(method, async (params, upload) => {
+				if (!(await signedIn) || !peer || this.peers.get(peer.id) !== peer || this.state.removed) throw new Error('Not signed in');
+				const open = this.laneRooms.get(key);
+				if (open) open.used = this.now();
+				return handler(params, upload);
+			});
+		rpc.handle('hello', async (params) => {
+			const answer = await answerHello(this.identity, this.state.ops, (params as { nonce: string }).nonce, link.fingerprints());
+			return { value: answer as unknown as Json };
+		});
+		link.onClose(lane === 'files' ? this.serveSessions(handle, () => peer?.id ?? null) : this.serveFolders(handle));
+		const timer = setTimeout(() => (verified(false), rpc.close()), HELLO_TIMEOUT);
+		const myNonce = nonce();
+		rpc
+			.call('hello', { nonce: myNonce })
+			.then(async (reply) => {
+				const answer = reply as unknown as HelloAnswer;
+				const check = await checkHello(answer, myNonce, link.fingerprints(), this.state.ops);
+				clearTimeout(timer);
+				// Not a device of the group: left idle, so the room doesn't meet it anew
+				if (!check.ok || !this.group?.members.has(answer.id)) {
+					verified(false);
+					return rpc.drop();
+				}
+				// Its main connection may still be signing in on this side
+				await this.laneWait(() => this.peers.has(answer.id));
+				const used = this.peers.get(answer.id);
+				if (!used) {
+					verified(false);
+					return rpc.close();
+				}
+				used.lanes.get(lane)?.close();
+				used.lanes.set(lane, rpc);
+				peer = used;
+				link.onClose(() => used.lanes.get(lane) === rpc && used.lanes.delete(lane));
+				verified(true);
+				this.log('lane.open', { peer: this.nameOf(used.id), lane });
+				this.wakeLanes();
+			})
+			.catch(() => (verified(false), rpc.close()));
+	}
+
+	private closeLanes(peer: Peer) {
+		for (const rpc of peer.lanes.values()) rpc.close();
+		peer.lanes.clear();
+		this.wakeLanes();
+	}
+
+	/** Lanes nobody used for a while are left (their connections end; the next use opens them again) */
+	private leaveIdleLanes() {
+		const busy = this.gate.busy || [...this.peers.values()].some((peer) => peer.running);
+		for (const [key, open] of this.laneRooms) {
+			const gone = !this.rooms.has(key.split('\n')[0]);
+			if (!gone && (open.used > this.now() - LANE_IDLE || (busy && key.endsWith('\nfiles')))) continue;
+			open.room.leave();
+			this.laneRooms.delete(key);
+		}
+	}
+
+	/** Answers the sync sessions of the device `who` names (`session.ts`); returns how to end it */
+	private serveSessions(handle: (method: string, handler: Handler) => void, who: () => string | null): () => void {
+		return serve(
+			{ handle },
+			{
+				tree: this.options.tree,
+				gate: this.gate,
+				who: () => (who() ? this.nameOf(who()!) : '?'),
+				onWrite: (path) => this.ownWrite(path),
+				scope: () => this.state.scope,
+				reach: (path) => inScope(path, this.state.scope),
+				allowDeletes: () => this.deletesAllowed(),
+				setup: () => !!this.state.setupPending,
+				allowFolders: () => [...this.allowedFolders],
+				free: () => this.free(),
+				limit: () => this.limit(),
+				room: async () => (await this.options.roomLeft?.().catch(() => null)) ?? null,
+				ledger: this.keeper,
+				onEnd: (summary) => {
+					const id = who();
+					if (!id) return;
+					this.setPending(id, summary.pendingDeletes);
+					this.setPendingFolders(id, summary.heldFolders ?? []);
+					this.emit();
+				},
+				log: (event, data) => this.log(event, { ...data, from: who() ? this.nameOf(who()!) : '?' })
+			}
+		);
+	}
+
+	/** Answers live requests on folders the other device doesn't sync: only what this device has, never the trash
+	 * or files still arriving */
+	private serveFolders(handle: (method: string, handler: Handler) => void): () => void {
+		return serveLive(handle, {
+			tree: this.options.tree,
+			resolve: (path) => (inScope(path, this.state.scope) && !inTrash(path) ? path : null),
+			trash: (path) => trashInTree(this.options.tree, path, this.now()),
+			untrash: (ref) => untrashInTree(this.options.tree, ref)
+		});
 	}
 
 	private now() {
@@ -285,31 +387,29 @@ export class Device {
 	async start() {
 		this.identity = await this.options.store.identity();
 		this.keeper.device = this.identity.id;
-		this.canPass = !!this.options.meeting || (!!this.options.direct && (await passSupported()));
 		this.state = await this.options.store.load();
 		this.state.invites = this.state.invites.filter((invite) => invite.expires > this.now());
 		this.group = resolve(this.state.ops, this.state.rooms);
-		this.options.meeting?.onLink((link, device) => this.attach(link, 'ticket', device));
-		this.offLocalFailure = this.options.network.onLocalFailure?.((address) => this.localFailed(address));
+		this.offState = this.options.network.onState?.((state) => {
+			if (state.state !== this.meetingState.state) this.log('network.state', { ...state });
+			this.meetingState = state;
+			this.emit();
+		});
 		this.log('device.start', { self: this.nameOf(this.identity.id), members: this.group ? [...this.group.members.keys()].map((id) => this.nameOf(id)) : [], scope: this.state.scope });
 		await this.connect();
 		await this.endExpired();
 		for (const share of this.shares()) await this.listenForShare(share);
 		// Stopped while starting (another tab took the lead): nothing keeps running
 		if (this.stopped) return;
-		// A guest that was connected comes back right now (this page reloaded): rooms announce themselves mostly in
-		// their first seconds, so the shares' rooms are entered anew twice while no guest is back yet
-		for (const delay of REANNOUNCE) this.reannounce.push(setTimeout(() => void this.rejoinShares(), delay));
 		this.interval = setInterval(() => {
 			this.scheduleAll(0);
 			void this.endExpired();
-			this.keepWaiting();
-			this.meetOthers();
+			this.leaveIdleLanes();
 		}, INTERVAL);
 		this.emit();
 	}
 
-	/** The rooms this device is in now (each is announced regularly: their number is what public relays limit) */
+	/** The rooms this device is in now (each is a connection to the meeting point) */
 	roomCount(): { devices: number; old: number; shares: number } {
 		return { devices: this.rooms.size, old: Math.max(0, this.rooms.size - (this.group?.room != null ? 1 : 0)), shares: this.shareRooms.size + this.wordRooms.size + this.pairRooms.size };
 	}
@@ -321,12 +421,8 @@ export class Device {
 
 	stop() {
 		this.stopped = true;
-		this.reannounce.forEach(clearTimeout);
 		clearInterval(this.interval);
-		clearTimeout(this.tellTimer);
-		clearTimeout(this.graceTimer);
-		clearTimeout(this.localTimer);
-		this.offLocalFailure?.();
+		this.offState?.();
 		this.leaveDevices();
 		for (const room of this.shareRooms.values()) room.leave();
 		this.shareRooms.clear();
@@ -340,11 +436,10 @@ export class Device {
 
 	/** Leaves the rooms of the group and of pairing and closes every connection to another device */
 	private leaveDevices() {
-		for (const room of [...this.rooms.values(), ...this.pairRooms.values()]) room.leave();
+		for (const room of [...this.rooms.values(), ...this.pairRooms.values(), ...[...this.laneRooms.values()].map((open) => open.room)]) room.leave();
 		this.rooms.clear();
-		this.hubRoom = null;
-		this.hubPeers = [];
-		this.hubVia = null;
+		this.laneRooms.clear();
+		this.roomSecrets = new Map();
 		this.pairRooms.clear();
 		for (const peer of [...this.spares.values()].flat()) peer.rpc.close();
 		this.spares.clear();
@@ -504,17 +599,6 @@ export class Device {
 		this.emit();
 	}
 
-	/** Enters the rooms of shares a guest used and isn't connected to now again (announced anew) */
-	private async rejoinShares() {
-		for (const share of this.shares()) {
-			if (this.stopped || !share.used || expired(share, this.now()) || this.guests.get(share.id)?.size) continue;
-			this.shareRooms.get(share.code)?.leave();
-			this.shareRooms.delete(share.code);
-			// A room still being left can't be entered yet: the next round (or the guest's own attempts) brings it back
-			await this.listenForShare(share).catch((e: unknown) => this.log('share.rejoin', { error: e instanceof Error ? e.message : String(e) }));
-		}
-	}
-
 	private async listenForShare(share: Share) {
 		if (this.shareRooms.has(share.code)) return;
 		const room = this.enter(await roomId('share', share.code), share.code);
@@ -633,7 +717,7 @@ export class Device {
 		if (this.state.removed) {
 			this.identity = await this.options.store.resetIdentity();
 			this.keeper.device = this.identity.id;
-			this.state = { ...this.state, removed: undefined, ops: [], rooms: undefined, devices: {}, log: [], vector: {}, hub: undefined };
+			this.state = { ...this.state, removed: undefined, ops: [], rooms: undefined, devices: {}, log: [], vector: {} };
 		}
 		const room = this.enter(await roomId('pair', code), code);
 		try {
@@ -704,7 +788,7 @@ export class Device {
 		this.ledger = null;
 		this.identity = await this.options.store.resetIdentity();
 		this.keeper.device = this.identity.id;
-		this.state = { ...this.state, ops: [], rooms: undefined, devices: {}, log: [], vector: {}, invites: [], removed: undefined, hub: undefined };
+		this.state = { ...this.state, ops: [], rooms: undefined, devices: {}, log: [], vector: {}, invites: [], removed: undefined };
 		this.group = null;
 		await this.save();
 		this.emit();
@@ -851,21 +935,18 @@ export class Device {
 				if (old.until > this.now() - OLD_ROOMS_FOR) wanted.set(await roomId('group', old.room), old.room);
 			}
 		}
+		this.roomSecrets = wanted;
 		for (const [id, room] of this.rooms) {
 			if (!wanted.has(id)) {
 				room.leave();
 				this.rooms.delete(id);
-				if (room === this.hubRoom) this.hubRoom = null;
 			}
 		}
+		this.leaveIdleLanes();
 		for (const [id, secret] of wanted) {
 			if (this.rooms.has(id)) continue;
-			// The current room goes to the hub first (a browser with a ticket); old rooms, pairing and shares stay on the relays
-			const room = id === current && this.options.direct && !this.stopped ? (this.hubRoom = new HubRoom(() => this.dialHub(), () => this.enter(id, secret))) : this.enter(id, secret);
-			room.onLink((link, peerId) => {
-				const direct = room instanceof HubRoom && peerId === 'hub';
-				this.attach(link, direct ? 'ticket' : 'relays', undefined, id !== current, direct ? undefined : peerId);
-			});
+			const room = this.enter(id, secret);
+			room.onLink((link, peerId) => this.attach(link, id, id !== current, peerId));
 			room.onUnreachable?.((peerId) => {
 				// The room names its own ids: the device is known when it signed in before
 				const device = this.met.get(peerId);
@@ -918,16 +999,12 @@ export class Device {
 		return { value: { ops: this.state.ops, rooms: this.state.rooms ?? {}, proof: await pairProof(code, 'inviter', fingerprints) } as unknown as Json };
 	}
 
-	/** A device connected (in a group room, through the hub or with its ticket – then it must be `expected`): sign in
-	 * both ways, then sync */
-	private attach(link: Link, found: Found = 'relays', expected?: string, oldRoom = false, roomPeer?: string) {
+	/** A device connected in a room of the group: sign in both ways, then sync */
+	private attach(link: Link, room: string, oldRoom = false, roomPeer?: string) {
 		const rpc = new Rpc(link);
 		const epoch = this.epoch;
 		const current = () => epoch === this.epoch && !this.state.removed;
 		let peerId: string | null = null;
-		/** This connection's device, also before it is the one used (`adopt`) */
-		let self: Peer | undefined;
-		let signed = false;
 		let verified!: (ok: boolean) => void;
 		const signedIn = new Promise<boolean>((resolveSignIn) => (verified = resolveSignIn));
 		const guarded = (handler: Handler): Handler => async (params, upload) => {
@@ -942,46 +1019,16 @@ export class Device {
 			const answer = await answerHello(this.identity, this.state.ops, (params as { nonce: string }).nonce, link.fingerprints());
 			return { value: answer as unknown as Json };
 		});
-		const release = serve(
-			{ handle },
-			{
-				tree: this.options.tree,
-				gate: this.gate,
-				who: () => (peerId ? this.nameOf(peerId) : '?'),
-				onWrite: (path) => this.ownWrite(path),
-				scope: () => this.state.scope,
-				reach: (path) => inScope(path, this.state.scope),
-				allowDeletes: () => this.deletesAllowed(),
-				setup: () => !!this.state.setupPending,
-				allowFolders: () => [...this.allowedFolders],
-				free: () => this.free(),
-				limit: () => this.limit(),
-				room: async () => (await this.options.roomLeft?.().catch(() => null)) ?? null,
-				ledger: this.keeper,
-				onEnd: (summary) => {
-					if (!peerId) return;
-					this.setPending(peerId, summary.pendingDeletes);
-					this.setPendingFolders(peerId, summary.heldFolders ?? []);
-					this.emit();
-				},
-				log: (event, data) => this.log(event, { ...data, from: peerId ? this.nameOf(peerId) : '?' })
-			}
-		);
-		link.onClose(release);
 		handle('changed', async () => {
 			if (peerId) this.scheduleById(peerId, 500);
 			this.options.onEvent?.({ type: 'remoteChanged' });
 		});
-		// Folders the other device doesn't sync: it opens them live from here (only what this device has, never the
-		// trash or files still arriving)
-		link.onClose(
-			serveLive(handle, {
-				tree: this.options.tree,
-				resolve: (path) => (inScope(path, this.state.scope) && !inTrash(path) ? path : null),
-				trash: (path) => trashInTree(this.options.tree, path, this.now()),
-				untrash: (ref) => untrashInTree(this.options.tree, ref)
-			})
-		);
+		// The other device needs a connection beside this one: this side enters its lane too
+		handle('lane.open', async (params) => {
+			const { lane, room } = params as { lane: string; room: string };
+			if (!LANES.includes(lane) || !this.enterLane(room, lane as Lane)) throw new Error('No such lane');
+			return { value: null };
+		});
 		handle('members', async (params) => {
 			const { ops, rooms } = params as unknown as { ops: Op[]; rooms?: Record<string, string> };
 			await this.mergeMembers(await verifyOps(ops ?? []), rooms);
@@ -992,11 +1039,6 @@ export class Device {
 			return { value: this.knowledge() as unknown as Json };
 		});
 		handle('sizes', async (params) => ({ value: (await this.folderSizes(params as string)) as unknown as Json }));
-		this.handleMeeting(
-			handle,
-			(method, handler) => rpc.handleNotice(method, (params, body) => void (signed && current() && handler(params, body))),
-			() => self
-		);
 
 		const fail = () => {
 			verified(false);
@@ -1017,12 +1059,8 @@ export class Device {
 				const check = await checkHello(answer, myNonce, link.fingerprints(), this.state.ops);
 				clearTimeout(timer);
 				if (epoch !== this.epoch) return fail();
-				// Never this device itself (a pass bent back to where it came from)
+				// Never this device itself (another tab of this browser that still runs it)
 				if (answer.id === this.identity.id) return fail();
-				if (check.ok && expected && answer.id !== expected) {
-					this.log('signIn.rejected', { peer: this.nameOf(answer.id), reason: 'not the ticket’s device' });
-					return fail();
-				}
 				if (!check.ok) {
 					this.log('signIn.rejected', { peer: answer.id ? this.nameOf(answer.id) : '?', reason: check.reason });
 					if (check.reason === 'version') {
@@ -1035,37 +1073,25 @@ export class Device {
 				}
 				peerId = answer.id;
 				if (roomPeer) this.met.set(roomPeer, peerId);
-				// A device reached without the hub's help: the local network lets connections through
-				if (found !== 'pass') this.localWorks();
 				this.outdated.delete(peerId);
 				this.newer.delete(peerId);
 				this.unreachable.delete(peerId);
-				// A pass never takes the place of a direct connection (both can come about at the same moment)
-				if (found === 'pass' && this.connectedDirectly(peerId)) return fail();
-				const peer: Peer = { id: peerId, rpc, link, syncing: null, found, rank: rankOf(found, oldRoom) };
-				self = peer;
+				const peer: Peer = { id: peerId, rpc, link, room, lanes: new Map(), syncing: null, rank: oldRoom ? 0 : 1 };
 				let closed = false;
 				link.onClose(() => {
 					closed = true;
 					this.log('peer.closed', { peer: this.nameOf(peer.id) });
 					clearTimeout(peer.timer);
+					this.closeLanes(peer);
 					this.unspare(peer);
 					if (this.peers.get(peer.id) !== peer) return;
 					this.peers.delete(peer.id);
-					const next = this.promote(peer);
-					if (peer.meets) {
-						if (next) next.meets = true;
-						this.tellMeeting();
-					}
-					this.endPasses(peer);
-					// Lost a device the hub can bring back (it is still there)
-					if (!next && !peer.hub && this.hubPeers.some((p) => p.id === peer.id)) setTimeout(() => this.meetOthers(), 2000);
+					this.promote(peer);
 					this.emit();
 				});
 				await this.mergeMembers(check.ops);
 				if (!this.group?.members.has(peerId)) return refuse();
 				verified(true);
-				signed = true;
 				const signedPeer = peerId;
 				peer.bindEnd = () => this.bindEnd(`device:${signedPeer}`, () => ({ kind: 'device', name: this.group?.members.get(signedPeer)?.name ?? '' }), rpc, link, handle);
 				// Only now, and only once the partner has signed us in too (its handlers wait for that): the room secrets,
@@ -1076,24 +1102,21 @@ export class Device {
 				}
 				const knowledge = (await rpc.call('knowledge', this.knowledge() as unknown as Json)) as unknown as Knowledge;
 				peer.live = !!knowledge.live;
-				peer.hub = !!knowledge.meet;
-				peer.pass = !!knowledge.pass;
 				await this.takeKnowledge(peerId, knowledge, false);
 				if (closed || !current()) return;
 				if (!this.adopt(peer)) {
-					this.log('peer.spare', { peer: this.nameOf(peerId), found, rank: peer.rank });
+					this.log('peer.spare', { peer: this.nameOf(peerId), rank: peer.rank });
 					return;
 				}
 				peer.bindEnd();
-				this.log('signIn.ok', { peer: this.nameOf(peerId), drives: this.drives(peerId), found });
+				this.log('signIn.ok', { peer: this.nameOf(peerId), drives: this.drives(peerId), oldRoom });
 				this.emit();
-				if (peer.hub) void this.fetchTicket(peer);
 				if (this.drives(peerId)) this.schedule(peer, 0);
 			})
 			.catch(fail);
 	}
 
-	/** A signed-in connection becomes the one used unless the device has a higher-ranked one (`rankOf`); the one it
+	/** A signed-in connection becomes the one used unless the device has a higher-ranked one (`Peer.rank`); the one it
 	 * replaces stays open as a spare (a session running on it ends there) */
 	private adopt(peer: Peer): boolean {
 		const used = this.peers.get(peer.id);
@@ -1103,12 +1126,12 @@ export class Device {
 		}
 		if (used) {
 			clearTimeout(used.timer);
-			if (used.meets) peer.meets = true;
-			this.endPasses(used);
+			this.closeLanes(used);
 			this.addSpare(used);
-			this.log('peer.spare', { peer: this.nameOf(used.id), found: used.found, rank: used.rank });
+			this.log('peer.spare', { peer: this.nameOf(used.id), rank: used.rank });
 		}
 		this.peers.set(peer.id, peer);
+		this.wakeLanes();
 		return true;
 	}
 
@@ -1119,8 +1142,9 @@ export class Device {
 		const next = list.reduce((best, peer) => (peer.rank >= best.rank ? peer : best));
 		this.unspare(next);
 		this.peers.set(next.id, next);
+		this.wakeLanes();
 		next.bindEnd?.();
-		this.log('peer.promoted', { peer: this.nameOf(next.id), found: next.found });
+		this.log('peer.promoted', { peer: this.nameOf(next.id), rank: next.rank });
 		if (this.drives(next.id)) this.schedule(next, 0);
 		return next;
 	}
@@ -1143,323 +1167,6 @@ export class Device {
 		this.spares.delete(id);
 		for (const peer of spares) peer.rpc.close();
 		this.peers.get(id)?.rpc.close();
-	}
-
-	// --- The local network ---
-
-	/** A connection to a device in the same network failed: after `LOCAL_FAILURES` within `LOCAL_HOLD` the view says
-	 * that the local network lets nothing through, until a device is reached directly or nothing failed for that long */
-	private localFailed(address?: string) {
-		if (this.stopped) return;
-		this.localAddress = address ?? this.localAddress;
-		const now = Date.now();
-		this.localFailures = [...this.localFailures.filter((time) => now - time < LOCAL_HOLD), now];
-		this.log('network.localFailed', { count: this.localFailures.length });
-		clearTimeout(this.localTimer);
-		this.localTimer = setTimeout(() => this.localWorks(), LOCAL_HOLD);
-		// The first one already names the address (the browser is asked for the local network, `local-network.ts`)
-		this.emit();
-	}
-
-	private localWorks() {
-		if (!this.localFailures.length) return;
-		this.localFailures = [];
-		clearTimeout(this.localTimer);
-		this.emit();
-	}
-
-	private get localBlocked(): boolean {
-		return this.localFailures.length >= LOCAL_FAILURES;
-	}
-
-	/** The hub's address in the local network, from this device's ticket */
-	private hubAddress(): string | undefined {
-		const host = this.state.hub?.ticket.hosts.find(([address]) => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(address));
-		return host && `${host[0]}:${host[1]}`;
-	}
-
-	// --- The hub as meeting point (`meet.ts`) ---
-
-	/** Reaches the hub with this device's ticket; null when there is none or the hub doesn't answer in time */
-	private async dialHub(): Promise<Link | null> {
-		const kept = this.state.hub;
-		const direct = this.options.direct;
-		if (!kept || !direct || !this.group?.members.has(kept.hub)) return null;
-		const started = Date.now();
-		try {
-			const link = await direct.dial(kept.ticket, DIAL_WAIT);
-			this.log('hub.reached', { hub: this.nameOf(kept.hub), ms: Date.now() - started });
-			return link;
-		} catch (e) {
-			const tries = (kept.tries ?? 0) + 1;
-			this.log('hub.notReached', { hub: this.nameOf(kept.hub), error: e instanceof Error ? e.message : String(e), tries });
-			// The hub may only have been away for a moment (asleep, the network not up yet): the ticket is tried at the
-			// next starts too, and forgotten after `DIAL_TRIES` – every try makes the start wait (a sign-in through the
-			// relays brings a new one meanwhile)
-			if (this.state.hub === kept) {
-				this.state.hub = tries < DIAL_TRIES ? { ...kept, tries } : undefined;
-				await this.save();
-			}
-			return null;
-		}
-	}
-
-	/** Leaves this device's certificate with a hub and keeps the ticket it gives for next time (on every sign-in: a
-	 * ticket is used once) */
-	private async fetchTicket(peer: Peer) {
-		const direct = this.options.direct;
-		if (!direct) return;
-		// Asking for a new ticket ends the hub's waiting connection – not while it is being dialed
-		await this.hubRoom?.dialing;
-		if (this.peers.get(peer.id) !== peer) return;
-		try {
-			const fingerprint = await direct.fingerprint();
-			const ticket = ticketOf(await peer.rpc.call('meet.ticket', { fingerprint }));
-			if (this.peers.get(peer.id) !== peer) return;
-			this.state.hub = ticket ? { hub: peer.id, ticket } : undefined;
-			this.log('hub.ticket', { hub: this.nameOf(peer.id), ticket: !!ticket });
-			await this.save();
-		} catch (e) {
-			this.log('hub.ticket', { hub: this.nameOf(peer.id), error: e instanceof Error ? e.message : String(e) });
-		}
-	}
-
-	/** The requests of the meeting point on a signed-in connection: a hub hands out tickets and passes offers on, a
-	 * browser hears who else is there and answers offers – only ever between members of the group */
-	private handleMeeting(
-		handle: (method: string, handler: Handler) => void,
-		notice: (method: string, handler: (params: Json, body: Uint8Array) => void) => void,
-		peerOf: () => Peer | undefined
-	) {
-		const { meeting, direct } = this.options;
-		const refused = () => new Error('Refused');
-		if (meeting) {
-			handle('meet.ticket', async (params) => {
-				const peer = peerOf();
-				const fingerprint = fingerprintOf((params as { fingerprint?: unknown } | null)?.fingerprint);
-				if (!peer || !fingerprint || !this.group?.members.has(peer.id)) throw refused();
-				peer.meets = true;
-				// Asked on a connection not (yet) used: the one used meets too
-				const used = this.peers.get(peer.id);
-				if (used) used.meets = true;
-				this.tellMeeting();
-				return { value: (await meeting.ticket(peer.id, fingerprint)) as unknown as Json };
-			});
-			handle('meet.connect', async (params) => {
-				const peer = peerOf();
-				const { to, offer } = (params ?? {}) as { to?: unknown; offer?: unknown };
-				const target = typeof to === 'string' ? this.peers.get(to) : undefined;
-				if (!peer?.meets || !target?.meets || target === peer || typeof offer !== 'string' || offer.length > 20_000) throw refused();
-				if (!this.group?.members.has(peer.id) || !this.group.members.has(target.id)) throw refused();
-				return { value: await target.rpc.call('meet.offer', { from: peer.id, offer }) };
-			});
-			notice('meet.pass', (params, body) => {
-				const peer = peerOf();
-				if (peer) this.passOn(peer, params, body);
-			});
-		}
-		if (direct) {
-			handle('meet.online', async (params) => {
-				const hub = peerOf();
-				if (!hub?.hub) throw refused();
-				this.hubVia = hub;
-				this.hubPeers = (Array.isArray(params) ? params : []).flatMap((p) => {
-					const { id, direct, pass } = (p ?? {}) as { id?: unknown; direct?: unknown; pass?: unknown };
-					return typeof id === 'string' ? [{ id, direct: direct === true, pass: pass === true }] : [];
-				});
-				const now = this.now();
-				for (const id of [...this.listedSince.keys()]) if (!this.hubPeers.some((p) => p.id === id)) this.listedSince.delete(id);
-				for (const p of this.hubPeers) if (!this.listedSince.has(p.id)) this.listedSince.set(p.id, now);
-				clearTimeout(this.graceTimer);
-				this.graceTimer = setTimeout(() => this.meetOthers(), RELAYS_GRACE + 500);
-				this.meetOthers();
-			});
-			handle('meet.offer', async (params) => {
-				const hub = peerOf();
-				const { from, offer } = (params ?? {}) as { from?: unknown; offer?: unknown };
-				if (!hub?.hub || typeof from !== 'string' || typeof offer !== 'string' || from === this.identity.id || !this.group?.members.has(from)) throw refused();
-				if (this.connectedDirectly(from)) throw new Error('Connected already');
-				const { answer, link } = await direct.accept(offer, CALL_WAIT);
-				link.then(
-					(made) => this.attach(made, 'hub'),
-					(e: unknown) => this.notMet(from, e)
-				);
-				return { value: answer };
-			});
-			notice('meet.pass', (params, body) => {
-				const hub = peerOf();
-				if (hub?.hub) this.passReceived(hub, params, body);
-			});
-		}
-	}
-
-	/** Connected to `id` other than through a pass */
-	private connectedDirectly(id: string) {
-		const peer = this.peers.get(id);
-		return !!peer && peer.found !== 'pass';
-	}
-
-	/** Connects this device through the hub with those there it has no connection to. Who starts: a device that reached
-	 * the hub directly, towards one on the relays, or the smaller ID of two direct ones. Two on the relays meet there –
-	 * when they haven't after `RELAYS_GRACE`, the smaller ID opens a pass. A device connected through a pass only is
-	 * tried directly again now and then (a direct connection replaces the pass). */
-	private meetOthers() {
-		const { direct } = this.options;
-		const via = this.hubVia;
-		if (!direct || !via || this.peers.get(via.id) !== via) return;
-		const mine = !!this.hubRoom?.direct;
-		for (const other of this.hubPeers) {
-			if (other.id === this.identity.id || this.connectedDirectly(other.id) || this.calling.has(other.id) || !this.group?.members.has(other.id)) continue;
-			if (!mine && !other.direct) {
-				if (this.identity.id < other.id && this.now() - (this.listedSince.get(other.id) ?? this.now()) >= RELAYS_GRACE) this.openPass(other.id);
-				continue;
-			}
-			if (!mine || (other.direct && this.identity.id > other.id)) continue;
-			const passed = this.peers.get(other.id)?.found === 'pass';
-			if ((this.callFailed.get(other.id) ?? -Infinity) > this.now() - (passed ? CALL_AGAIN_PASSED : CALL_AGAIN)) continue;
-			this.calling.add(other.id);
-			this.log('meet.call', { peer: this.nameOf(other.id) });
-			direct
-				.call(async (offer) => String(await via.rpc.call('meet.connect', { to: other.id, offer })), CALL_WAIT)
-				.then(
-					(link) => {
-						this.callFailed.delete(other.id);
-						this.attach(link, 'hub');
-					},
-					(e: unknown) => this.notMet(other.id, e, true)
-				)
-				.finally(() => this.calling.delete(other.id));
-		}
-	}
-
-	/** No direct connection came about through the hub; the side that called opens a pass instead (it alone surely
-	 * knows: the offer may not have reached the other side) */
-	private notMet(id: string, e: unknown, called = false) {
-		this.log('meet.failed', { peer: this.nameOf(id), error: e instanceof Error ? e.message : String(e) });
-		this.callFailed.set(id, this.now());
-		if (this.peers.has(id)) return;
-		this.unreachable.add(id);
-		this.emit();
-		if (called) this.openPass(id);
-	}
-
-	/** Sends towards `to` through the hub `via`, for pass `s` */
-	private passWire(via: Peer, to: string, s: string) {
-		return (type: PassType, body?: Uint8Array, count?: number) => via.rpc.notice('meet.pass', { to, s, t: type, ...(count !== undefined && { n: count }) }, body);
-	}
-
-	/** Opens a pass to `id` through the hub (both ends take part, no connection to it yet) */
-	private openPass(id: string) {
-		const via = this.hubVia;
-		if (!this.canPass || !via?.pass || this.peers.get(via.id) !== via || this.peers.has(id)) return;
-		if (!this.hubPeers.some((p) => p.id === id && p.pass) || [...this.passEnds.values()].some((p) => p.peer === id)) return;
-		const s = crypto.randomUUID();
-		const end = new PassEnd(this.passWire(via, id, s));
-		this.passEnds.set(s, { end, peer: id, via });
-		this.log('pass.open', { peer: this.nameOf(id) });
-		end.start().then(
-			(link) => this.attachPass(s, link),
-			(e: unknown) => {
-				this.passEnds.delete(s);
-				end.close();
-				this.log('pass.failed', { peer: this.nameOf(id), error: e instanceof Error ? e.message : String(e) });
-			}
-		);
-	}
-
-	private attachPass(s: string, link: Link) {
-		link.onClose(() => this.passEnds.delete(s));
-		this.attach(link, 'pass');
-	}
-
-	/** A browser: what the hub passed on for one of its passes, or the opening of a new one */
-	private passReceived(hub: Peer, params: Json, body: Uint8Array) {
-		const { from, s, t, n } = (params ?? {}) as { from?: unknown; s?: unknown; t?: unknown; n?: unknown };
-		if (typeof from !== 'string' || typeof s !== 'string' || !PASS_TYPES.includes(t as PassType)) return;
-		const count = typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 ? n : undefined;
-		const known = this.passEnds.get(s);
-		if (t !== 'open') {
-			if (known && known.peer === from && known.via === hub) known.end.receive(t as PassType, body, count);
-			return;
-		}
-		const wire = this.passWire(hub, from, s);
-		if (known || !this.canPass || from === this.identity.id || !this.group?.members.has(from) || this.connectedDirectly(from)) return void wire('close').catch(() => {});
-		const end = new PassEnd(wire);
-		this.passEnds.set(s, { end, peer: from, via: hub });
-		end.accept(body).then(
-			(link) => this.attachPass(s, link),
-			() => {
-				this.passEnds.delete(s);
-				end.close();
-			}
-		);
-	}
-
-	/** The hub: passes a frame of a pass on to its other end – only between signed-in members that take part, with at
-	 * most `PASS_HELD` bytes held per pass (an end that sends more than it may loses the pass) */
-	private passOn(peer: Peer, params: Json, body: Uint8Array) {
-		const { to, s, t, n } = (params ?? {}) as { to?: unknown; s?: unknown; t?: unknown; n?: unknown };
-		if (typeof s !== 'string' || s.length > 64 || !PASS_TYPES.includes(t as PassType)) return;
-		const forward = (target: Peer, type: PassType, data?: Uint8Array) =>
-			target.rpc.notice('meet.pass', { from: peer.id, s, t: type, ...(typeof n === 'number' && { n }) }, data);
-		const refuse = () => void peer.rpc.notice('meet.pass', { from: typeof to === 'string' ? to : '', s, t: 'close' }).catch(() => {});
-		const member = (id: string) => !!this.group?.members.has(id);
-		if (t === 'open') {
-			const target = typeof to === 'string' ? this.peers.get(to) : undefined;
-			const count = (id: string) => [...this.passes.values()].filter((p) => p.ends.includes(id)).length;
-			if (!peer.meets || !peer.pass || !target?.meets || !target.pass || target === peer || !member(peer.id) || !member(target.id)) return refuse();
-			if (body.length > PASS_KEY || this.passes.has(s) || count(peer.id) >= MAX_PASSES || count(target.id) >= MAX_PASSES) return refuse();
-			this.passes.set(s, { ends: [peer.id, target.id], held: 0 });
-			this.log('pass.on', { from: this.nameOf(peer.id), to: this.nameOf(target.id) });
-			void forward(target, 'open', body).catch(() => {});
-			return;
-		}
-		const pass = this.passes.get(s);
-		// A pass that is gone (or never was this device's): its end hears so
-		if (!pass || !pass.ends.includes(peer.id)) return t === 'close' ? undefined : refuse();
-		const target = this.peers.get(pass.ends[0] === peer.id ? pass.ends[1] : pass.ends[0]);
-		if (t === 'close' || !target || (t === 'accept' && body.length > PASS_KEY) || pass.held + body.length > PASS_HELD) {
-			this.passes.delete(s);
-			if (target) void forward(target, 'close').catch(() => {});
-			if (t !== 'close') refuse();
-			return;
-		}
-		pass.held += body.length;
-		const done = () => void (pass.held -= body.length);
-		forward(target, t as PassType, body).then(done, done);
-	}
-
-	/** A connection went: the passes through it end (the hub tells the other ends) */
-	private endPasses(peer: Peer) {
-		for (const p of this.passEnds.values()) if (p.via === peer) p.end.close();
-		for (const [s, pass] of this.passes) {
-			if (!pass.ends.includes(peer.id)) continue;
-			this.passes.delete(s);
-			const other = this.peers.get(pass.ends[0] === peer.id ? pass.ends[1] : pass.ends[0]);
-			void other?.rpc.notice('meet.pass', { from: peer.id, s, t: 'close' }).catch(() => {});
-		}
-	}
-
-	/** The hub tells every device that meets through it who else does (shortly after a change, once for several) */
-	private tellMeeting() {
-		if (!this.options.meeting) return;
-		clearTimeout(this.tellTimer);
-		this.tellTimer = setTimeout(() => {
-			const meeting = [...this.peers.values()].filter((peer) => peer.meets);
-			for (const peer of meeting) {
-				const others = meeting.filter((other) => other !== peer).map((other) => ({ id: other.id, direct: other.found === 'ticket', pass: !!other.pass }));
-				peer.rpc.call('meet.online', others).catch(() => {});
-			}
-		}, 300);
-	}
-
-	/** The hub waits only for members seen within `MEET_FOR` */
-	private keepWaiting() {
-		const { meeting } = this.options;
-		if (!meeting) return;
-		const since = this.now() - MEET_FOR;
-		const members = [...(this.group?.members.keys() ?? [])];
-		meeting.keep(new Set(members.filter((id) => id !== this.identity.id && (this.peers.has(id) || (this.state.devices[id]?.lastSeen ?? 0) > since))));
 	}
 
 	/** This device drives the sync with `peer` (the smaller ID drives) */
@@ -1506,7 +1213,7 @@ export class Device {
 			const allow = this.deletesAllowed();
 			this.log('session.start', { peer: this.nameOf(peer.id), base: base.size, theirScope: info?.scope ?? [] });
 			began = Date.now();
-			result = await drive(peer.rpc, {
+			result = await drive(await this.lane(peer, 'files'), {
 				tree: this.options.tree,
 				gate: this.gate,
 				who: this.nameOf(peer.id),
@@ -1610,7 +1317,6 @@ export class Device {
 			this.state.removed = true;
 			this.leaveDevices();
 		}
-		this.keepWaiting();
 		this.touchSelf();
 		await this.save();
 		this.emit();
@@ -1619,18 +1325,14 @@ export class Device {
 	// --- What devices know ---
 
 	private knowledge(): Knowledge {
-		return { log: this.state.log, vector: this.state.vector, scope: this.state.scope, devices: this.state.devices, live: true, ...(this.options.meeting && { meet: true }), ...(this.canPass && { pass: true }) };
+		return { log: this.state.log, vector: this.state.vector, scope: this.state.scope, devices: this.state.devices, live: true };
 	}
 
 	/** Merges what another device knows; `synced`: right after a sync without failures with it */
 	private async takeKnowledge(peer: string, theirs: Knowledge, synced: boolean) {
 		const now = this.now();
 		const connected = this.peers.get(peer);
-		if (connected) {
-			connected.live = !!theirs.live;
-			connected.hub = !!theirs.meet;
-			connected.pass = !!theirs.pass;
-		}
+		if (connected) connected.live = !!theirs.live;
 		const log = mergeLogs(this.state.log, theirs.log ?? []);
 		this.state.log = log;
 		this.state.devices = mergeDevices(this.state.devices, theirs.devices ?? {}, peer);
@@ -1694,11 +1396,11 @@ export class Device {
 	}
 
 	/** How the connections to the other devices run (diagnostics) */
-	async connectionStats(): Promise<{ id: string; name: string; connection: string; rtt: number | null; found: Found }[]> {
+	async connectionStats(): Promise<{ id: string; name: string; connection: string; rtt: number | null }[]> {
 		return Promise.all(
 			[...this.peers.values()].map(async (peer) => {
 				const stats = (await peer.link.stats?.().catch(() => null)) ?? { type: 'unknown', rtt: null };
-				return { id: peer.id, name: this.group?.members.get(peer.id)?.name ?? '', connection: stats.type, rtt: stats.rtt, found: peer.found };
+				return { id: peer.id, name: this.group?.members.get(peer.id)?.name ?? '', connection: stats.type, rtt: stats.rtt };
 			})
 		);
 	}
@@ -1719,14 +1421,14 @@ export class Device {
 			const peer = this.liveSessions.get(session);
 			if (!peer || this.peers.get(peer.id) !== peer) throw new FilesError('offline', '/');
 			if (method !== 'live.chunk') this.liveSessions.delete(session);
-			return rpcLiveCall(peer.rpc)(method, params, upload);
+			return rpcLiveCall(await this.lane(peer, 'folders'))(method, params, upload);
 		}
 		const path = p.path ?? p.from ?? '/';
 		const candidates = await this.liveCandidates(path);
 		let last: unknown = null;
 		for (const peer of candidates) {
 			try {
-				const result = await rpcLiveCall(peer.rpc)(method, params, upload);
+				const result = await rpcLiveCall(await this.lane(peer, 'folders'))(method, params, upload);
 				if (method === 'live.open') this.liveSessions.set(result.value as string, peer);
 				return result;
 			} catch (e) {
@@ -1809,7 +1511,6 @@ export class Device {
 				self,
 				online: self || !!peer,
 				unreachable: !peer && this.unreachable.has(id),
-				throughHub: peer?.found === 'pass',
 				outdated: this.outdated.has(id),
 				newer: this.newer.has(id),
 				syncing: peer?.syncing ?? null,
@@ -1827,8 +1528,7 @@ export class Device {
 			self: { id: this.identity.id, name: group.members.get(this.identity.id)?.name ?? '' },
 			devices,
 			behind: devices.some((d) => d.missing?.ahead),
-			localBlocked: this.localBlocked,
-			localAddress: this.localFailures.length ? (this.localAddress ?? this.hubAddress()) : undefined
+			meeting: this.meetingState
 		};
 	}
 
@@ -1892,8 +1592,4 @@ export interface Knowledge {
 	syncedWith?: string;
 	/** Answers live requests: folders another device doesn't sync can be opened from it */
 	live?: boolean;
-	/** A hub that meets devices (`meet.ts`): it hands out tickets and connects devices with each other */
-	meet?: boolean;
-	/** Takes part in passes through the hub (`pass.ts`) */
-	pass?: boolean;
 }

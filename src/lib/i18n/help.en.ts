@@ -70,7 +70,7 @@ const help = {
 						},
 						devices: {
 							title: 'On your other devices',
-							text: 'Connect your phone, laptop or tablet in Files under “Your devices”: the files then sync directly between them, without a cloud. Each device keeps a full copy.',
+							text: 'Connect your phone, laptop or tablet in Files under “Your devices”: the files then sync between them, encrypted from device to device. Each device keeps a full copy.',
 							link: { href: '/help/sync', label: 'Sync between your devices' }
 						},
 						download: {
@@ -98,14 +98,14 @@ const help = {
 
 		sync: {
 			title: 'Sync between your devices',
-			summary: 'Connect your phone, laptop and tablet – directly, encrypted, without a cloud',
+			summary: 'Connect your phone, laptop and tablet – encrypted from device to device, without an account',
 			topics: {
 				basics: {
 					title: 'How it works',
 					items: {
-						direct: {
-							title: 'Directly between your devices',
-							text: 'Your devices exchange their files directly with each other, encrypted, without a cloud and without an account. Each device keeps a full copy of the synced files and works without the others.'
+						meeting: {
+							title: 'Encrypted from device to device',
+							text: 'Your devices exchange their files encrypted, without an account. They meet at a meeting point that is part of the in-browser website: it passes the data on, can’t read it and stores nothing. So it works from any network that reaches the website – at home, on mobile data, in a company network – with nothing to set up. Each device keeps a full copy of the synced files and works without the others.'
 						},
 						connected: {
 							title: 'Only My files',
@@ -119,7 +119,7 @@ const help = {
 						},
 						hub: {
 							title: 'Always on: the hub',
-							text: 'A small program for a computer or home server that joins your devices like a browser and keeps the files in an ordinary folder. Changes then travel even when your other devices are never online at the same time. Your devices also find each other through it – faster and without the public relays.',
+							text: 'A small program for a computer or home server that joins your devices like a browser and keeps the files in an ordinary folder. Changes then travel even when your other devices are never online at the same time.',
 							link: { href: '/help/hub', label: 'Set up a hub' }
 						},
 						browsers: {
@@ -190,7 +190,7 @@ const help = {
 						},
 						large: {
 							title: 'Large new folders wait',
-							text: 'When a new folder would come to a device and it is larger than the size in the settings, or doesn’t fit into the browser’s free space, it waits: the sync dialog in Files says “New folder … waits for your confirmation”, the footer of every tool “New folder … waits”. Everything else keeps syncing. The same applies to the folder on your computer: there, what comes into the browser counts. A hub never waits, it has the disk to itself.',
+							text: 'When a new folder would come to a device and it is larger than the size in the settings, or doesn’t fit into the browser’s free space, it waits: the side panel “Sync” in Files says “New folder … waits for your confirmation”, the footer of every tool “New folder … waits”. Everything else keeps syncing. The same applies to the folder on your computer: there, what comes into the browser counts. A hub never waits, it has the disk to itself.',
 							options: {
 								sync: { label: 'Sync', text: 'The folder comes to this device after all.' },
 								exclude: { label: 'Exclude', text: 'This device leaves the folder out (it stays on the other devices, and here it opens live). For the folder on your computer: it stays in both places and just isn’t synced.' }
@@ -243,16 +243,16 @@ const help = {
 					items: {
 						encrypted: {
 							title: 'Encrypted end to end',
-							text: 'Files travel directly between your devices over encrypted connections (WebRTC). Each device has its own key pair that never leaves it; a device only joins with a one-time key from one of your devices.'
+							text: 'Files travel encrypted from device to device: only your devices have the keys, and the meeting point that passes them on can’t read them. Each device has its own key pair that never leaves it; a device only joins with a one-time key from one of your devices.'
 						},
 						atRest: {
 							title: 'On the devices themselves',
 							text: 'On each device – in the browser, in the synced folder on your computer, on a hub – the files lie as they are, readable to whoever gets at that device. For what should stay unreadable there, use an encrypted folder: only its encrypted form ever travels and is stored, and it opens only with its password.',
 							link: { href: '/help/connected#encrypted', label: 'Encrypted folders' }
 						},
-						relays: {
+						meeting: {
 							title: 'What third parties see',
-							text: 'With a hub, your devices look for it where they last reached it and find each other through it; nobody else takes part. Without a hub, or when it can’t be reached, devices post encrypted connection offers on public Nostr relays to find each other. The relays see IP addresses and timing, but not your files, file names or device names. STUN servers of Cloudflare and Google tell each device its public address (it asks both, so one failing doesn’t keep your devices apart); they see the address, nothing else.',
+							text: 'Every device – a hub too – keeps a connection to the meeting point of your devices, which Cloudflare runs as part of the website. It sees the IP address, the time and the amount of data, but not your files, file names or device names, and it stores nothing. Your devices don’t see each other’s IP address.',
 							link: { href: '/data-protection', label: 'Who sees what' }
 						}
 					}
@@ -260,15 +260,18 @@ const help = {
 				trouble: {
 					title: 'When devices don’t connect',
 					items: {
-						localNetwork: {
-							title: '“This browser can’t reach devices in your network”',
-							text: 'Shown in the device list and in the sync symbol’s menu when connections to devices in your own network keep failing while the internet works. Devices then connect through a hub at best (“connected through the hub”), or not at all. On Android 17 and later the system lets an app into the local network only with the permission “Nearby devices” – also the browser, and an update of the browser can bring this about from one day to the next. in-browser makes the browser ask for it by itself, once, as soon as a device in your network isn’t reached; “Allow access” in the device list (Files → “Sync settings”) asks again. Did you say no, or does no question come? Then give it in the system settings: “Apps” → your browser → “Permissions” → “Nearby devices” → “Allow”. The devices connect within a minute after that. If the permission is there, the Wi-Fi may keep its devices apart (guest networks, “client isolation” in the router).',
-							tip: 'It worked until recently and the devices are in the same Wi-Fi? Check the browser’s permission first. It never worked in this Wi-Fi? Look at the router’s setting for guests or isolated devices.'
+						meetingUnreachable: {
+							title: '“The meeting point of your devices can’t be reached”',
+							text: 'Shown in the device list in Files (with “More about this”) and in the menu of the sync symbol at the bottom right, which then shows the warning symbol. This device doesn’t reach the meeting point, so nothing syncs with your other devices right now. It is tried again by itself – check your internet connection. Your files on this device stay usable, and what was missed is caught up afterwards.'
+						},
+						meetingPaused: {
+							title: '“Syncing with your devices is paused until …”',
+							text: 'The meeting point is free and limited: it passes on at most 5 GB a day for your group of devices and 20 GB a day for one internet address (usually all devices behind the same router). Once that is used up, syncing pauses until the next day – the day changes at 00:00 UTC, the message names the time – and then goes on by itself. Nothing is lost, and there is nothing you have to do.',
+							tip: 'Large amounts – recordings, archives? Leave such folders out on devices that don’t need them (“Choose folders”), or carry them with a folder on your computer that your own sync program covers.'
 						},
 						unreachable: {
-							title: '“Online, but can’t be reached”',
-							text: 'Both devices are online, but the network blocks direct connections – often mobile data, company or hotel networks. There is no relay server of ours for files. With a hub that both devices reach, they connect through it instead: the device list then says “connected through the hub”. That is slower than a direct connection, and the files pass through your hub encrypted, so it can’t read them. Without a hub, try the same Wi-Fi, or set up a hub at home with forwarded ports: devices can reach it from almost anywhere.',
-							tip: 'Seeing “connected through the hub” often? Everything works, only slower. Put both devices into the same Wi-Fi when you move large files.'
+							title: '“online, but not reachable”',
+							text: 'Both devices reach the meeting point, but no connection between them came about yet. It is tried again by itself; nothing has to be set up in your network. If it stays that way, look at “Diagnostics” below.'
 						},
 						outdated: {
 							title: '“Needs an update” or “Runs a newer version”',
@@ -276,7 +279,7 @@ const help = {
 						},
 						diagnostics: {
 							title: 'Diagnostics',
-							text: 'In Files, “Your devices” → “How it works” → “For experts” shows how each device is connected, whether it was found through the hub or the relays, and whether the relays are reachable. “Copy diagnostics” copies it for a bug report.'
+							text: 'In Files, “Your devices” → “How it works” → “For experts” shows whether the meeting point is reached and how each device is connected. “Copy diagnostics” copies it for a bug report.'
 						}
 					}
 				}
@@ -428,11 +431,11 @@ const help = {
 						},
 						valid: {
 							title: 'How long and for whom',
-							text: 'When you share, you choose how long it lasts: an hour, a day (default), a week, or until you end it – a forgotten share ends by itself. One browser at a time can use it: while a guest is connected, a second browser is told the share is open in another browser and tries again by itself. So whoever has the link gets in while nobody else is – give it only to your guest and end shares you no longer need. Keep in-browser open on this device until the guest has everything and whenever changes should travel – in the same Wi-Fi the connection is fastest and most reliable. What the guest already has stays usable there while this device is away.'
+							text: 'When you share, you choose how long it lasts: an hour, a day (default), a week, or until you end it – a forgotten share ends by itself. One browser at a time can use it: while a guest is connected, a second browser is told the share is open in another browser and tries again by itself. So whoever has the link gets in while nobody else is – give it only to your guest and end shares you no longer need. Keep in-browser open on this device until the guest has everything and whenever changes should travel. What the guest already has stays usable there while this device is away.'
 						},
 						guest: {
 							title: 'As a guest',
-							text: 'A link to a share asks first (“Open this share?”): opening it connects your browser directly to the device of whoever made the link and copies what is shared onto yours – so choose “Open share” only when you know who the link is from. If another share is open in this browser, it is closed and its copy deleted; the question says so. A shared folder then appears in Files in the panel “Folders” below My files as “Folder from” whoever shares it – the name from their settings (“Profile” → “Your name”), else their device’s –, with a lock if you may only view – then the menus there have no “Cut”, “Duplicate”, “Move to …”, “Rename” or “Delete”, and nothing can be dropped or uploaded into it. You can open the files in every tool, download them or copy them into your own files. What is shared is copied into your browser and kept in sync with the sharing device; a line above the list says what is happening (“Fetching the share …”, or that the sharing device can’t be reached right now – then you see the share as it last was and can go on using it). Before a share that is large (1 GB by default, the setting “Ask before syncing new folders larger than” under “Sync”) or doesn’t fit your browser’s free storage is fetched, you are asked: “Fetch” starts it. Your browser remembers the share – also after it was closed – until it ends, runs out or you choose “Disconnect”. When the sharing device ends it, you see “The share has ended.” right away and its copy is deleted from your browser – “Remove” takes the entry away; what you copied into your own files stays.'
+							text: 'A link to a share asks first (“Open this share?”): opening it connects your browser to the device of whoever made the link and copies what is shared onto yours – so choose “Open share” only when you know who the link is from. If another share is open in this browser, it is closed and its copy deleted; the question says so. A shared folder then appears in Files in the panel “Folders” below My files as “Folder from” whoever shares it – the name from their settings (“Profile” → “Your name”), else their device’s –, with a lock if you may only view – then the menus there have no “Cut”, “Duplicate”, “Move to …”, “Rename” or “Delete”, and nothing can be dropped or uploaded into it. You can open the files in every tool, download them or copy them into your own files. What is shared is copied into your browser and kept in sync with the sharing device; a line above the list says what is happening (“Fetching the share …”, or that the sharing device can’t be reached right now – then you see the share as it last was and can go on using it). Before a share that is large (1 GB by default, the setting “Ask before syncing new folders larger than” under “Sync”) or doesn’t fit your browser’s free storage is fetched, you are asked: “Fetch” starts it. Your browser remembers the share – also after it was closed – until it ends, runs out or you choose “Disconnect”. When the sharing device ends it, you see “The share has ended.” right away and its copy is deleted from your browser – “Remove” takes the entry away; what you copied into your own files stays.'
 						},
 						copies: {
 							title: 'What stays with the guest',
@@ -441,7 +444,7 @@ const help = {
 						},
 						live: {
 							title: 'Live with a guest or your devices',
-							text: 'When the guest – or one of your own devices – starts something live with what you share, e.g. presents a PDF or plays pictures in the Media Player, every in-browser tool on your side says so in a message (“Your guest presents …”) with the way in (“Remote control”) – in a tab that was in the back as soon as you come back to it; while it lasts, the menu of the sync symbol at the bottom right lists it too. These live connections are direct between the two browsers like the share itself and need in-browser open on both. The page you open for it takes over the connections of this browser from its other tabs, so a phone keeps them even when those tabs sleep.',
+							text: 'When the guest – or one of your own devices – starts something live with what you share, e.g. presents a PDF or plays pictures in the Media Player, every in-browser tool on your side says so in a message (“Your guest presents …”) with the way in (“Remote control”) – in a tab that was in the back as soon as you come back to it; while it lasts, the menu of the sync symbol at the bottom right lists it too. These live connections go through the meeting point like the share itself, on connections of their own – a large transfer doesn’t hold them up – and need in-browser open on both. The page you open for it takes over the connections of this browser from its other tabs, so a phone keeps them even when those tabs sleep.',
 							link: { href: '/help/pdf-editor#present', label: 'Presenting with a remote control' }
 						},
 						end: {
@@ -464,8 +467,9 @@ const help = {
 							text: 'Your devices only sync while at least two of them have in-browser open. The hub is a small program for a computer or home server that is always on: it joins your devices like a browser and keeps the files in an ordinary folder. Changes then reach your other devices even when they are never online at the same time, and you can work in that folder with any program.'
 						},
 						meeting: {
-							title: 'Where your devices meet',
-							text: 'Each device remembers where it last reached the hub and looks for it there first when the page opens – directly, usually within a fraction of a second. Through the hub it finds your other devices that are online, so they connect without the public relays. If the hub can’t be reached there – switched off, restarted, or at a new address – devices find each other through the public relays as before and learn the new way to the hub there; after a restart of the hub that happens once. Adding a device and sharing with guests always go through the relays. The hub has room for about 12 devices this way; further ones find it through the relays. When two of your devices can’t connect directly – a network that blocks it –, the hub passes their data on, encrypted so that only they can read it; a direct connection takes over as soon as one works.'
+							title: 'Through the meeting point',
+							text: 'The hub keeps a connection to the meeting point of your devices, as a browser does, and meets them there. Nothing has to be opened or forwarded for it – it only needs to reach the website. What it exchanges is encrypted from device to device and counts towards the amount of data the meeting point passes on per day.',
+							link: { href: '/help/sync#trouble', label: 'When syncing pauses' }
 						},
 						needs: {
 							title: 'What you need',
@@ -508,7 +512,7 @@ const help = {
 						},
 						service: {
 							title: '3. Keep it running',
-							text: 'Installs a background service: a systemd user service on Linux, a task at logon on Windows. It also allows the hub’s ports in the computer’s firewall (ufw or firewalld on Linux, the Windows firewall) – for that it asks once for your password or Windows’ permission.',
+							text: 'Installs a background service: a systemd user service on Linux, a task at logon on Windows.',
 							code: 'in-browser-hub install home',
 							tip: 'On Linux, a user service stops when you log out. On a server, allow it to keep running with “loginctl enable-linger $USER”.'
 						},
@@ -518,8 +522,8 @@ const help = {
 							options: {
 								pair: { label: 'pair <name>', text: 'Adds a new instance as a device and asks for the link from “Add device”. “--folder <dir>” picks the synced folder (default: inside the data folder), “--name <device name>” the name your devices see, “--exclude <folder>” leaves a folder of My files out (repeat it for more, e.g. “--exclude Videos --exclude Photos/2019”). Without “--exclude” the computer gets everything.' },
 								run: { label: 'run <name>', text: 'Runs an instance in the foreground, e.g. to watch it.' },
-								install: { label: 'install <name>', text: 'Runs it in the background and at every start, and allows its ports in the firewall. “uninstall <name>” stops that and keeps the data and the firewall rule (other instances use the same ports); it names the command that removes the rule.' },
-								remove: { label: 'remove', text: 'Takes the hub off this computer: the background services of all instances, the firewall rule, the command and the data folder with each instance’s key. It asks first, and then for each synced folder whether it goes too – without a “y” it stays. Node.js stays installed.' },
+								install: { label: 'install <name>', text: 'Runs it in the background and at every start. “uninstall <name>” stops that and keeps the data.' },
+								remove: { label: 'remove', text: 'Takes the hub off this computer: the background services of all instances, the command and the data folder with each instance’s key – also the firewall rule an earlier version made. It asks first, and then for each synced folder whether it goes too – without a “y” it stays. Node.js stays installed.' },
 								status: { label: 'status [<name>]', text: 'Shows devices, folder, trash and earlier versions of one or all instances.' },
 								update: { label: 'update', text: 'Looks for a new version now instead of within the hour.' }
 							}
@@ -530,7 +534,7 @@ const help = {
 						},
 						logs: {
 							title: 'Logs',
-							text: 'On Linux with “journalctl --user -u in-browser-hub@home -f”; on every system in the file “hub.log” in the folder of the instance. It names which devices are online, when one signed in and on which way, and how long each sync with a device took – the hub syncs with one device at a time, the others wait that long. No file names, except for conflict copies.'
+							text: 'On Linux with “journalctl --user -u in-browser-hub@home -f”; on every system in the file “hub.log” in the folder of the instance. It names which devices are online, when one signed in, and how long each sync with a device took – the hub syncs with one device at a time, the others wait that long. No file names, except for conflict copies.'
 						},
 						remove: {
 							title: 'Removing it',
@@ -563,37 +567,15 @@ const help = {
 					}
 				},
 				outside: {
-					title: 'Reachable from outside',
+					title: 'Network',
 					items: {
 						why: {
-							title: 'Why it matters',
-							text: 'Devices connect directly, without a relay server. At home that always works, and from most networks outside too – especially where both ends have IPv6. Only a few networks – some mobile data and company networks – let a connection through only when the hub can be reached at your router from outside. For them the hub forwards its ports and opens the firewall.'
-						},
-						upnp: {
-							title: 'Automatic: UPnP',
-							text: 'The hub always uses the UDP ports 29400–29449 and asks your router to forward them to itself. When that works, your devices also reach it at the router’s public address when they are out. Its log says whether that worked, e.g. “Router: UDP 29400-29449 forwarded to 192.168.178.20 via UPnP”.'
-						},
-						fritzbox: {
-							title: 'FRITZ!Box and other routers',
-							text: 'FRITZ!Box: under “Home Network” → “Network”, open this computer and check “Permit independent port sharing”. Other routers: turn on UPnP (port forwarding requested by devices).'
-						},
-						manual: {
-							title: 'By hand',
-							text: 'Without UPnP, forward UDP 29400–29449 in your router to this computer; the log names its address.'
-						},
-						firewall: {
-							title: 'Firewall',
-							text: '“install” allows UDP 29400–29449 in ufw, firewalld and the Windows firewall by itself (rule “in-browser hub”). If that was declined, or for another firewall, allow the range yourself, e.g. with ufw:',
-							tip: 'The Windows rule is for one Node.js program. After Node.js moved (installed anew elsewhere), the log says so: run “in-browser-hub install <name>” once more and it replaces the rule.',
-							code: 'sudo ufw allow 29400:29449/udp'
-						},
-						cgnat: {
-							title: 'DS-Lite and carrier-grade NAT',
-							text: 'Forwarding needs a public IPv4 address at home. Behind DS-Lite or carrier-grade NAT it can’t help – the log says so. Devices with IPv6 on both ends may still connect.'
+							title: 'Nothing to open',
+							text: 'The hub reaches your devices through the meeting point, from any network that reaches the website. It needs no open port, no forwarding in the router and no firewall rule. A port forwarding you set up in your router for an earlier version can go; the firewall rule “in-browser hub” an earlier version made is no longer used – “in-browser-hub remove” takes it away with the hub.'
 						},
 						debug: {
 							title: 'Finding the cause',
-							text: 'Set IN_BROWSER_DEBUG=1 in the environment of the service (Linux: “systemctl --user edit in-browser-hub@home”, then “Environment=IN_BROWSER_DEBUG=1” under “[Service]”) and watch the log for “peer.unreachable”. IN_BROWSER_ICE_PORTS=off turns the fixed ports and forwarding off.'
+							text: 'Set IN_BROWSER_DEBUG=1 in the environment of the service (Linux: “systemctl --user edit in-browser-hub@home”, then “Environment=IN_BROWSER_DEBUG=1” under “[Service]”): the log then tells more about the connection and the sync.'
 						}
 					}
 				},
@@ -612,13 +594,9 @@ const help = {
 							title: 'Sandboxed',
 							text: 'The sync runs in Node’s permission model: it can only read and write its own data and the synced folder, plus use the network. Whatever one of your devices asks for, it reaches nothing outside the synced folder – also not through links (shortcuts) in it that lead elsewhere – and nothing in a folder you left out with “--exclude”. A file that would leave less than 512 MB free on the disk of the synced folder is refused, so the computer never runs full.'
 						},
-						router: {
-							title: 'Router',
-							text: 'The hub only forwards its own UDP range to itself, for an hour at a time and renewed while it runs.'
-						},
 						meeting: {
-							title: 'Only your devices meet there',
-							text: 'Each of your devices gets its own way in to the hub, valid once and bound to a key that only its browser keeps; a removed device loses it. The hub connects only your devices with each other, and they check each other as everywhere else, so the hub can’t listen in on the connections it arranges – also not on those it passes on: they are encrypted with keys only the two devices have.'
+							title: 'Only your devices',
+							text: 'The hub is a device like your others: it joins only with a one-time key, and the devices check each other with their own keys. What passes the meeting point is encrypted with keys only the two devices have, so nobody in between can listen in.'
 						},
 						unencrypted: {
 							title: 'Files on disk',
@@ -781,7 +759,7 @@ const help = {
 							options: {
 								folder: { label: 'Folder on your computer', text: 'Only Chrome and Edge on a computer.' },
 								screen: { label: 'Screen recording', text: 'Only on a computer; system audio and installing not in Firefox.' },
-								sync: { label: 'Sync between devices', text: 'All supported browsers; on phones only while the page is in front. On Android 17 and later the browser needs the system permission “Nearby devices” to reach devices in your own network.' }
+								sync: { label: 'Sync between devices', text: 'All supported browsers; on phones only while the page is in front.' }
 							}
 						},
 						language: {

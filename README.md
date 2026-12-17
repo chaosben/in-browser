@@ -21,6 +21,7 @@ that serves the overview site and every tool on a single origin, so the tools ca
 | `packages/graphics` | `@in-browser/graphics`: colors, icons, shapes, fields, formatted text with its fonts and commands, the user's own fonts (`/.apps/fonts/`), barcodes of the drawing tools | – |
 | `packages/jwl` | `@in-browser/jwl`: reads and writes JW Library backups and playlists (the database with sql.js in a worker, streamed as a ZIP), merges backups, writes playlists of pictures and videos | – |
 | `packages/media` | `@in-browser/media`: the player shared by the Media Player and the Start Page (queue, stage, controls, Media Session), M3U playlists read and written line for line, the remote control's protocol over the live channel `play` | – |
+| `packages/meet` | `@in-browser/meet`: the meeting point of the device sync – rooms that pass encrypted packets on between the devices in them and keep none; the core the site's Worker runs (`src/worker/`, one Durable Object per room) | – |
 | `packages/jobs` | `@in-browser/jobs`: jobs – what a browser can't do and the user's hub can (fetching news feeds whose servers keep web pages out, the weather from Open-Meteo), kept as synced files under `/.apps/jobs/` and asked for on the live channel `jobs`; its own forgiving feed reader | – |
 | `packages/hub` | `@in-browser/hub`: always-on device for the device sync, runs in Node ([README](packages/hub/README.md), [user guide](https://in-browser.org/help/hub)) | https://in-browser.org/hub/install.sh |
 
@@ -31,10 +32,11 @@ consumed as source.
 User help is on the site, not here: https://in-browser.org/help (pages in `src/routes/help/`, texts of the suite in
 `src/lib/i18n/help.*.ts`, each tool's in its `src/i18n/help.*.ts`, also shown in the tool's help window).
 
-Your devices sync their files directly with each other over WebRTC. They find each other through the user's hub
-where one is reached (each device keeps a one-time ticket to it, `packages/files/src/p2p/meet.ts`), otherwise through
-public Nostr relays, which only see encrypted connection offers. Devices that can't connect directly sync through
-the hub, which passes their frames on encrypted end to end (`packages/files/src/p2p/pass.ts`). Every device keeps a ledger of what it has (`packages/files/src/p2p/ledger.ts`): a version per file says which
+Your devices sync their files with each other through one meeting point: every device – a browser or the hub –
+keeps WebSockets to it (`packages/files/src/p2p/meeting.ts`), and it passes their packets on without storing or
+reading them (`packages/meet`, run by the site's Worker in `src/worker/`). Every connection between two devices is
+encrypted end to end (`packages/files/src/p2p/pass.ts`), and transfers have connections of their own beside the
+one for live messages. Every device keeps a ledger of what it has (`packages/files/src/p2p/ledger.ts`): a version per file says which
 changes of which devices it holds, so a device with an older version takes the newer one from any other device,
 and only changes made apart are a conflict. Both syncs (devices and a folder on disk) share one way of applying changes
 (`packages/files/src/sync/apply.ts`): of two versions changed apart the later one wins, the other one becomes a
@@ -75,7 +77,8 @@ npx playwright install chromium
 
 ## Deployment
 
-The whole site is one Cloudflare Worker (`in-browser`, static assets only, custom domain `in-browser.org`).
+The whole site is one Cloudflare Worker (`in-browser`: static assets, and the meeting point of the device sync as
+Durable Objects within the free plan; custom domain `in-browser.org`).
 
 ```sh
 npx wrangler login      # once, opens the browser
