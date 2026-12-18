@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLOSED, packet, packetPeer, parseEntry, roomOf, tokenFits, tokenOf, type RoomMessage } from './protocol.js';
+import { CLOSED, addressOf, packet, packetPeer, parseEntry, roomOf, tokenFits, tokenOf, type RoomMessage } from './protocol.js';
 import { Room, type Limits, type Member, type Sockets, type Usage } from './room.js';
 
 interface Fake {
@@ -55,6 +55,8 @@ describe('a room', () => {
 		h.send(a, 12345, 'nobody');
 		expect(packets(b)).toEqual([{ from: a.id, text: 'for b' }]);
 		expect(packets(c)).toEqual([]);
+		// What isn't passed on counts all the same: a packet for nobody is never free
+		expect(h.usage().packets).toBe(3);
 	});
 
 	it('takes no more connections than it holds', () => {
@@ -109,6 +111,15 @@ describe('the way into a room', () => {
 		const entry = parseEntry(new URL(`https://example.org/meet/${room}?lane=main&token=${token}`))!;
 		expect(await tokenFits(entry)).toBe(true);
 		expect(await tokenFits({ ...entry, token: await tokenOf('another secret') })).toBe(false);
+	});
+
+	it.each([
+		['192.0.2.7', '192.0.2.7'],
+		['::ffff:192.0.2.7', '192.0.2.7'],
+		['2001:db8:1:2:3:4:5:6', '2001:db8:1:2'],
+		['2001:db8::1', '2001:db8:0:0']
+	])('counts %s as %s', (ip, counted) => {
+		expect(addressOf(ip)).toBe(counted);
 	});
 
 	it.each(['/meet/abc?lane=main&token=x', '/meet/' + 'a'.repeat(64) + '?lane=Main!&token=' + 'a'.repeat(43), '/other/' + 'a'.repeat(64)])('refuses %s', (path) => {

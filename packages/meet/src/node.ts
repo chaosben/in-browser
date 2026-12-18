@@ -68,7 +68,8 @@ export function nodeMeetingPoint(options: NodeMeetingOptions = {}): NodeMeetingP
 		let member: Member<Conn> | null = null;
 		ws.on('message', (data: Buffer, binary: boolean) => {
 			if (!member) return;
-			if (!binary) return void (data.toString() === PING && ws.send(PONG));
+			// Text is the sign of life and nothing else
+			if (!binary) return void (data.toString() === PING ? ws.send(PONG) : ws.close(CLOSED.invalid, 'invalid'));
 			// Its own buffer: the room writes the sender's number into it
 			const bytes = new Uint8Array(data.byteLength);
 			bytes.set(data);
@@ -90,11 +91,17 @@ export function nodeMeetingPoint(options: NodeMeetingOptions = {}): NodeMeetingP
 			const url = new URL(request.url ?? '/', 'http://localhost');
 			if (!url.pathname.startsWith(MEET_PATH)) return false;
 			const entry = parseEntry(url);
+			// From here the socket is ours, and the server has taken its listeners off: an error nobody listens for
+			// (the visitor hangs up while the token is checked) would end the process
+			socket.on('error', () => socket.destroy());
 			if (!entry) return (refuse(socket, '400 Bad Request'), true);
-			void tokenFits(entry).then((fits) => {
-				if (!fits || (options.admit && !options.admit(entry, request))) return refuse(socket, '403 Forbidden');
-				server.handleUpgrade(request, socket, head, (ws) => take(entry, ws));
-			});
+			tokenFits(entry)
+				.then((fits) => {
+					if (socket.destroyed) return;
+					if (!fits || (options.admit && !options.admit(entry, request))) return refuse(socket, '403 Forbidden');
+					server.handleUpgrade(request, socket, head, (ws) => take(entry, ws));
+				})
+				.catch(() => socket.destroy());
 			return true;
 		},
 		connect(url) {

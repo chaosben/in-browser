@@ -1,5 +1,6 @@
 import { canonical, sha256, toBase64Url } from './bytes.js';
 import { deviceIdOf, sign, verify, type Identity } from './identity.js';
+import { parseHost } from './place.js';
 
 // Who belongs to the group of devices: a log of signed entries, each pointing to the entries it saw (`parents`,
 // hashes) – so concurrent changes of different devices can be told apart from later ones. Devices merge their logs on
@@ -239,6 +240,8 @@ export function resolve(ops: Op[], secrets: Record<string, string> = {}): Group 
 			room = body.room ?? secrets[body.roomHash ?? ''] ?? null;
 		} else if (body.type === 'place' && valid.has(op.id)) {
 			const next = typeof body.host === 'string' ? body.host : null;
+			// A host as `place.ts` writes it and nothing else – what a member's entry names becomes an address
+			if (next !== null && parseHost(next) !== next) continue;
 			if (next !== place && !body.alone) oldPlaces.push({ place, op: placeOp, until: op.time });
 			place = next;
 			placeOp = op.id;

@@ -3,7 +3,7 @@ import { readFileSync, statSync, watchFile, unwatchFile } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { createServer as createSecureServer } from 'node:https';
 import { nodeMeetingPoint, type NodeMeetingPoint } from '@in-browser/meet/node.js';
-import type { Entry } from '@in-browser/meet/protocol.js';
+import { addressOf as countedAs, type Entry } from '@in-browser/meet/protocol.js';
 import { dayEnd, Doors, spend, usedUp, type Usage } from '@in-browser/meet/room.js';
 
 // The hub's web server: where its devices meet when the user names the hub instead of the site (`packages/meet`).
@@ -53,6 +53,8 @@ export interface Web {
 
 /** Ways in that were refused, per address and minute, before the address is turned away unseen for a minute */
 const REFUSED_MAX = 30;
+/** Addresses remembered for it at once */
+const REFUSED_KEPT = 10_000;
 const MINUTE = 60_000;
 const WORDS = /^\/w\/([a-z]{2,12}(?:-[a-z]{2,12}){3})\/?$/;
 const HOST = /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[0-9]{1,5})?$/i;
@@ -70,9 +72,9 @@ export async function startWeb(options: WebOptions): Promise<Web> {
 	let warned = false;
 
 	const addressOf = (request: IncomingMessage) => {
-		if (!config.proxy) return request.socket.remoteAddress ?? '';
+		if (!config.proxy) return countedAs(request.socket.remoteAddress ?? '');
 		const real = request.headers['x-real-ip'];
-		if (typeof real === 'string' && real) return real;
+		if (typeof real === 'string' && real) return countedAs(real.trim());
 		if (!warned) log('The web server in front sends no X-Real-IP: every visitor counts as one address.');
 		warned = true;
 		return 'proxy';
@@ -88,6 +90,10 @@ export async function startWeb(options: WebOptions): Promise<Web> {
 		else if (refused && refused.count >= REFUSED_MAX) return false;
 		const friend = friendOf(entry.key);
 		if (entry.key === undefined ? doors.isOpen(entry.room) || keyed.has(entry.room) : !!friend && !spent(friend)) return true;
+		if (!refusals.has(address) && refusals.size >= REFUSED_KEPT) {
+			for (const [other, { since }] of refusals) if (now - since > MINUTE) refusals.delete(other);
+			if (refusals.size >= REFUSED_KEPT) refusals.delete(refusals.keys().next().value!);
+		}
 		const counted = refusals.get(address) ?? { count: 0, since: now };
 		counted.count++;
 		refusals.set(address, counted);

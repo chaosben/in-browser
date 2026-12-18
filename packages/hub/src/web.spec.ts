@@ -1,3 +1,4 @@
+import { connect } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
 import { roomOf, tokenOf, entryUrl, CLOSED } from '@in-browser/meet/protocol.js';
 import { startWeb, type Friend, type Web } from './web.js';
@@ -88,5 +89,19 @@ describe('the hub as a meeting point', () => {
 		for (let i = 0; i < 31; i++) await enter(url);
 		web!.doors.hold('device', [(await way('closed')).room]);
 		expect((await enter(url)).result).not.toBe('in');
+	});
+
+	// Regression: the socket had no error listener while the token was checked – a reset there ended the hub
+	it('survives a visitor that hangs up while its way in is checked', async () => {
+		const { port } = await start();
+		const { pathname, search } = new URL((await way('gone')).url);
+		const request = `GET ${pathname}${search} HTTP/1.1\r\nHost: hub.test\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: ${'A'.repeat(22)}==\r\nSec-WebSocket-Version: 13\r\n\r\n`;
+		for (let i = 0; i < 20; i++) {
+			await new Promise<void>((resolve) => {
+				const socket = connect(port, '127.0.0.1', () => socket.write(request, () => (socket.resetAndDestroy(), resolve())));
+			});
+		}
+		await new Promise((resolve) => setTimeout(resolve, 100));
+		expect((await fetch(`http://127.0.0.1:${port}/`)).status).toBe(200);
 	});
 });

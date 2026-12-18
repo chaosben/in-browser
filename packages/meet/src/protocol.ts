@@ -119,3 +119,14 @@ export function parseRoomMessage(text: string): RoomMessage | null {
 		return null;
 	}
 }
+
+/** The address a connection counts for: an IPv4 address (also written as an IPv6 one, `::ffff:192.0.2.1`), or the
+ * /64 of an IPv6 one (a household has all of it) */
+export function addressOf(ip: string): string {
+	const plain = ip.replace(/^::ffff:(?=\d+\.\d+\.\d+\.\d+$)/i, '');
+	if (!plain.includes(':')) return plain;
+	const [head, tail = ''] = plain.split('::');
+	const groups = head.split(':').filter(Boolean);
+	const missing = 8 - groups.length - tail.split(':').filter(Boolean).length;
+	return [...groups, ...Array<string>(Math.max(0, missing)).fill('0')].slice(0, 4).join(':');
+}

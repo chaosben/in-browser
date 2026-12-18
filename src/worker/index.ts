@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { CLOSED, MEET_PATH, PING, PONG, parseEntry, tokenFits } from '@in-browser/meet/protocol.js';
+import { CLOSED, MEET_PATH, PING, PONG, addressOf, parseEntry, tokenFits } from '@in-browser/meet/protocol.js';
 import { Room, dayEnd, dayOf, spend, usedUp, type Limits, type Member, type Sockets, type Usage } from '@in-browser/meet/room.js';
 
 // The site's Worker: the static pages, and under `/meet/` the meeting point of the device sync – one Durable Object
@@ -43,15 +43,6 @@ interface Held {
 const tagOf = (id: number) => `p${id}`;
 const ADDRESS_HEADER = 'x-meet-address';
 const none = (day: number): Usage => ({ day, bytes: 0, packets: 0 });
-
-/** The address a request counts for: an IPv4 address, or the /64 of an IPv6 one (a household has all of it) */
-export function addressOf(ip: string): string {
-	if (!ip.includes(':')) return ip;
-	const [head, tail = ''] = ip.split('::');
-	const groups = head.split(':').filter(Boolean);
-	const missing = 8 - groups.length - tail.split(':').filter(Boolean).length;
-	return [...groups, ...Array<string>(Math.max(0, missing)).fill('0')].slice(0, 4).join(':');
-}
 
 /** One day's count kept under `usage`; nothing of the object stays after that day */
 function keepUsage(ctx: DurableObjectState, add: { bytes: number; packets: number }): Usage {
@@ -136,13 +127,18 @@ export class MeetingRoom extends DurableObject<Env> {
 	}
 
 	webSocketMessage(socket: WebSocket, message: ArrayBuffer | string) {
-		// Text is a sign of life answered without us; anything else in text isn't ours
-		if (typeof message === 'string') return;
+		// Text is the sign of life, answered without us; anything else in text isn't ours and would wake the room
+		// for nothing, uncounted
+		if (typeof message === 'string') {
+			if (message !== PING) this.sockets.close(socket, CLOSED.invalid, 'invalid');
+			return;
+		}
 		const held = this.hold(socket);
 		const before = this.usage;
 		const after = this.room.packet(held.member, message, before);
 		if (!after) return;
 		this.usage = after;
+		// Paused: nothing was taken
 		if (after.packets === before.packets && after.day === before.day) return;
 		const { kept } = held;
 		if (kept.day !== after.day) Object.assign(kept, { day: after.day, bytes: 0, packets: 0, toldBytes: 0, toldPackets: 0 });

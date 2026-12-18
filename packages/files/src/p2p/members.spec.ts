@@ -42,7 +42,9 @@ describe('members', () => {
 		const toHub = await createOp(b, heads(log), { type: 'place', host: 'hub.example.org' }, 4);
 		// Somebody who isn't a member moves nobody
 		const foreign = await createOp(x, heads([...log, toHub]), { type: 'place', host: 'evil.example.org' }, 5);
-		const moved = resolve([...log, toHub, foreign])!;
+		// … and a member only to a host, never to an address with more in it
+		const path = await createOp(a, heads([...log, toHub]), { type: 'place', host: 'evil.example.org/x?' }, 5);
+		const moved = resolve([...log, toHub, foreign, path])!;
 		expect([moved.place, moved.placeOp]).toEqual(['hub.example.org', toHub.id]);
 		expect(moved.oldPlaces).toEqual([{ place: null, op: null, until: 4 }]);
 		const back = await createOp(a, heads([...log, toHub]), { type: 'place', host: null }, 6);

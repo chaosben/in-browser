@@ -83,7 +83,8 @@ export class Room<S> {
 	}
 
 	/** A packet from `member`: on to the device it names, in the same lane only. Returns the room's usage after it
-	 * (the platform keeps it); `null` for what is no packet – the connection closes. */
+	 * (the platform keeps it); `null` for what is no packet – the connection closes. A packet counts whether it is
+	 * passed on or not: reaching the room is what costs, and one for nobody would otherwise be free for ever. */
 	packet(member: Member<S>, packet: ArrayBuffer, usage: Usage): Usage | null {
 		const to = packetPeer(packet);
 		if (to === null) {
@@ -95,11 +96,11 @@ export class Room<S> {
 			this.pause(this.sockets.all());
 			return usage;
 		}
+		const size = packet.byteLength;
 		const target = this.sockets.find(to);
-		// Gone meanwhile: its `leave` is on the way or has arrived
-		if (!target || target.lane !== member.lane) return usage;
-		this.sockets.send(target.socket, setPacketPeer(packet, member.id));
-		return spend(usage, now, packet.byteLength);
+		// Gone meanwhile (its `leave` is on the way or has arrived), or never there: counted, not passed on
+		if (target && target.lane === member.lane) this.sockets.send(target.socket, setPacketPeer(packet, member.id));
+		return spend(usage, now, size);
 	}
 
 	/** The connection is gone (the platform has dropped it already) */
