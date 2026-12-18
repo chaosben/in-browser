@@ -1,9 +1,23 @@
 import { createHash } from 'node:crypto';
+import { inflateSync } from 'node:zlib';
 import { unzipSync } from 'fflate';
 import type { Page } from '@playwright/test';
 import { decodePDFRawStream, PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFRawStream, rgb, StandardFonts } from 'pdf-lib';
 import { expect, test } from './fixtures.js';
 import { formPdf, getFile, putFile, scriptedPdf, shot } from './pdf.js';
+
+/** A written PDF as text, with what its deflated streams hold (annotations are in an object stream) */
+function sourceOf(bytes: Buffer): string {
+	let all = bytes.toString('latin1');
+	for (const [, stream] of all.matchAll(/stream\n([\s\S]*?)\nendstream/g)) {
+		try {
+			all += inflateSync(Buffer.from(stream, 'latin1')).toString('latin1');
+		} catch {
+			// Not deflated
+		}
+	}
+	return all;
+}
 
 // The PDF Editor in one flow: open a PDF from the files, see its pages, ribbon, side panel and footer, move between
 // pages, print two of them, rotate a page (saved by itself as an update of the file; undoing gives the original file again), draw on it,
@@ -54,7 +68,7 @@ test('opens a PDF from the files and moves through its pages', async ({ page }) 
 	await page.mouse.move(iconPage.x + iconPage.width / 2, iconPage.y + 200);
 	await page.mouse.click(iconPage.x + iconPage.width / 2, iconPage.y + 200);
 	await page.keyboard.press('Escape');
-	await expect.poll(async () => (await getFile(page, 'New.pdf')).toString('latin1').includes('/Subtype /Stamp'), { timeout: 10_000 }).toBe(true);
+	await expect.poll(async () => sourceOf(await getFile(page, 'New.pdf')).includes('/Subtype /Stamp'), { timeout: 10_000 }).toBe(true);
 	// A word stamp is placed, and what it says is changed on the page
 	await page.getByRole('tab', { name: 'Comment' }).click();
 	await page.locator('[data-command="stamp"]').first().click();
@@ -64,7 +78,7 @@ test('opens a PDF from the files and moves through its pages', async ({ page }) 
 	const word = page.getByRole('group', { name: 'Edit text' }).getByRole('textbox').first();
 	await word.fill('Checked');
 	await word.press('Enter');
-	await expect.poll(async () => (await getFile(page, 'New.pdf')).toString('latin1').includes('(Checked)'), { timeout: 10_000 }).toBe(true);
+	await expect.poll(async () => sourceOf(await getFile(page, 'New.pdf')).includes('(Checked)'), { timeout: 10_000 }).toBe(true);
 	// Two points are also set with two clicks, and the view scrolls between them: a distance is measured that way
 	await page.keyboard.press('Escape');
 	await page.getByRole('tab', { name: 'Comment' }).click();
@@ -73,7 +87,7 @@ test('opens a PDF from the files and moves through its pages', async ({ page }) 
 	await page.mouse.move(paper.x + paper.width / 2, paper.y + 340);
 	await page.mouse.wheel(0, 120);
 	await page.mouse.click(paper.x + paper.width / 2 + 100, paper.y + 300);
-	await expect.poll(async () => (await getFile(page, 'New.pdf')).toString('latin1').includes('/LineDimension'), { timeout: 10_000 }).toBe(true);
+	await expect.poll(async () => sourceOf(await getFile(page, 'New.pdf')).includes('/LineDimension'), { timeout: 10_000 }).toBe(true);
 
 	await page.goto('/pdf-editor');
 	const original = await pdf();
