@@ -1,9 +1,10 @@
 import { ask } from '@in-browser/brand/ui/confirm.svelte.js';
 import { toast } from '@in-browser/brand/ui/toast.svelte.js';
-import { filesErrorText } from '@in-browser/files/i18n/index.svelte.js';
+import { filesErrorText, formatSize } from '@in-browser/files/i18n/index.svelte.js';
 import { basename, parent } from '@in-browser/files/path.js';
 import { deleteFromTrash, emptyTrash, listTrash, restoreFromTrash, type TrashItem } from '@in-browser/files/trash-browser.js';
-import { m } from '#lib/i18n/index.js';
+import { replacedVersions } from '@in-browser/files/versions-browser.js';
+import { intlLocale, m } from '#lib/i18n/index.js';
 import type { Item } from '#lib/items.js';
 
 // The trash as a special folder of Files (`/files?trash`, the last entry of the panel “Folders”): what you deleted,
@@ -36,12 +37,20 @@ export function trashEntry(item: TrashItem): Item {
 class TrashState {
 	/** Everything in the trash (newest first), `null` before the first listing */
 	items = $state.raw<TrashItem[] | null>(null);
+	/** Bytes of the earlier versions of replaced files (only on this device; they go when the trash is emptied) */
+	replaced = $state(0);
 	busy = $state(false);
+
+	private async load(): Promise<TrashItem[]> {
+		this.items = await listTrash();
+		this.replaced = (await replacedVersions()).reduce((sum, v) => sum + v.size, 0);
+		return this.items;
+	}
 
 	/** Lists the trash; the entries for the list (at most `TRASH_LIMIT`) */
 	async list(): Promise<Item[]> {
-		this.items = await listTrash();
-		return this.items.slice(0, TRASH_LIMIT).map(trashEntry);
+		await this.load();
+		return (this.items ?? []).slice(0, TRASH_LIMIT).map(trashEntry);
 	}
 
 	/** The trash entries behind entries of the list */
@@ -83,10 +92,12 @@ class TrashState {
 	}
 
 	async empty() {
-		const items = this.items ?? (await listTrash());
-		if (!items.length) return;
-		const ok = await ask({ title: m.trash.emptyTitle, message: m.trash.emptyMessage(items.length), confirm: m.trash.empty, danger: true });
+		const items = await this.load();
+		if (!items.length && !this.replaced) return;
+		const message = [items.length ? m.trash.emptyMessage(items.length) : '', this.replaced ? m.trash.emptyVersions(formatSize(this.replaced, intlLocale)) : ''].filter(Boolean).join(' ');
+		const ok = await ask({ title: m.trash.emptyTitle, message, confirm: m.trash.empty, danger: true });
 		if (ok) await this.run(emptyTrash);
+		if (ok) this.replaced = 0;
 	}
 }
 

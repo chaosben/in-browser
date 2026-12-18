@@ -6,7 +6,7 @@ import { basename, isConnected } from './path.js';
 import { displayName } from './sources/registry.js';
 import { opfsTree } from './sync/opfs-tree.js';
 import type { Version } from './sync/versions.js';
-import { deletedVersions, removeVersions, restoreVersion } from './versions-browser.js';
+import { deletedVersions, listAllVersions, removeVersions, restoreVersion } from './versions-browser.js';
 import {
 	DEFAULT_RETENTION,
 	entryPath,
@@ -157,10 +157,10 @@ export async function deleteFromTrash(item: TrashItem): Promise<void> {
 	else await remove(entryPath(item.entry));
 }
 
-/** Removes everything in the trash for good – also what syncs deleted on this device */
+/** Removes everything in the trash for good – also every earlier version of this device (what syncs deleted or replaced) */
 export async function emptyTrash(): Promise<void> {
 	await remove(TRASH_ROOT);
-	for (const group of await deletedVersions()) await removeVersions(group.versions);
+	await removeVersions(await listAllVersions());
 }
 
 export async function trashRetention(): Promise<Retention> {

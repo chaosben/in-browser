@@ -510,7 +510,7 @@
 			id: 'trashEmpty',
 			label: m.trash.empty,
 			icon: 'icon-[material-symbols-light--delete-sweep-outline]',
-			enabled: () => !trash.busy && (!trashOpen || manager.visible.length > 0 || !!manager.query),
+			enabled: () => !trash.busy && (!trashOpen || manager.visible.length > 0 || !!manager.query || trash.replaced > 0),
 			run: () =>
 				void trash.empty().then(() => {
 					if (trashOpen) void manager.refresh();

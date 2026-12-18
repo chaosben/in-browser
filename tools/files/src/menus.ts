@@ -32,7 +32,7 @@ export interface MenuContext {
 	open(item: Item): void;
 	preview(item: Item): void;
 	properties(item: Item | null): void;
-	/** “Earlier versions …” of a file of My files on this device (`versionable`) */
+	/** “Earlier version …” of a file of My files on this device (`versionable`) */
 	versions(item: Item): void;
 	versionable(item: Item | null): boolean;
 	/** Opens the share dialog of a folder, or with `single` of one file (`id`: an existing share) */

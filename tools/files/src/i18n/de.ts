@@ -577,16 +577,18 @@ const de: Messages = {
 		empty: 'Papierkorb leeren',
 		emptyTitle: 'Papierkorb leeren?',
 		emptyMessage: (n) => (n === 1 ? '1 Element wird endgültig gelöscht, auf all deinen Geräten.' : `${n} Elemente werden endgültig gelöscht, auf all deinen Geräten.`),
+		emptyVersions: (size) => `Die früheren Versionen auf diesem Gerät (${size}) werden auch entfernt.`,
+		versions: (size) => `Frühere Versionen von Dateien, die eine Synchronisation ersetzt hat: ${size}, nur auf diesem Gerät. „Papierkorb leeren“ entfernt sie auch.`,
 		more: (n) => `${n} weitere – stelle zuerst einige wieder her oder lösche sie.`,
 		close: 'Schließen'
 	},
 
 	versions: {
-		action: 'Frühere Versionen …',
-		tip: 'Was eine Synchronisation auf diesem Gerät ersetzt hat – als Kopie wiederherstellen',
-		title: (name) => `Frühere Versionen von „${name}“`,
-		intro: 'Ersetzt oder löscht eine Synchronisation diese Datei, weil sie auf einem anderen Gerät oder im synchronisierten Ordner geändert wurde, bleibt die Fassung von hier erhalten – nur auf diesem Gerät.',
-		none: 'Keine früheren Versionen auf diesem Gerät.',
+		action: 'Frühere Version …',
+		tip: 'Was eine Synchronisation auf diesem Gerät zuletzt ersetzt hat – als Kopie wiederherstellen',
+		title: (name) => `Frühere Version von „${name}“`,
+		intro: 'Ersetzt oder löscht eine Synchronisation diese Datei, weil sie auf einem anderen Gerät oder im synchronisierten Ordner geändert wurde, bleibt die Fassung von hier erhalten – nur auf diesem Gerät und nur die vom letzten Mal.',
+		none: 'Keine frühere Version auf diesem Gerät.',
 		replaced: (time) => `ersetzt ${time}`,
 		deleted: (time) => `gelöscht ${time}`,
 		restore: 'Wiederherstellen',

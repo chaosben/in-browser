@@ -603,17 +603,21 @@ const en = {
 		empty: 'Empty trash',
 		emptyTitle: 'Empty the trash?',
 		emptyMessage: (n: number) => (n === 1 ? '1 item is deleted for good, on all your devices.' : `${n} items are deleted for good, on all your devices.`),
+		/** Added to the question when earlier versions of replaced files go with it */
+		emptyVersions: (size: string) => `The earlier versions on this device (${size}) are removed too.`,
+		/** Above the entries: what the earlier versions of files a sync replaced take here */
+		versions: (size: string) => `Earlier versions of files a sync replaced: ${size}, only on this device. “Empty trash” removes them too.`,
 		more: (n: number) => `${n} more – restore or delete some first.`,
 		close: 'Close'
 	},
 
-	/** “Earlier versions …” of a file: what a sync replaced or deleted on this device */
+	/** “Earlier version …” of a file: what a sync replaced or deleted on this device last */
 	versions: {
-		action: 'Earlier versions …',
-		tip: 'What a sync replaced on this device – restore one as a copy',
-		title: (name: string) => `Earlier versions of “${name}”`,
-		intro: 'When a sync replaces or deletes this file because it changed on another device or in the synced folder, the version that was here is kept – on this device only.',
-		none: 'No earlier versions on this device.',
+		action: 'Earlier version …',
+		tip: 'What a sync replaced on this device last – restore it as a copy',
+		title: (name: string) => `Earlier version of “${name}”`,
+		intro: 'When a sync replaces or deletes this file because it changed on another device or in the synced folder, the version that was here is kept – on this device only, and only the one from the last time.',
+		none: 'No earlier version on this device.',
 		/** Date of the version itself is shown above; this is when the sync took it away */
 		replaced: (time: string) => `replaced ${time}`,
 		deleted: (time: string) => `deleted ${time}`,

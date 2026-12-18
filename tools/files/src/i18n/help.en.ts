@@ -168,7 +168,7 @@ const help = {
 			},
 			versions: {
 				title: 'Earlier versions',
-				text: 'When a sync replaces or deletes a file here because it changed on another device or in the synced folder, the version that was here is kept on this device. A file deleted that way shows in the trash with “only on this device” next to its original location (a whole folder as one entry); “Restore” puts it back. For a file that was replaced, select it and choose “Earlier versions …” (tab “Selection”, or the menu of the file): it lists the versions with their date, and “Restore” puts one next to the file as “Name (earlier version)”, never over it. Greyed out for folders and for files that aren’t on this device.',
+				text: 'When a sync replaces or deletes a file here because it changed on another device or in the synced folder, the version that was here is kept on this device. A file deleted that way shows in the trash with “only on this device” next to its original location (a whole folder as one entry); “Restore” puts it back. For a file that was replaced, select it and choose “Earlier version …” (tab “Selection”, or the menu of the file): it shows the version from before the last replacement with its date – only that one is kept per file –, and “Restore” puts it next to the file as “Name (earlier version)”, never over it. Greyed out for folders and for files that aren’t on this device. The trash says above its entries how much the earlier versions of replaced files take on this device; “Empty trash” removes them too.',
 				tip: 'Earlier versions stay on the device where the sync replaced the file – look on the device where you last had the version you want.',
 				link: { href: '/help/sync#trash', label: 'How long earlier versions stay' }
 			}

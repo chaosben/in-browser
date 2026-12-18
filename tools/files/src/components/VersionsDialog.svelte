@@ -9,7 +9,7 @@
 	import { restoreVersion, versionsOf } from '@in-browser/files/versions-browser.js';
 	import { formatDateTime, intlLocale, m } from '#lib/i18n/index.js';
 
-	// “Earlier versions …” of a file: what a sync replaced or deleted on this device, newest first; restoring puts a
+	// “Earlier version …” of a file: what a sync replaced or deleted on this device last (one per file); restoring puts a
 	// copy next to the file (or at its place when it is gone), never over it
 
 	let { path, onclose, onrestored }: { path: string; onclose: () => void; onrestored: (path: string) => void } = $props();

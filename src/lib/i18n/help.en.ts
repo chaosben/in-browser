@@ -218,8 +218,8 @@ const help = {
 						},
 						versions: {
 							title: 'Earlier versions',
-							text: 'When a sync replaces or deletes a file on a device because it changed elsewhere, the version that was there is kept on that device – not synced, so each device keeps its own. Files deleted that way (e.g. in the synced folder with another program) are in the trash marked “only on this device”; replaced versions are under “Earlier versions …” in the menu of a file in Files. Restoring puts a copy next to the file, never over it. They stay as long as the trash keeps items; when the browser’s storage runs low, the oldest go first. A hub keeps them in the folder “versions” of its instance.',
-							tip: 'Something you didn’t want got overwritten by a sync? Look under “Earlier versions …” of that file on the device where you last had the right version.',
+							text: 'When a sync replaces or deletes a file on a device because it changed elsewhere, the version that was there is kept on that device – not synced, so each device keeps its own. Files deleted that way (e.g. in the synced folder with another program) are in the trash marked “only on this device”; of a replaced file the version from before the last replacement is under “Earlier version …” in the menu of the file in Files. Only that one is kept per file – a file you save often elsewhere doesn’t fill the storage with its past. Restoring puts a copy next to the file, never over it. They stay as long as the trash keeps items; when the browser’s storage runs low, the oldest go first. The trash in Files shows how much the versions of replaced files take on this device, and “Empty trash” removes them too. A hub keeps them in the folder “versions” of its instance.',
+							tip: 'Something you didn’t want got overwritten by a sync? Look under “Earlier version …” of that file on the device where you last had the right version.',
 							link: { href: '/help/files', label: 'Earlier versions in Files' }
 						}
 					}

@@ -8,7 +8,8 @@ import type { Tree } from './tree.js';
 // device – never synced, never in My files: the browser keeps them in `cache/files/versions/`, the hub in
 // `versions/` of its instance. One entry per version: `<entry>/info.json` (`VersionInfo`, written first) and
 // `<entry>/data` (the file). Entry names are those of the trash (`entryName`: sortable by time).
-// They go after the trash's retention (suite setting), oldest first when storage runs low.
+// They are a safety net, not a history: of one path only the newest version stays (`keepNewest`). They go after the
+// trash's retention (suite setting), oldest first when storage runs low.
 
 export type VersionReason = 'replaced' | 'deleted';
 
@@ -72,11 +73,25 @@ export async function listVersions(store: VersionStore): Promise<Version[]> {
 	return out.sort((a, b) => b.time - a.time || a.path.localeCompare(b.path));
 }
 
-/** Removes versions older than the retention (the local clock made them, so the entry's name counts) */
+/**
+ * Removes versions older than the retention (the local clock made them, so the entry's name counts) and all but the
+ * newest of each path
+ */
 export async function cleanVersions(store: VersionStore, retention: Retention, now = Date.now()): Promise<void> {
-	if (retention === null) return;
-	for (const entry of await store.names('/')) {
-		if (expired(entry, now, retention)) await store.remove(`/${entry}`);
+	if (retention !== null) {
+		for (const entry of await store.names('/')) {
+			if (expired(entry, now, retention)) await store.remove(`/${entry}`);
+		}
+	}
+	await keepNewest(store);
+}
+
+/** Of each path only the newest version stays: a file saved often elsewhere would fill the storage with its past */
+export async function keepNewest(store: VersionStore): Promise<void> {
+	const seen = new Set<string>();
+	for (const version of await listVersions(store)) {
+		if (seen.has(version.path)) await store.remove(`/${version.entry}`);
+		else seen.add(version.path);
 	}
 }
 
