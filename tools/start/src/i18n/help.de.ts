@@ -63,7 +63,7 @@ const help: typeof enHelp = {
 		items: {
 			views: {
 				title: 'Wie ein Widget seinen Inhalt zeigt',
-				text: '„Ansicht“ (Tab „Widget“, das Menü oder die Einstellungen) bietet an, was zum Widget passt: Links als Zeilen, in Spalten oder als Kacheln; Tools als Kacheln oder Zeilen; Feeds mit Text, nur als Titel (jeweils mit Uhrzeit von heute, sonst dem Tag), mit Bildern oder als Kacheln; zuletzt geöffnete Dokumente und einen Ordner als Liste oder Kacheln; den Zustand der Suite und das Wetter ausführlich oder kompakt; eine Suche mit einem Feld, einem Feld je Suche oder den Feldern nebeneinander; Medien mit Bild oder kompakt (nur Name und Bedienleiste, für Musik). Jedes Widget behält seine eigene Ansicht, auf allen deinen Geräten.'
+				text: '„Ansicht“ (Tab „Widget“ oder das Menü des Widgets) bietet an, was zum Widget passt: Links als Zeilen, in Spalten oder als Kacheln; Tools als Kacheln oder Zeilen; Feeds mit Text, nur als Titel (jeweils mit Uhrzeit von heute, sonst dem Tag), mit Bildern oder als Kacheln; zuletzt geöffnete Dokumente und einen Ordner als Liste oder Kacheln; den Zustand der Suite und das Wetter ausführlich oder kompakt; eine Suche mit einem Feld, einem Feld je Suche oder den Feldern nebeneinander; Medien mit Bild oder kompakt (nur Name und Bedienleiste, für Musik). Jedes Widget behält seine eigene Ansicht, auf allen deinen Geräten.'
 			},
 			density: {
 				title: 'Dichte',

@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The settings of one widget: its title and what its kind has (links, feeds and how often they are fetched, a
-	// folder, how many entries, a note's file), its view (the density is the page's). “Done” keeps everything as one change, Esc and “Cancel” keep
-	// nothing.
+	// folder, how many entries, a note's file) – what it shows; how is chosen in the menu “View” alone. “Done” keeps everything as one change, Esc
+	// and “Cancel” keep nothing.
 	import Modal from '@in-browser/brand/Modal.svelte';
 	import { chooseFiles } from '@in-browser/files/dialog.svelte.js';
 	import { filesMessages } from '@in-browser/files/i18n/index.svelte.js';
@@ -26,7 +26,7 @@
 	import { TOOL_ICONS } from '@in-browser/brand/tool-icons.js';
 	import { locale, m } from '#lib/i18n/index.js';
 	import { untrack } from 'svelte';
-	import { viewOf, widgetKind } from './index.js';
+	import { widgetKind } from './index.js';
 
 	let { id, onclose }: { id: string; onclose: () => void } = $props();
 
@@ -51,11 +51,9 @@
 	let newFeed = $state('');
 	let checks = $state<Record<string, string>>({});
 	let busy = $state(false);
-	let view = $state(widget ? viewOf(widget) : '');
 
 	const kindName = m.types[type] ?? type;
 	const kind = widgetKind(type);
-	const viewLabels = (m.views[type] ?? {}) as Record<string, string>;
 
 	function addLink() {
 		links.push({ id: crypto.randomUUID().slice(0, 8), title: '', url: '', color: LINK_COLORS[links.length % LINK_COLORS.length], icon: null });
@@ -168,7 +166,6 @@
 		else if (type === 'folder') config = { path: folder };
 		else if (type === 'media') config = { ...(mediaPath ? { path: mediaPath } : {}), seconds };
 		else if (type === 'note' && notePath) config = { path: notePath };
-		if (kind?.views.length) config = { ...config, view };
 		try {
 			await board.update(id, { title: title.trim(), config });
 			await dropUnused([widget], [...board.files.keys()].map((k) => board.widget(k)));
@@ -469,15 +466,6 @@
 						<button type="button" class="btn btn-sm" onclick={() => void newNote()}>{m.note.newFile}</button>
 					</div>
 				</div>
-			{/if}
-
-			{#if kind?.views.length}
-				<label class="flex flex-col gap-1">
-					<span class="text-sm">{m.views.label}</span>
-					<select class="select select-sm w-fit" bind:value={view}>
-						{#each kind.views as v (v)}<option value={v}>{viewLabels[v] ?? v}</option>{/each}
-					</select>
-				</label>
 			{/if}
 
 			<div class="modal-action mt-1">

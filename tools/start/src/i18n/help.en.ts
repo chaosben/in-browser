@@ -66,7 +66,7 @@ const help = {
 		items: {
 			views: {
 				title: 'How a widget shows its content',
-				text: '“View” (tab “Widget”, the menu, or the settings) offers what fits the widget: links as rows, in columns or as tiles; tools as tiles or rows; feeds with text, as titles only (each with its time today, else its day), with pictures or as tiles; recently opened documents and a folder as a list or tiles; the state of the suite and the weather detailed or compact; a search with one field, one field per search, or the fields side by side; media with the picture or compact (only the name and the controls, for music). Every widget keeps its own view, on all your devices.'
+				text: '“View” (tab “Widget” or the widget’s menu) offers what fits the widget: links as rows, in columns or as tiles; tools as tiles or rows; feeds with text, as titles only (each with its time today, else its day), with pictures or as tiles; recently opened documents and a folder as a list or tiles; the state of the suite and the weather detailed or compact; a search with one field, one field per search, or the fields side by side; media with the picture or compact (only the name and the controls, for music). Every widget keeps its own view, on all your devices.'
 			},
 			density: {
 				title: 'Density',
