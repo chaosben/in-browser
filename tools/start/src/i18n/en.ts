@@ -69,6 +69,7 @@ const en = {
 
 	views: {
 		label: 'View',
+		wrap: 'Wrap text',
 		links: { rows: 'Rows (default)', columns: 'Columns', tiles: 'Tiles' },
 		feed: { titles: 'Titles only', text: 'With text (default)', images: 'With pictures', tiles: 'Tiles' },
 		recent: { list: 'List (default)', tiles: 'Tiles' },
@@ -78,7 +79,7 @@ const en = {
 		search: { one: 'One field (default)', each: 'One field per search', side: 'Fields side by side' },
 		tools: { tiles: 'Tiles (default)', rows: 'Rows' },
 		weather: { detailed: 'Detailed (default)', compact: 'Compact' }
-	} as { label: string } & Record<string, Record<string, string> | string>,
+	} as { label: string; wrap: string } & Record<string, Record<string, string> | string>,
 
 	types: {
 		links: 'Links',

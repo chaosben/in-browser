@@ -63,7 +63,11 @@ const help: typeof enHelp = {
 		items: {
 			views: {
 				title: 'Wie ein Widget seinen Inhalt zeigt',
-				text: '„Ansicht“ (Tab „Widget“ oder das Menü des Widgets) bietet an, was zum Widget passt: Links als Zeilen, in Spalten oder als Kacheln; Tools als Kacheln oder Zeilen; Feeds mit Text, nur als Titel (jeweils mit Uhrzeit von heute, sonst dem Tag), mit Bildern oder als Kacheln; zuletzt geöffnete Dokumente und einen Ordner als Liste oder Kacheln; den Zustand der Suite und das Wetter ausführlich oder kompakt; eine Suche mit einem Feld, einem Feld je Suche oder den Feldern nebeneinander; Medien mit Bild oder kompakt (nur Name und Bedienleiste, für Musik). Jedes Widget behält seine eigene Ansicht, auf allen deinen Geräten.'
+				text: '„Ansicht“ (Tab „Widget“ oder das Menü des Widgets) bietet an, was zum Widget passt: Links als Zeilen, in Spalten oder als Kacheln; Tools als Kacheln oder Zeilen; Feeds mit Text, nur als Titel (jeweils mit Uhrzeit von heute, sonst dem Tag), mit Bildern oder als Kacheln; zuletzt geöffnete Dokumente und einen Ordner als Liste oder Kacheln; den Zustand der Suite und das Wetter ausführlich oder kompakt; eine Suche mit einem Feld, einem Feld je Suche oder den Feldern nebeneinander; Medien mit Bild oder kompakt (nur Name und Bedienleiste, für Musik). Jedes Widget behält seine eigene Ansicht, auf allen deinen Geräten.',
+				options: {
+					wrap: { label: '„Text umbrechen“', text: 'Unter den Ansichten, für Feeds, Links, Tools, zuletzt geöffnete Dokumente, einen Ordner und Medien (deren kompakte Ansicht). An: Titel und Namen stehen vollständig da, über so viele Zeilen wie nötig – das Widget scrollt mehr. Aus: Sie werden auf eine Zeile gekürzt (in manchen Ansichten zwei oder drei). Bei Feeds ist es von Anfang an eingeschaltet, bei den anderen aus. Der Text eines Feed-Eintrags bleibt in jedem Fall gekürzt.' }
+				},
+				tip: 'Schalte „Text umbrechen“ ein, wo dir das Ende eines Namens fehlt, vor allem auf Handy und Tablet, wo kein Mauszeiger den Rest zeigen kann.'
 			},
 			density: {
 				title: 'Dichte',
@@ -148,7 +152,7 @@ const help: typeof enHelp = {
 			},
 			read: {
 				title: 'Gelesene Einträge',
-				text: 'Ein Klick auf einen Eintrag öffnet ihn in einem neuen Tab und zeigt ihn als gelesen – blasser, auf allen deinen Geräten. „Alle als gelesen markieren“ (Tab „Widget“ oder das Menü des Widgets) markiert alles, was die Feeds des Widgets gerade haben; „Rückgängig“ in der Meldung nimmt es zurück. Einträge, die aus dem Feed verschwunden sind, werden vergessen.'
+				text: 'Ein Klick auf einen Eintrag öffnet ihn in einem neuen Tab und zeigt ihn als gelesen – blasser, auch sein Bild, auf allen deinen Geräten. „Alle als gelesen markieren“ (Tab „Widget“ oder das Menü des Widgets) markiert alles, was die Feeds des Widgets gerade haben; „Rückgängig“ in der Meldung nimmt es zurück. Einträge, die aus dem Feed verschwunden sind, werden vergessen.'
 			},
 			privacy: {
 				title: 'Was Feed-Server sehen',

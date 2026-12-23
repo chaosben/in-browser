@@ -66,7 +66,11 @@ const help = {
 		items: {
 			views: {
 				title: 'How a widget shows its content',
-				text: '“View” (tab “Widget” or the widget’s menu) offers what fits the widget: links as rows, in columns or as tiles; tools as tiles or rows; feeds with text, as titles only (each with its time today, else its day), with pictures or as tiles; recently opened documents and a folder as a list or tiles; the state of the suite and the weather detailed or compact; a search with one field, one field per search, or the fields side by side; media with the picture or compact (only the name and the controls, for music). Every widget keeps its own view, on all your devices.'
+				text: '“View” (tab “Widget” or the widget’s menu) offers what fits the widget: links as rows, in columns or as tiles; tools as tiles or rows; feeds with text, as titles only (each with its time today, else its day), with pictures or as tiles; recently opened documents and a folder as a list or tiles; the state of the suite and the weather detailed or compact; a search with one field, one field per search, or the fields side by side; media with the picture or compact (only the name and the controls, for music). Every widget keeps its own view, on all your devices.',
+				options: {
+					wrap: { label: '“Wrap text”', text: 'Below the views, for feeds, links, tools, recently opened documents, a folder and media (its compact view). On: titles and names are shown in full, over as many lines as they need – the widget scrolls more. Off: they are cut to one line (two or three in some views). On by default for feeds, off for the others. A feed entry’s text stays shortened either way.' }
+				},
+				tip: 'Turn “Wrap text” on where you miss the end of a name, above all on a phone or tablet, where no pointer can show the rest.'
 			},
 			density: {
 				title: 'Density',
@@ -151,7 +155,7 @@ const help = {
 			},
 			read: {
 				title: 'Read entries',
-				text: 'A click on an entry opens it in a new tab and shows it as read – paler, on all your devices. “Mark all as read” (tab “Widget” or the widget’s menu) marks everything the widget’s feeds have now; “Undo” in the message takes it back. Entries that have left the feed are forgotten.'
+				text: 'A click on an entry opens it in a new tab and shows it as read – paler, its picture too, on all your devices. “Mark all as read” (tab “Widget” or the widget’s menu) marks everything the widget’s feeds have now; “Undo” in the message takes it back. Entries that have left the feed are forgotten.'
 			},
 			privacy: {
 				title: 'What feed servers see',

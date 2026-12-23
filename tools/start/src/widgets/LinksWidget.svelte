@@ -3,7 +3,7 @@
 	// tiles (the symbol large, the name below). The density sets spacing and size.
 	import { iconUrl, linkLabel, linksOf } from '#lib/model/links.js';
 	import { m } from '#lib/i18n/index.js';
-	import { ROW_PAD, viewOf, type WidgetProps } from './index.js';
+	import { ROW_PAD, titleClass, viewOf, type WidgetProps } from './index.js';
 
 	let { widget, density }: WidgetProps = $props();
 	const links = $derived(linksOf(widget.config));
@@ -42,7 +42,7 @@
 							<span class={['font-semibold text-white', tiles ? 'text-lg' : 'text-xs']} aria-hidden="true">{label.slice(0, 1).toUpperCase()}</span>
 						{/if}
 					</span>
-					<span class={tiles ? 'line-clamp-2 w-full text-xs wrap-break-word hyphens-auto' : 'min-w-0 truncate text-sm'}>{label}</span>
+					<span class={tiles ? ['w-full text-xs wrap-break-word hyphens-auto', titleClass(widget, 'line-clamp-2')] : ['min-w-0 text-sm', titleClass(widget, 'truncate')]}>{label}</span>
 				</a>
 			</li>
 		{/each}

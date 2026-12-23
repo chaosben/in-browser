@@ -7,7 +7,7 @@
 	import { filesMessages } from '@in-browser/files/i18n/index.svelte.js';
 	import { displayPath } from '@in-browser/files/sources/registry.js';
 	import { m } from '#lib/i18n/index.js';
-	import { ROW_PAD, viewOf, type WidgetProps } from './index.js';
+	import { ROW_PAD, titleClass, viewOf, type WidgetProps } from './index.js';
 
 	let { widget, density }: WidgetProps = $props();
 	const path = $derived(typeof widget.config.path === 'string' && widget.config.path.startsWith('/') ? widget.config.path : '/');
@@ -60,12 +60,12 @@
 					{#if tiles}
 						<a href={hrefOf(entry)} class="hover:bg-base-200 rounded-box flex flex-col items-center gap-1 p-2 text-center" title={entry.name}>
 							<FileIcon name={entry.name} kind={entry.kind} remote={entry.remote} size={{ compact: 'size-8', normal: 'size-10', roomy: 'size-14' }[density]} />
-							<span class="line-clamp-2 w-full text-xs wrap-break-word hyphens-auto">{entry.name}</span>
+							<span class={['w-full text-xs wrap-break-word hyphens-auto', titleClass(widget, 'line-clamp-2')]}>{entry.name}</span>
 						</a>
 					{:else}
 						<a href={hrefOf(entry)} class={['hover:bg-base-200 rounded-field flex items-center gap-2 px-2', ROW_PAD[density]]}>
 							<FileIcon name={entry.name} kind={entry.kind} remote={entry.remote} size={density === 'roomy' ? 'size-7' : 'size-5'} />
-							<span class="min-w-0 flex-1 truncate text-sm">{entry.name}</span>
+							<span class={['min-w-0 flex-1 text-sm', titleClass(widget, 'truncate')]}>{entry.name}</span>
 						</a>
 					{/if}
 				</li>

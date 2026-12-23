@@ -25,7 +25,7 @@
 	import { dropUnused, placeOf, refreshWeather } from '#lib/model/weather.js';
 	import { readState } from '#lib/model/read.svelte.js';
 	import { DENSITIES, GRID, HEIGHT_STEPS, MAX_ROWS, MIN_ROWS, WIDTH_STEPS, type Page } from '#lib/model/types.js';
-	import { CARD, GAP_PX, ROW_PX, viewOf, WIDGET_KINDS, widgetKind } from '#lib/widgets/index.js';
+	import { CARD, GAP_PX, ROW_PX, viewOf, WIDGET_KINDS, widgetKind, wrapOf } from '#lib/widgets/index.js';
 	import WidgetCard from '#lib/widgets/WidgetCard.svelte';
 	import WidgetDialog from '#lib/widgets/WidgetDialog.svelte';
 	import PageDialog from './PageDialog.svelte';
@@ -188,11 +188,20 @@
 		const w = selectedWidget;
 		const id = board.selected;
 		if (!w || !id) return [];
-		const views = widgetKind(w.type)?.views ?? [];
+		const kind = widgetKind(w.type);
+		const views = kind?.views ?? [];
+		const wrap = wrapOf(w);
 		const labels = (m.views[w.type] ?? {}) as Record<string, string>;
 		return [
 			{ heading: m.views.label },
-			...views.map((v) => ({ label: labels[v] ?? v, checked: viewOf(w) === v, run: run(() => board.update(id, { config: { view: v } })) }))
+			...views.map((v) => ({ label: labels[v] ?? v, checked: viewOf(w) === v, run: run(() => board.update(id, { config: { view: v } })) })),
+			...(kind?.wraps === undefined
+				? []
+				: [
+						{ separator: true } as const,
+						// Media names its file in the compact view only
+						{ label: m.views.wrap, checked: wrap, disabled: w.type === 'media' && viewOf(w) !== 'compact', run: run(() => board.update(id, { config: { wrap: !wrap } })) }
+					])
 		];
 	};
 	const widthMenu = (): MenuEntry[] => {

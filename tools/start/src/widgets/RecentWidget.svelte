@@ -10,7 +10,7 @@
 	import { allRecentDocuments, type OpenedDocument } from '@in-browser/files/sources/recent.js';
 	import { formatShort } from '#lib/format.js';
 	import { m } from '#lib/i18n/index.js';
-	import { ROW_PAD, viewOf, type WidgetProps } from './index.js';
+	import { ROW_PAD, titleClass, viewOf, type WidgetProps } from './index.js';
 
 	let { widget, density }: WidgetProps = $props();
 	const tiles = $derived(viewOf(widget) === 'tiles');
@@ -58,13 +58,13 @@
 				{#if tiles}
 					<a href={doc.href} class="hover:bg-base-200 rounded-box flex flex-col items-center gap-1 p-2 text-center" title={where}>
 						<FileIcon name={basename(doc.path)} kind={doc.kind} size={{ compact: 'size-8', normal: 'size-10', roomy: 'size-14' }[density]} />
-						<span class="line-clamp-2 w-full text-xs wrap-break-word hyphens-auto">{basename(doc.path)}</span>
+						<span class={['w-full text-xs wrap-break-word hyphens-auto', titleClass(widget, 'line-clamp-2')]}>{basename(doc.path)}</span>
 					</a>
 				{:else}
 					<a href={doc.href} class={['hover:bg-base-200 rounded-field flex items-center gap-2 px-2', ROW_PAD[density]]}>
 						<FileIcon name={basename(doc.path)} kind={doc.kind} size={density === 'roomy' ? 'size-7' : 'size-5'} />
 						<span class="min-w-0 flex-1">
-							<span class="block truncate text-sm">{basename(doc.path)}</span>
+							<span class={['text-sm', titleClass(widget, 'block truncate')]}>{basename(doc.path)}</span>
 							{#if density !== 'compact'}<span class="block truncate text-xs opacity-60">{where}</span>{/if}
 						</span>
 					</a>

@@ -11,7 +11,7 @@
 	import { readState } from '#lib/model/read.svelte.js';
 	import { formatDateTime, formatShort, formatWhen } from '#lib/format.js';
 	import { m } from '#lib/i18n/index.js';
-	import { ROW_GAP, ROW_PAD, viewOf, type WidgetProps } from './index.js';
+	import { ROW_GAP, ROW_PAD, titleClass, viewOf, type WidgetProps } from './index.js';
 
 	let { widget, density }: WidgetProps = $props();
 
@@ -94,16 +94,19 @@
 	const open = (key: string, id: string) => readState.markRead(key, [id]);
 
 	const view = $derived(viewOf(widget));
-	/** Pictures that didn't load: their place goes, the text stays */
+	/** Pictures that didn't load: the entry shows like one without */
 	const broken = new SvelteSet<string>();
 	type Entry = (typeof entries)[number];
 	const pictureOf = (entry: Entry) => (entry.image && !broken.has(entry.image) ? entry.image : null);
+	/** “With pictures”: entries without one keep its place free, so all texts line up – unless none has any */
+	const pictured = $derived(entries.some(pictureOf));
 </script>
 
-{#snippet picture(entry: Entry, cls: string)}
+<!-- Of a read entry as pale as its text -->
+{#snippet picture(entry: Entry, read: boolean, cls: string)}
 	{@const src = pictureOf(entry)}
 	{#if src}
-		<img {src} alt="" loading="lazy" referrerpolicy="no-referrer" class={['bg-base-200 shrink-0 object-cover', cls]} onerror={() => broken.add(src)} />
+		<img {src} alt="" loading="lazy" referrerpolicy="no-referrer" class={['bg-base-200 shrink-0 object-cover', read && 'opacity-60', cls]} onerror={() => broken.add(src)} />
 	{/if}
 {/snippet}
 
@@ -116,7 +119,7 @@
 <!-- The title in one line with its time (today) or day behind it -->
 {#snippet titled(entry: Entry, read: boolean, title: string)}
 	<span class="flex items-baseline gap-2">
-		<span class={['min-w-0 flex-1 truncate text-sm', !read && 'font-medium']}>{title}</span>
+		<span class={['min-w-0 flex-1 text-sm', titleClass(widget, 'truncate'), !read && 'font-medium']}>{title}</span>
 		{#if entry.date}<span class="shrink-0 text-xs opacity-60" title={formatDateTime(entry.date)}>{formatWhen(entry.date)}</span>{/if}
 	</span>
 {/snippet}
@@ -124,14 +127,18 @@
 {#snippet body(entry: Entry, read: boolean)}
 	{@const title = entry.title || entry.summary}
 	{#if view === 'tiles'}
-		{@render picture(entry, 'mb-1 aspect-video w-full rounded-field')}
-		<span class={['line-clamp-3 text-sm', !read && 'font-medium']}>{title}</span>
+		{@render picture(entry, read, 'mb-1 aspect-video w-full rounded-field')}
+		<span class={['text-sm', titleClass(widget, 'line-clamp-3'), !read && 'font-medium']}>{title}</span>
 		{#if density !== 'compact'}{@render meta(entry, read)}{/if}
 	{:else if view === 'images'}
 		<span class="flex gap-2">
-			{@render picture(entry, density === 'roomy' ? 'h-20 w-28 rounded-field' : density === 'compact' ? 'h-10 w-14 rounded-field' : 'h-14 w-20 rounded-field')}
+			{#if pictureOf(entry)}
+				{@render picture(entry, read, { compact: 'h-10 w-14 rounded-field', normal: 'h-14 w-20 rounded-field', roomy: 'h-20 w-28 rounded-field' }[density])}
+			{:else if pictured}
+				<span class={['shrink-0', { compact: 'w-14', normal: 'w-20', roomy: 'w-28' }[density]]} aria-hidden="true"></span>
+			{/if}
 			<span class="min-w-0 flex-1">
-				<span class={['line-clamp-2 text-sm', !read && 'font-medium']}>{title}</span>
+				<span class={['text-sm', titleClass(widget, 'line-clamp-2'), !read && 'font-medium']}>{title}</span>
 				{@render meta(entry, read)}
 				{#if density === 'roomy' && entry.summary && entry.title}<span class="line-clamp-2 text-xs opacity-80">{entry.summary}</span>{/if}
 			</span>
@@ -144,7 +151,7 @@
 		{#if density === 'compact'}
 			{@render titled(entry, read, title)}
 		{:else}
-			<span class={['line-clamp-2 text-sm', !read && 'font-medium']}>{title}</span>
+			<span class={['text-sm', titleClass(widget, 'line-clamp-2'), !read && 'font-medium']}>{title}</span>
 			{@render meta(entry, read)}
 		{/if}
 		{#if entry.summary && entry.title}<span class={['text-xs opacity-80', { compact: 'line-clamp-1', normal: 'line-clamp-2', roomy: 'line-clamp-4' }[density]]}>{entry.summary}</span>{/if}

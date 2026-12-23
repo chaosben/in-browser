@@ -5,7 +5,7 @@
 	import { TOOL_ICONS } from '@in-browser/brand/tool-icons.js';
 	import { toolsOf } from '#lib/model/tools.js';
 	import { m } from '#lib/i18n/index.js';
-	import { ROW_PAD, viewOf, type WidgetProps } from './index.js';
+	import { ROW_PAD, titleClass, viewOf, type WidgetProps } from './index.js';
 
 	let { widget, density }: WidgetProps = $props();
 	const tools = $derived(toolsOf(widget));
@@ -24,7 +24,7 @@
 					<span class={['flex shrink-0 items-center justify-center', tiles ? 'rounded-xl' : 'rounded-md', box]} style:background-color={TOOL_ICONS[tool].color} aria-hidden="true">
 						<span class={[TOOL_ICONS[tool].class, 'size-[75%] text-white']}></span>
 					</span>
-					<span class={tiles ? 'line-clamp-2 w-full text-xs wrap-break-word hyphens-auto' : 'min-w-0 truncate text-sm'}>{toolName(tool)}</span>
+					<span class={tiles ? ['w-full text-xs wrap-break-word hyphens-auto', titleClass(widget, 'line-clamp-2')] : ['min-w-0 text-sm', titleClass(widget, 'truncate')]}>{toolName(tool)}</span>
 				</a>
 			</li>
 		{/each}

@@ -69,6 +69,7 @@ const de: Messages = {
 
 	views: {
 		label: 'Ansicht',
+		wrap: 'Text umbrechen',
 		links: { rows: 'Zeilen (Standard)', columns: 'Spalten', tiles: 'Kacheln' },
 		feed: { titles: 'Nur Titel', text: 'Mit Text (Standard)', images: 'Mit Bildern', tiles: 'Kacheln' },
 		recent: { list: 'Liste (Standard)', tiles: 'Kacheln' },

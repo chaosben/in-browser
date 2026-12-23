@@ -11,7 +11,7 @@
 	import { DEFAULT_SECONDS, MAX_SECONDS, MIN_SECONDS, Player } from '@in-browser/media/player.svelte.js';
 	import { concerns, fileItems, folderItems, playlistItems, readPlaylist, sourceKind, type SourceKind } from '@in-browser/media/sources.js';
 	import { m } from '#lib/i18n/index.js';
-	import { viewOf, type WidgetProps } from './index.js';
+	import { titleClass, viewOf, type WidgetProps } from './index.js';
 
 	let { widget }: WidgetProps = $props();
 	const path = $derived(typeof widget.config.path === 'string' && widget.config.path.startsWith('/') ? widget.config.path : null);
@@ -89,7 +89,7 @@
 {:else}
 	<div bind:this={box} class={['flex min-h-0 flex-1 flex-col gap-1', player.fullscreen && 'bg-black p-2']}>
 		{#if compact && !player.fullscreen}
-			<p class="truncate text-sm" title={player.current?.name}>{player.current?.name ?? basename(path ?? '')}</p>
+			<p class={['text-sm', titleClass(widget, 'truncate')]} title={player.current?.name}>{player.current?.name ?? basename(path ?? '')}</p>
 		{/if}
 		<!-- Compact: the stage stays (it plays the sound) but takes no room -->
 		<div class={compact && !player.fullscreen ? 'h-0 overflow-hidden' : 'rounded-box relative min-h-32 flex-1 overflow-hidden'}>
