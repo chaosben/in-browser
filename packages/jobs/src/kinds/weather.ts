@@ -1,6 +1,6 @@
 import { JobFailure, type Kind } from './kind.js';
 
-// The weather of a place from Open-Meteo (decided by the user, 2026-12-08): now, the next 24 hours and 7 days.
+// The weather of a place from Open-Meteo (decided by the user, 2026-12-08): now, the next 24 hours, today and 7 days.
 // The place is rounded to two decimals (about 1 km), so widgets near each other share a job and no exact position
 // leaves the device. Open-Meteo lets web pages read it, so the browser does it where no hub does.
 
@@ -12,9 +12,11 @@ export interface WeatherRequest {
 export interface Weather {
 	/** Seconds the place's clock is ahead of UTC (to show its hours) */
 	offset: number;
-	now: { time: number; temp: number; code: number; wind: number; day: boolean };
-	hours: { time: number; temp: number; code: number; rain: number; day: boolean }[];
-	days: { time: number; max: number; min: number; code: number; rain: number }[];
+	/** `wind` in km/h (a day's: its highest), `from`: where it comes from, in degrees (a day's: mostly). `from` and the
+	 *  wind of hours and days are missing in results of an older hub or page */
+	now: { time: number; temp: number; code: number; wind: number; from?: number; day: boolean };
+	hours: { time: number; temp: number; code: number; rain: number; day: boolean; wind?: number; from?: number }[];
+	days: { time: number; max: number; min: number; code: number; rain: number; wind?: number; from?: number }[];
 }
 
 const MINUTE = 60_000;
@@ -29,16 +31,19 @@ export function forecastUrl({ lat, lon }: WeatherRequest): string {
 	const query = new URLSearchParams({
 		latitude: String(lat),
 		longitude: String(lon),
-		current: 'temperature_2m,weather_code,wind_speed_10m,is_day',
-		hourly: 'temperature_2m,weather_code,precipitation_probability,is_day',
-		daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',
+		current: 'temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,is_day',
+		hourly: 'temperature_2m,weather_code,precipitation_probability,wind_speed_10m,wind_direction_10m,is_day',
+		daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant',
 		timezone: 'auto',
 		timeformat: 'unixtime',
-		forecast_days: '7',
+		forecast_days: '8',
 		forecast_hours: '24'
 	});
 	return `${WEATHER_HOST}/v1/forecast?${query}`;
 }
+
+/** Wind as far as it is given */
+const windOf = (wind: unknown, from: unknown) => ({ ...(isNum(wind) ? { wind } : {}), ...(isNum(from) ? { from } : {}) });
 
 /** Open-Meteo's answer in our small form; anything broken is refused */
 export function readForecast(raw: unknown): Weather {
@@ -56,17 +61,17 @@ export function readForecast(raw: unknown): Weather {
 	const hours = hourTimes.slice(0, 24).flatMap((time, i) => {
 		const temp = column(r.hourly, 'temperature_2m')[i];
 		const code = column(r.hourly, 'weather_code')[i];
-		return isNum(time) && isNum(temp) && isNum(code) ? [{ time, temp, code, rain: orZero(column(r.hourly, 'precipitation_probability')[i]), day: column(r.hourly, 'is_day')[i] !== 0 }] : [];
+		return isNum(time) && isNum(temp) && isNum(code) ? [{ time, temp, code, rain: orZero(column(r.hourly, 'precipitation_probability')[i]), day: column(r.hourly, 'is_day')[i] !== 0, ...windOf(column(r.hourly, 'wind_speed_10m')[i], column(r.hourly, 'wind_direction_10m')[i]) }] : [];
 	});
-	const days = dayTimes.slice(0, 7).flatMap((time, i) => {
+	const days = dayTimes.slice(0, 8).flatMap((time, i) => {
 		const max = column(r.daily, 'temperature_2m_max')[i];
 		const min = column(r.daily, 'temperature_2m_min')[i];
 		const code = column(r.daily, 'weather_code')[i];
-		return isNum(time) && isNum(max) && isNum(min) && isNum(code) ? [{ time, max, min, code, rain: orZero(column(r.daily, 'precipitation_probability_max')[i]) }] : [];
+		return isNum(time) && isNum(max) && isNum(min) && isNum(code) ? [{ time, max, min, code, rain: orZero(column(r.daily, 'precipitation_probability_max')[i]), ...windOf(column(r.daily, 'wind_speed_10m_max')[i], column(r.daily, 'wind_direction_10m_dominant')[i]) }] : [];
 	});
 	return {
 		offset: isNum(r.utc_offset_seconds) ? r.utc_offset_seconds : 0,
-		now: { time: c.time, temp: c.temperature_2m, code: c.weather_code, wind: orZero(c.wind_speed_10m), day: c.is_day !== 0 },
+		now: { time: c.time, temp: c.temperature_2m, code: c.weather_code, wind: orZero(c.wind_speed_10m), ...windOf(undefined, c.wind_direction_10m), day: c.is_day !== 0 },
 		hours,
 		days
 	};

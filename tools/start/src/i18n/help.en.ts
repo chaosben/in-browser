@@ -102,7 +102,7 @@ const help = {
 			},
 			weather: {
 				title: 'Weather',
-				text: 'The weather of a place: now, today’s highest and lowest temperature, the next 24 hours and seven days. In the settings, type a town or postcode, choose “Search” and pick the place; “Refresh” sets how often the forecast is fetched (every 30 minutes, every hour – the default –, every 3 or 6 hours); it applies on all your devices, and if two widgets show the same place, the shorter time counts. “Refresh” in the tab “Start” fetches it now. Temperatures in °C, wind in km/h.',
+				text: 'The weather of a place: now, today’s highest and lowest temperature, the next 24 hours – the wider the widget, the closer together, from every 8 hours to every hour – and the next days, up to seven, as many as fit side by side. In the settings, type a town or postcode, choose “Search” and pick the place; “Refresh” sets how often the forecast is fetched (every 30 minutes, every hour – the default –, every 3 or 6 hours); it applies on all your devices, and if two widgets show the same place, the shorter time counts. “Refresh” in the tab “Start” fetches it now. The detailed view also shows the wind, now, in the next hours and for each day (the day’s strongest): its force on the Beaufort scale (0 calm to 12 hurricane) and the direction it comes from; the arrow points where it blows to. The speed in km/h is in the line for now, for the others when you point at them. “Show in the detailed view” in the settings chooses what is there besides the weather now: “Next hours”, “Next days”, “Wind” and “Chance of rain” (all on by default); the compact view shows none of them. Temperatures in °C.',
 				link: { href: '/help/hub#jobs', label: 'Who fetches it' }
 			},
 			recent: {

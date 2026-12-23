@@ -17,7 +17,7 @@
 	import { feedKind } from '@in-browser/jobs/kinds/feed.js';
 	import { board } from '#lib/model/board.svelte.js';
 	import { COUNT_CHOICES, countOf, EVERY_CHOICES, everyOf, feedUrls } from '#lib/model/feeds.js';
-	import { dropUnused, findPlaces, placeOf, WEATHER_EVERY_CHOICES, weatherEveryOf, type Place } from '#lib/model/weather.js';
+	import { dropUnused, findPlaces, hiddenParts, placeOf, WEATHER_EVERY_CHOICES, WEATHER_PARTS, weatherEveryOf, type Place } from '#lib/model/weather.js';
 	import { iconUrl, LINK_COLORS, linksOf, webUrl, type Link } from '#lib/model/links.js';
 	import { PRESETS, searchesOf, storedSearch, templateProblem, type Search } from '#lib/model/search.js';
 	import { ALL_TOOLS, toolsOf } from '#lib/model/tools.js';
@@ -26,7 +26,7 @@
 	import { TOOL_ICONS } from '@in-browser/brand/tool-icons.js';
 	import { locale, m } from '#lib/i18n/index.js';
 	import { untrack } from 'svelte';
-	import { widgetKind } from './index.js';
+	import { viewOf, widgetKind } from './index.js';
 
 	let { id, onclose }: { id: string; onclose: () => void } = $props();
 
@@ -40,6 +40,7 @@
 	let count = $state(widget ? (type === 'feed' ? countOf(widget) : typeof widget.config.count === 'number' ? widget.config.count : 10) : 10);
 	let every = $state(widget ? (type === 'weather' ? weatherEveryOf(widget) : everyOf(widget)) : 30);
 	let place = $state<Place | null>(placeOf(widget));
+	let hide = $state<string[]>(hiddenParts(widget));
 	let placeQuery = $state('');
 	let places = $state<Place[] | null>(null);
 	let placeNote = $state('');
@@ -161,7 +162,7 @@
 			config = { tools: [...$state.snapshot(tools), ...later] };
 		} else if (type === 'search') config = { searches: searches.filter((s) => s.preset || !templateProblem(s.url)).map((s) => storedSearch($state.snapshot(s) as Search)) };
 		else if (type === 'feed') config = { feeds: $state.snapshot(feeds), count, every };
-		else if (type === 'weather') config = { place: $state.snapshot(place), every };
+		else if (type === 'weather') config = { place: $state.snapshot(place), every, hide: $state.snapshot(hide) };
 		else if (type === 'recent') config = { count };
 		else if (type === 'folder') config = { path: folder };
 		else if (type === 'media') config = { ...(mediaPath ? { path: mediaPath } : {}), seconds };
@@ -427,6 +428,21 @@
 						{#each WEATHER_EVERY_CHOICES as minutes (minutes)}<option value={minutes}>{m.feed.everyOption(minutes)}</option>{/each}
 					</select>
 				</label>
+				<!-- The compact view shows none of them -->
+				<fieldset class="flex flex-col gap-1" disabled={!!widget && viewOf(widget) === 'compact'}>
+					<legend class="mb-1 text-sm">{m.weather.show}</legend>
+					{#each WEATHER_PARTS as part (part)}
+						<label class="flex w-fit cursor-pointer items-center gap-2 py-1">
+							<input
+								type="checkbox"
+								class="checkbox checkbox-sm"
+								checked={!hide.includes(part)}
+								onchange={(e) => (hide = e.currentTarget.checked ? hide.filter((p) => p !== part) : [...hide, part])}
+							/>
+							<span class="text-sm">{m.weather.parts[part]}</span>
+						</label>
+					{/each}
+				</fieldset>
 			{:else if type === 'recent'}
 				<label class="flex flex-col gap-1">
 					<span class="text-sm">{m.recent.count}</span>

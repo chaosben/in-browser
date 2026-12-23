@@ -1,6 +1,8 @@
 import type { Messages } from './index.js';
 import help from './help.de.js';
 
+const compass = ['N', 'NO', 'O', 'SO', 'S', 'SW', 'W', 'NW'];
+
 const de: Messages = {
 	common: {
 		cancel: 'Abbrechen',
@@ -149,9 +151,12 @@ const de: Messages = {
 		empty: 'Wähle in den Einstellungen einen Ort.',
 		waiting: 'Die Vorhersage ist unterwegs …',
 		failed: 'Die Vorhersage ließ sich nicht abholen.',
-		wind: (speed: string) => `Wind ${speed} km/h`,
+		show: 'In der ausführlichen Ansicht anzeigen',
+		parts: { hours: 'Nächste Stunden', days: 'Nächste Tage', wind: 'Wind', rain: 'Regenwahrscheinlichkeit' },
+		compass,
+		wind: (force: number, speed: string, from: number | null) =>
+			`Windstärke ${force}${from === null ? '' : ` aus ${compass[from]}`} (${speed} km/h)`,
 		rain: (percent: number) => `Regen ${percent} %`,
-		today: 'Heute',
 		source: 'Wetterdaten: Open-Meteo',
 		codes: {
 			clear: 'Klar',

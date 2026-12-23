@@ -1,6 +1,6 @@
 import { jobs } from '@in-browser/jobs/client.svelte.js';
 import { keyOf } from '@in-browser/jobs/frame.js';
-import { weatherKind, type WeatherRequest } from '@in-browser/jobs/kinds/weather.js';
+import { weatherKind, type Weather, type WeatherRequest } from '@in-browser/jobs/kinds/weather.js';
 import { feedKey, feedUrls } from './feeds.js';
 import type { Widget } from './types.js';
 
@@ -25,6 +25,15 @@ export function placeOf(widget: Widget | null): Place | null {
 	return { name: p.name, detail: typeof p.detail === 'string' ? p.detail : '', lat: p.lat, lon: p.lon };
 }
 
+/** What the detailed view shows beside the weather now, each to be left out in the settings (`config.hide`; what a
+ *  newer version adds shows until it is hidden) */
+export const WEATHER_PARTS = ['hours', 'days', 'wind', 'rain'] as const;
+export type WeatherPart = (typeof WEATHER_PARTS)[number];
+
+/** The parts left out, those of a newer version too */
+export const hiddenParts = (widget: Widget | null): string[] =>
+	Array.isArray(widget?.config.hide) ? widget.config.hide.filter((p): p is string => typeof p === 'string') : [];
+
 export const weatherRequest = (place: Place): WeatherRequest | null => weatherKind.normalize({ lat: place.lat, lon: place.lon });
 
 export const weatherEveryOf = (widget: Widget): number =>
@@ -43,6 +52,13 @@ export function weatherEveryFor(request: WeatherRequest, widgets: readonly (Widg
 	});
 	return times.length ? Math.min(...times) : DEFAULT_WEATHER_EVERY;
 }
+
+/** Upper bounds of the wind forces 0–11 in km/h; from the last one on it is 12 */
+const BEAUFORT = [1, 6, 12, 20, 29, 39, 50, 62, 75, 89, 103, 118];
+export const windForce = (kmh: number): number => BEAUFORT.filter((limit) => kmh >= limit).length;
+
+/** The eighth of the compass (0 north, 2 east …) of a direction in degrees */
+export const compassPoint = (degrees: number): number => ((Math.round(degrees / 45) % 8) + 8) % 8;
 
 /** Places named like `query`, in the browser's language */
 export async function findPlaces(query: string, lang: string): Promise<Place[]> {
@@ -73,6 +89,20 @@ export async function dropUnused(gone: readonly (Widget | null)[], widgets: read
 	const used = new Set(widgets.flatMap(jobsOf).map((j) => `${j.kind}/${j.key}`));
 	const unused = new Map(gone.flatMap(jobsOf).filter((j) => !used.has(`${j.kind}/${j.key}`)).map((j) => [`${j.kind}/${j.key}`, j]));
 	await Promise.all([...unused.values()].map((j) => jobs.drop(j.kind, j.request).catch((e: unknown) => console.warn('[start] drop', e))));
+}
+
+/** When this page last completed a forecast (key of the request → time) */
+const completed = new Map<string, number>();
+
+/**
+ * A forecast without the wind of its days was fetched before it was asked for, or by a hub not updated yet: this
+ * browser fetches it anew – at most every 30 min, whatever comes back
+ */
+export async function completeWeather(request: WeatherRequest, weather: Weather) {
+	const key = keyOf(request);
+	if (weather.days.some((d) => d.wind !== undefined) || Date.now() - (completed.get(key) ?? 0) < 30 * 60_000) return;
+	completed.set(key, Date.now());
+	await jobs.ask('weather', request);
 }
 
 /** The weather of all widgets, fetched now (directly, else asked of a hub) */

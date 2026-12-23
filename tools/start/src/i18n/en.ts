@@ -1,6 +1,8 @@
 import help from './help.en.js';
 // English texts. This file defines the structure; `de.ts` must have the same keys.
 
+const compass = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+
 const en = {
 	common: {
 		cancel: 'Cancel',
@@ -149,9 +151,14 @@ const en = {
 		empty: 'Choose a place in the settings.',
 		waiting: 'The forecast is on its way …',
 		failed: 'The forecast couldn’t be fetched.',
-		wind: (speed: string) => `Wind ${speed} km/h`,
+		show: 'Show in the detailed view',
+		parts: { hours: 'Next hours', days: 'Next days', wind: 'Wind', rain: 'Chance of rain' },
+		/** The eighths of the compass from north, clockwise */
+		compass,
+		/** `from`: the compass point, null when it is calm or not known */
+		wind: (force: number, speed: string, from: number | null) =>
+			`Wind force ${force}${from === null ? '' : ` from ${compass[from]}`} (${speed} km/h)`,
 		rain: (percent: number) => `Rain ${percent} %`,
-		today: 'Today',
 		source: 'Weather data: Open-Meteo',
 		codes: {
 			clear: 'Clear',

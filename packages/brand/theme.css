@@ -67,6 +67,13 @@
 	--color-code-type: oklch(52% 0.11 200);
 	--color-code-function: oklch(50% 0.17 250);
 	--color-code-property: oklch(52% 0.17 20);
+	--color-weather-sun: oklch(80% 0.17 78);
+	--color-weather-moon: oklch(83% 0.14 90);
+	--color-weather-cloud: oklch(80% 0.025 250);
+	--color-weather-cloud-dark: oklch(60% 0.035 255);
+	--color-weather-rain: oklch(60% 0.16 245);
+	--color-weather-snow: oklch(72% 0.1 225);
+	--color-weather-bolt: oklch(77% 0.17 72);
 
 	--radius-selector: 0.25rem;
 	--radius-field: 0.25rem;
@@ -140,6 +147,13 @@
 	--color-code-type: oklch(78% 0.1 200);
 	--color-code-function: oklch(76% 0.12 250);
 	--color-code-property: oklch(76% 0.13 20);
+	--color-weather-sun: oklch(84% 0.16 82);
+	--color-weather-moon: oklch(89% 0.09 95);
+	--color-weather-cloud: oklch(82% 0.02 250);
+	--color-weather-cloud-dark: oklch(60% 0.035 255);
+	--color-weather-rain: oklch(71% 0.14 242);
+	--color-weather-snow: oklch(88% 0.06 220);
+	--color-weather-bolt: oklch(85% 0.16 82);
 
 	--radius-selector: 0.25rem;
 	--radius-field: 0.25rem;
@@ -202,6 +216,14 @@
 	--color-code-type: var(--color-code-type);
 	--color-code-function: var(--color-code-function);
 	--color-code-property: var(--color-code-property);
+	/* The small pictures of the weather */
+	--color-weather-sun: var(--color-weather-sun);
+	--color-weather-moon: var(--color-weather-moon);
+	--color-weather-cloud: var(--color-weather-cloud);
+	--color-weather-cloud-dark: var(--color-weather-cloud-dark);
+	--color-weather-rain: var(--color-weather-rain);
+	--color-weather-snow: var(--color-weather-snow);
+	--color-weather-bolt: var(--color-weather-bolt);
 }
 
 /* Generate the classes of the brand components */

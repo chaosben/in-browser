@@ -10,14 +10,14 @@ describe('weather', () => {
 	it('keeps a forecast in its small form and refuses a broken one', () => {
 		const answer = {
 			utc_offset_seconds: 3600,
-			current: { time: 1000, temperature_2m: 4.2, weather_code: 3, wind_speed_10m: 12, is_day: 0 },
-			hourly: { time: [1000, 4600], temperature_2m: [4.2, 'x'], weather_code: [3, 61], precipitation_probability: [null, 80], is_day: [0, 1] },
+			current: { time: 1000, temperature_2m: 4.2, weather_code: 3, wind_speed_10m: 12, wind_direction_10m: 225, is_day: 0 },
+			hourly: { time: [1000, 4600], temperature_2m: [4.2, 'x'], weather_code: [3, 61], precipitation_probability: [null, 80], is_day: [0, 1], wind_speed_10m: [20, 30], wind_direction_10m: [180, 190] },
 			daily: { time: [0], temperature_2m_max: [6], temperature_2m_min: [1], weather_code: [61], precipitation_probability_max: [90] }
 		};
 		expect(readForecast(answer)).toEqual({
 			offset: 3600,
-			now: { time: 1000, temp: 4.2, code: 3, wind: 12, day: false },
-			hours: [{ time: 1000, temp: 4.2, code: 3, rain: 0, day: false }],
+			now: { time: 1000, temp: 4.2, code: 3, wind: 12, from: 225, day: false },
+			hours: [{ time: 1000, temp: 4.2, code: 3, rain: 0, day: false, wind: 20, from: 180 }],
 			days: [{ time: 0, max: 6, min: 1, code: 61, rain: 90 }]
 		});
 		expect(() => readForecast({ current: { time: 1 } })).toThrow('no current weather');
