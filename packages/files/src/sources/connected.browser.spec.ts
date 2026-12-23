@@ -16,6 +16,8 @@ async function diskNames(dir: FileSystemDirectoryHandle = disk): Promise<string[
 }
 
 beforeEach(async () => {
+	// Another spec file may have left something in My files (they run one after the other in the same browser context)
+	for (const entry of await list('/')) await remove(entry.path);
 	const opfs = await navigator.storage.getDirectory();
 	await opfs.removeEntry('disk', { recursive: true }).catch(() => {});
 	disk = await opfs.getDirectoryHandle('disk', { create: true });

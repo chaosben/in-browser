@@ -42,16 +42,17 @@
 	async function open(e: SubmitEvent) {
 		e.preventDefault();
 		error = null;
-		if (!lists || !parseWords(text, lists)) {
-			error = t.notWords;
-			return;
-		}
 		if (host.trim() && !at) {
 			error = t.notHost;
 			return;
 		}
 		busy = true;
 		try {
+			// The lists may still be loading (the dialog of a link with the words is sent right away)
+			if (!parseWords(text, lists ?? (await wordLists()))) {
+				error = t.notWords;
+				return;
+			}
 			onopened(await openShareByWords(text, at));
 		} catch (err) {
 			error = err instanceof FilesError && err.code === 'ended' ? t.ended : err instanceof FilesError && err.code === 'offline' ? t.offline : filesErrorText(err);

@@ -287,6 +287,8 @@ class Jobs {
 			// Not a feed: a hub would read the same
 			if (outcome.error.code === 'invalid') return outcome;
 		}
+		// Read anew: a hub whose sign of life has just arrived isn't known to the page yet
+		await this.loadExecutors();
 		const ids = this.executors.filter((e) => e.kinds.includes(kind.kind)).map((e) => e.id);
 		try {
 			const reply = (await askDevice(ids, JOBS_CHANNEL, { kind: kind.kind, request } as unknown as Json)) as unknown as Outcome;

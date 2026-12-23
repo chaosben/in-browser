@@ -70,6 +70,12 @@ describe('P2P devices', { timeout: 30_000 }, () => {
 		// The session ran on a connection of its own, signed in on both sides: a large transfer holds up nothing else
 		expect(logged.filter((line) => line.includes('lane.open') && line.includes('"files"')).map((line) => line[0]).sort()).toEqual(['A', 'B']);
 
+		// Regression (2026-12-23): changed right after it arrived, it was taken for the sync's own writing and waited
+		// for the next round a minute later
+		await writeText(b.tree, '/hello.txt', 'changed on B');
+		await b.device.localChange(['/hello.txt']);
+		await until(async () => (await readText(a.tree, '/hello.txt').catch(() => '')) === 'changed on B', 15_000, 'change on A');
+
 		const c = await device(network, 'C');
 		await expect(c.device.join(code, 'C', 1500)).rejects.toThrow('timeout');
 	});
@@ -105,13 +111,13 @@ describe('P2P devices', { timeout: 30_000 }, () => {
 	// Regression (2026-12-09): after a removal devices meet in the old and the new room – each new connection closed
 	// the one in use (also mid-session), and a device stayed away for minutes
 	it('uses one connection per device and keeps the other as a spare that takes over', async () => {
-		const network = hub();
+		const network = hub(50);
 		const [a, b, c] = await pairedGroup(network, 'A', 'B', 'C');
 		await until(() => online(a, 'B') && online(b, 'A') && online(a, 'C'), 15_000, 'all online');
 		c.device.stop();
 		await a.device.remove(c.device.identity.id);
 		const room = a.device.group!.room!;
-		type Inside = { peers: Map<string, { link: { close(): void } }>; spares: Map<string, unknown[]> };
+		type Inside = { peers: Map<string, { link: { close(): void }; lanes: Map<string, unknown> }>; spares: Map<string, unknown[]> };
 		const inside = (d: TestDevice) => d.device as unknown as Inside;
 		const [aId, bId] = [a.device.identity.id, b.device.identity.id];
 		await until(
@@ -119,6 +125,13 @@ describe('P2P devices', { timeout: 30_000 }, () => {
 			15_000,
 			'one connection used, one spare'
 		);
+		// Both rooms have a lane for files: each belongs to its own room's connection. (2026-12-23: they took each other's
+		// place every few seconds, and each time cut the transfer that was running)
+		const lane = () => inside(a).peers.get(bId)?.lanes.get('files');
+		await until(() => !!lane(), 15_000, 'the lane for files');
+		const opened = lane();
+		await new Promise((r) => setTimeout(r, 1000));
+		expect(lane()).toBe(opened);
 		// The used one goes: the spare takes over, nothing else is needed to sync
 		inside(a).peers.get(bId)!.link.close();
 		await writeText(a.tree, '/after.txt', 'over the spare');
@@ -260,7 +273,7 @@ describe('P2P devices', { timeout: 30_000 }, () => {
 		await until(() => online(a, 'Hub') && online(h, 'A'), 15_000, 'they meet at the hub');
 		await writeText(a.tree, '/a.txt', 'A');
 		await a.device.localChange(['/a.txt']);
-		await until(async () => (await h.tree.stat('/a.txt')) !== null, 15_000, 'synced');
-		expect(await readText(h.tree, '/a.txt')).toBe('A');
+		// The file exists as soon as writing starts: wait for its content
+		await until(async () => (await readText(h.tree, '/a.txt').catch(() => '')) === 'A', 15_000, 'synced');
 	});
 });

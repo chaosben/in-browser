@@ -1,6 +1,6 @@
 import { debug } from '@in-browser/brand/debug.js';
 import { requestPersistence, storageEstimate } from '../cache.js';
-import { FilesError, noticed, watch, type FilesErrorCode } from '../fs.js';
+import { FilesError, noticed, watch } from '../fs.js';
 import { expectDevices, setDevicesSource } from '../sources/registry.js';
 import type { Source } from '../sources/source.js';
 import { toast } from '@in-browser/brand/ui/toast.svelte.js';
@@ -13,6 +13,7 @@ import type { Json } from './rpc.js';
 import { filesMessages } from '../i18n/index.svelte.js';
 import type { Device, DeviceEvent } from './device.js';
 import { askEnd, type LiveEnd } from './live-ends.js';
+import { Requests, type RequestMessage } from './requests.js';
 import { OFF_VIEW, type P2pView } from './view.js';
 import { ed25519Supported } from './identity.js';
 import { journal } from '../sync/journal.svelte.js';
@@ -60,15 +61,14 @@ type Action =
 type Message =
 	| { status: P2pView }
 	| { event: DeviceEvent }
-	| { request: Action; id: string }
-	| { reply: string; value?: unknown; error?: string; code?: FilesErrorCode; path?: string }
+	| RequestMessage<Action>
 	| { hello: true }
 	| { handedOver: true };
 
 let channel: BroadcastChannel | null = null;
 let device: Device | null = null;
 let started = false;
-const waiting = new Map<string, { resolve: (value: unknown) => void; reject: (error: Error) => void }>();
+const requests = new Requests<Action>((message) => channel?.postMessage(message satisfies Message));
 const eventHandlers = new Set<(event: DeviceEvent) => void>();
 
 /** Starts the P2P machinery in this tab (once) */
@@ -86,24 +86,9 @@ export function startP2p() {
 		} else if ('event' in message) {
 			eventHandlers.forEach((handler) => handler(message.event));
 			if (message.event.type === 'remoteChanged') remoteChanged();
-		} else if ('request' in message) {
-			if (device) run(message.request).then(
-				(value) => channel?.postMessage({ reply: message.id, value } satisfies Message),
-				(error: unknown) =>
-					channel?.postMessage({
-						reply: message.id,
-						error: error instanceof Error ? error.message : String(error),
-						...(error instanceof FilesError ? { code: error.code, path: error.path } : {})
-					} satisfies Message)
-			);
-		} else if ('reply' in message) {
-			const pending = waiting.get(message.reply);
-			waiting.delete(message.reply);
-			if (message.error !== undefined) pending?.reject(message.code ? new FilesError(message.code, message.path ?? '/') : new Error(message.error));
-			else pending?.resolve(message.value);
 		} else if ('hello' in message && device) {
 			channel?.postMessage({ status: device.view() } satisfies Message);
-		}
+		} else if ('request' in message || 'taken' in message || 'reply' in message || 'ready' in message) requests.receive(message);
 	};
 	channel.postMessage({ hello: true } satisfies Message);
 	// Paths in folders this device doesn't sync wait for the folder choice before fs.ts routes them
@@ -170,6 +155,7 @@ function askLead(steal: boolean) {
 async function giveUp() {
 	generation++;
 	const d = device;
+	requests.stop();
 	device = null;
 	leading = false;
 	wantsLead = false;
@@ -284,6 +270,7 @@ async function lead(mine: number) {
 		if (device === made) device = null;
 		return;
 	}
+	requests.serve(run);
 	const rooms = made.roomCount();
 	debug(`[p2p] device started: ${rooms.devices} rooms of the devices (${rooms.old} of them replaced ones), ${rooms.shares} of shares`);
 	void dropOldCopies(opfsTree);
@@ -438,15 +425,10 @@ export function askDevice(ids: string[], channel: string, message: Json, timeout
 	});
 }
 
-/** Runs an action in the leading tab (this one or another) */
+/** Runs an action in the leading tab (this one or another), once its sync has started */
 function request<T>(...action: Action): Promise<T> {
-	if (device) return run(action) as Promise<T>;
 	if (!channel) return Promise.reject(new Error('P2P not started'));
-	const id = crypto.randomUUID();
-	return new Promise<T>((resolve, reject) => {
-		waiting.set(id, { resolve: resolve as (value: unknown) => void, reject });
-		channel!.postMessage({ request: action, id } satisfies Message);
-	});
+	return requests.ask(action) as Promise<T>;
 }
 
 // --- Requests from the UI (any tab) ---

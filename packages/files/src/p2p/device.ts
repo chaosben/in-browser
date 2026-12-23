@@ -25,6 +25,7 @@ import { advance, mergeDevices, mergeLogs, record, type Change, type DeviceInfo,
 import type { Link } from './link.js';
 import type { LogFn } from '../sync/log.js';
 import type { HeldFolder } from '../sync/plan.js';
+import { unchanged } from '../sync/tree.js';
 import { askAboveOf, profileNameOf } from '../settings.js';
 import { createOp, heads, knownKeys, knownRooms, mergeOps, resolve, roomHashOf, verifyOps, type Group, type Op } from './members.js';
 import { meetingRoom } from './meeting.js';
@@ -169,6 +170,9 @@ export class Device {
 	private wordRooms = new Map<string, { room: NetworkRoom; expires: number }>();
 	private gate = new Gate();
 	private ownWrites = new Map<string, number>();
+	/** Changed paths a session wrote a moment ago: whether they changed since is looked up (`changedSince`) */
+	private doubtful = new Set<string>();
+	private looking = false;
 	/** The ledger as last read or saved (one session at a time works on it, `Gate`) */
 	private ledger: Ledger | null = null;
 	/**
@@ -355,8 +359,9 @@ export class Device {
 		const secret = this.roomSecrets.get(roomId);
 		if (secret === undefined || this.stopped) return false;
 		const room = this.enter(roomId, secret, lane);
-		room.onLink((link) => this.attachLane(link, lane, key));
-		this.laneRooms.set(key, { room, used: this.now(), spot: spotOf(this.place()) });
+		const spot = spotOf(this.place());
+		room.onLink((link) => this.attachLane(link, lane, key, roomId, spot));
+		this.laneRooms.set(key, { room, used: this.now(), spot });
 		return true;
 	}
 
@@ -394,8 +399,10 @@ export class Device {
 	}
 
 	/** A device connected in a lane: it signs in as on the main connection, and counts only for a device that is
-	 * signed in there – what the lane carries is answered for nobody else */
-	private attachLane(link: Link, lane: Lane, key: string) {
+	 * signed in there – what the lane carries is answered for nobody else. It belongs to the main connection of its own
+	 * room, used or spare: devices meet in several rooms, and lanes of two rooms on one connection would close each
+	 * other over and over */
+	private attachLane(link: Link, lane: Lane, key: string, roomId: string, spot: string) {
 		const rpc = new Rpc(link);
 		let peer: Peer | undefined;
 		let verified!: (ok: boolean) => void;
@@ -412,6 +419,8 @@ export class Device {
 			return { value: answer as unknown as Json };
 		});
 		link.onClose(lane === 'files' ? this.serveSessions(handle, () => peer?.id ?? null) : this.serveFolders(handle));
+		let closed = false;
+		link.onClose(() => (closed = true));
 		const timer = setTimeout(() => (verified(false), rpc.close()), HELLO_TIMEOUT);
 		const myNonce = nonce();
 		rpc
@@ -426,18 +435,20 @@ export class Device {
 					return rpc.drop();
 				}
 				// Its main connection may still be signing in on this side
-				await this.laneWait(() => this.peers.has(answer.id));
-				const used = this.peers.get(answer.id);
-				if (!used) {
+				const main = () => [this.peers.get(answer.id), ...(this.spares.get(answer.id) ?? []).toReversed()].find((p) => p?.room === roomId && p.spot === spot);
+				await this.laneWait(() => closed || !!main());
+				const owner = main();
+				// Gone while it waited: nothing may start on it any more
+				if (!owner || closed) {
 					verified(false);
 					return rpc.close();
 				}
-				used.lanes.get(lane)?.close();
-				used.lanes.set(lane, rpc);
-				peer = used;
-				link.onClose(() => used.lanes.get(lane) === rpc && used.lanes.delete(lane));
+				owner.lanes.get(lane)?.close();
+				owner.lanes.set(lane, rpc);
+				peer = owner;
+				link.onClose(() => owner.lanes.get(lane) === rpc && owner.lanes.delete(lane));
 				verified(true);
-				this.log('lane.open', { peer: this.nameOf(used.id), lane });
+				this.log('lane.open', { peer: this.nameOf(owner.id), lane });
 				this.wakeLanes();
 			})
 			.catch(() => (verified(false), rpc.close()));
@@ -1011,6 +1022,34 @@ export class Device {
 		}
 	}
 
+	/** Of the paths a session wrote lately, those that aren't as it left them any more were changed here: without this a
+	 * file edited right after it arrived waited for the next round, a minute later */
+	private async changedSince(paths: string[]) {
+		for (const path of paths) this.doubtful.add(path);
+		if (this.looking) return;
+		this.looking = true;
+		try {
+			// What a session leaves behind is known once it is over
+			while (this.gate.busy && !this.stopped) await new Promise((r) => setTimeout(r, 250));
+			const ledger = this.ledger;
+			const looked = [...this.doubtful];
+			this.doubtful.clear();
+			if (!ledger || this.stopped) return;
+			const changed: string[] = [];
+			for (const path of looked) {
+				const known = ledger.get(path);
+				if (!unchanged(await this.options.tree.stat(path), known && !known.gone ? known.state : null)) changed.push(path);
+			}
+			for (const path of changed) this.ownWrites.delete(path);
+			if (changed.length) await this.localChange(changed);
+		} catch (e) {
+			console.warn('[P2P] local change', e);
+		} finally {
+			this.looking = false;
+			if (this.doubtful.size && !this.stopped) void this.changedSince([]);
+		}
+	}
+
 	/** Changes of the local file system (from `watch`); those a session wrote itself are skipped */
 	async localChange(paths: string[]) {
 		if (!this.state) return;
@@ -1023,6 +1062,8 @@ export class Device {
 			return (!until || until < now) && inScope(path, this.state.scope);
 		});
 		const skipped = paths.filter((path) => !own.includes(path));
+		const doubtful = skipped.filter((path) => inScope(path, this.state.scope));
+		if (doubtful.length) void this.changedSince(doubtful);
 		if (skipped.length) this.log('local.skipped', { paths: skipped, reason: 'written by a sync or outside the folders' });
 		if (!own.length) return;
 		this.log('local.change', { paths: own });
@@ -1112,7 +1153,11 @@ export class Device {
 		room.onLink((link) => {
 			const rpc = new Rpc(link);
 			rpc.handle('pair', (params) => this.pair(code, params, link.fingerprints()));
-			link.onClose(() => rpc.close());
+			link.onClose(() => {
+				rpc.close();
+				// Paired and the other side has gone (a hub's setup ends with it): nothing is left to wait for here
+				if (this.pairRooms.get(code) !== room) room.leave();
+			});
 		});
 		this.pairRooms.set(code, room);
 	}
@@ -1322,6 +1367,7 @@ export class Device {
 		const list = this.spares.get(peer.id) ?? [];
 		if (!list.includes(peer)) list.push(peer);
 		this.spares.set(peer.id, list);
+		this.wakeLanes();
 	}
 
 	private unspare(peer: Peer) {

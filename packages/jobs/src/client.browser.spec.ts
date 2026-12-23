@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { remove, write } from '@in-browser/files/fs.js';
+import { askDevice } from '@in-browser/files/p2p/p2p.svelte.js';
 import { jobs } from './client.svelte.js';
+import { devicePath } from './job.js';
+
+vi.mock('@in-browser/files/p2p/p2p.svelte.js', { spy: true });
 
 // A feed server that keeps web pages out is asked once, not again and again; being offline is never taken for it.
 
@@ -48,4 +53,15 @@ it('tries again after being offline', async () => {
 	expect(await jobs.ask('feed', feed)).toMatchObject({ error: { detail: 'browser' } });
 	server = 'open';
 	expect(await jobs.ask('feed', feed)).toMatchObject({ result: { title: 'News' } });
+});
+
+// Regression (2026-12-23): “Refresh” right after the first result asked nobody – the page had not read the hub's sign
+// of life yet
+it('asks a hub whose sign of life has only just arrived', async () => {
+	server = 'offline';
+	vi.mocked(askDevice).mockResolvedValue({ result: { title: 'From the hub' }, changed: 1 });
+	await write(devicePath('HUB1'), JSON.stringify({ name: 'Hub', kinds: ['feed'], seen: Date.now() }));
+	expect(await jobs.ask('feed', { url: 'https://hub.example/feed' })).toMatchObject({ result: { title: 'From the hub' } });
+	expect(vi.mocked(askDevice).mock.lastCall?.[0]).toEqual(['HUB1']);
+	await remove('/.apps');
 });

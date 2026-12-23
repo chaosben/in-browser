@@ -52,11 +52,19 @@ export async function putFile(page: Page, name: string, data: Buffer) {
 	);
 }
 
-/** Reads a file of My files */
+/** Reads a file of My files – while a save puts its new version in place, it is missing for a moment */
 export async function getFile(page: Page, name: string): Promise<Buffer> {
 	const base64 = await page.evaluate(async (name) => {
 		const root = await (await navigator.storage.getDirectory()).getDirectoryHandle('files');
-		const bytes = new Uint8Array(await (await (await root.getFileHandle(name)).getFile()).arrayBuffer());
+		const read = async () => new Uint8Array(await (await (await root.getFileHandle(name)).getFile()).arrayBuffer());
+		let bytes: Uint8Array | null = null;
+		for (let tries = 0; !bytes; tries++) {
+			bytes = await read().catch(async (e: unknown) => {
+				if (tries >= 20) throw e;
+				await new Promise((r) => setTimeout(r, 100));
+				return null;
+			});
+		}
 		let s = '';
 		for (const b of bytes) s += String.fromCharCode(b);
 		return btoa(s);

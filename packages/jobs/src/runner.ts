@@ -104,6 +104,8 @@ export class JobRunner {
 				const offset = device ? offsetOf(device.id, every) : 0;
 				if (!isDue(job, every, this.checked.get(path), this.now(), offset)) continue;
 				this.checked.set(path, this.now());
+				// Known as an executor before its first result comes: a page asks only those it knows
+				if (device) await this.sign(shortest);
 				await this.execute(kind, key, job);
 			}
 		}
@@ -111,15 +113,21 @@ export class JobRunner {
 		if (device) await this.signs(shortest);
 	}
 
-	/** Writes this executor's sign of life (while it has jobs) and removes those of executors long gone */
+	/** Writes this executor's sign of life when it is due (while it has jobs) */
+	private async sign(shortest: number) {
+		const { store, device } = this.options;
+		const now = this.now();
+		if (!device || shortest === Infinity || now - this.seenWritten < livenessPace(shortest)) return;
+		this.seenWritten = now;
+		await this.safely(() => store.write(devicePath(device.id), JSON.stringify({ name: device.name, kinds: this.kinds.map((k) => k.kind), seen: now })));
+	}
+
+	/** Its sign of life; those of executors long gone are removed */
 	private async signs(shortest: number) {
 		const { store, device } = this.options;
 		if (!device) return;
+		await this.sign(shortest);
 		const now = this.now();
-		if (shortest < Infinity && now - this.seenWritten >= livenessPace(shortest)) {
-			this.seenWritten = now;
-			await this.safely(() => store.write(devicePath(device.id), JSON.stringify({ name: device.name, kinds: this.kinds.map((k) => k.kind), seen: now })));
-		}
 		for (const name of await store.names(DEVICES)) {
 			if (name.startsWith('.') || name === `${device.id}.json`) continue;
 			const path = `${DEVICES}/${name}`;

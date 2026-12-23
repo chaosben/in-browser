@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Base } from '../sync/plan.js';
 import type { Link } from './link.js';
+import type { Ledger } from './ledger.js';
 import { Rpc } from './rpc.js';
 import { drive, Gate, serve, type DriveOptions, type Tree } from './session.js';
 import { folderTree, linkedPair, readText, until, writeText } from './testing.js';
@@ -185,6 +186,41 @@ describe('P2P session', { timeout: 30_000 }, () => {
 		expect(gate.busy).toBe(true);
 		driver.close();
 		await until(() => !gate.busy, 5000, 'answering device free');
+	});
+
+	// Regression (2026-12-23): a request that had waited for the sign-in took the device after its connection had
+	// ended – nobody freed it, and no other device could sync with a hub until it was restarted
+	it('is not taken by a request that waited until its connection was gone', async () => {
+		const gate = new Gate();
+		const handlers = new Map<string, Parameters<Rpc['handle']>[1]>();
+		const release = serve({ handle: (method, handler) => void handlers.set(method, handler) }, { tree: b, gate });
+		release();
+		await expect((async () => handlers.get('begin')!(null, undefined as never))()).rejects.toThrow('Connection closed');
+		expect(gate.busy).toBe(false);
+	});
+
+	// Regression (2026-12-23): a file still moving into place when the connection ended was kept without its version –
+	// the next session took it for a change made here, and an old state could win over the newer one of its author
+	it('notes the version of a file that arrives while the connection ends, and is free only then', async () => {
+		const gate = new Gate();
+		const handlers = new Map<string, Parameters<Rpc['handle']>[1]>();
+		let known: Ledger = new Map();
+		let settle!: () => void;
+		const moving = new Promise<void>((resolve) => (settle = resolve));
+		const slow: Tree = { ...b, move: async (from, to) => (await moving, b.move(from, to)) };
+		const ledger = { device: 'B', now: () => 5, open: async () => new Map(known), save: async (next: Ledger) => void (known = new Map(next)) };
+		const release = serve({ handle: (method, handler) => void handlers.set(method, handler) }, { tree: slow, gate, ledger });
+		await handlers.get('begin')!(null, null);
+		await handlers.get('ledger')!(null, null);
+		const put = handlers.get('put')!({ path: '/a.txt', expect: null, stamp: { version: { A: 1 }, changed: 1 } }, new Blob(['from A']).stream());
+		release();
+		await new Promise((r) => setTimeout(r, 100));
+		expect(gate.busy).toBe(true);
+		settle();
+		await put;
+		await until(() => !gate.busy, 5000, 'answering device free');
+		expect(await readText(b, '/a.txt')).toBe('from A');
+		expect(known.get('/a.txt')?.version).toEqual({ A: 1 });
 	});
 
 	describe('connection lost in the middle of a transfer', () => {

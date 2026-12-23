@@ -7,7 +7,7 @@ import { hiddenData } from '../sync/versions.js';
 import type { Tree } from '../sync/tree.js';
 import { FilesError } from '../entry.js';
 import { normalize } from '../path.js';
-import type { Json, Rpc } from './rpc.js';
+import type { Handler, Json, Rpc } from './rpc.js';
 import { inScope, intersect } from './scope.js';
 import { baseOf, bump, compare, fromWire as ledgerFromWire, goneApart, isPlain, joined, later, snapshotOf, stampOf, toWire as ledgerToWire, type Entry, type Ledger, type Stamp } from './ledger.js';
 
@@ -140,6 +140,8 @@ export function serve(rpc: Pick<Rpc, 'handle'>, { tree, gate, onWrite, scope, al
 	// A guest's deletions go into the trash, not into the earlier versions
 	const trashing = trash ? treeSide({ ...tree, remove: trash, keep: undefined }, { onWrite, log }) : side;
 	let holding = false;
+	/** The connection has ended: a request still waiting then (for the sign-in) must not take the device any more */
+	let ended = false;
 	// The ledger of the running session: what its steps leave here is noted with the version that came along
 	let ledger: Ledger | null = null;
 	let unsaved = 0;
@@ -153,16 +155,32 @@ export function serve(rpc: Pick<Rpc, 'handle'>, { tree, gate, onWrite, scope, al
 		ledger.set(path, entry);
 		unsaved++;
 	};
-	const release = () => {
-		void keepLedger(true).catch((e: unknown) => log?.('serve.ledgerFailed', { error: e instanceof Error ? e.message : String(e) }));
-		ledger = null;
-		if (holding) {
-			log?.('serve.end', { ms: gate.held });
-			gate.leave();
-		}
-		holding = false;
+	// Steps still at work (a file moving into place): the session is over only after them. Freed earlier, what arrived
+	// was here without its version, and the next session took it for a change made here – a conflict nobody made
+	const steps = new Set<Promise<unknown>>();
+	const step = (handler: Handler): Handler => (...args) => {
+		if (ended) throw new Error('Connection closed');
+		const running = Promise.resolve(handler(...args));
+		const settled = running.catch(() => {}).finally(() => steps.delete(settled));
+		steps.add(settled);
+		return running;
 	};
+	let releasing: Promise<void> | null = null;
+	const release = () =>
+		(releasing ??= (async () => {
+			while (steps.size) await Promise.all(steps);
+			await keepLedger(true).catch((e: unknown) => log?.('serve.ledgerFailed', { error: e instanceof Error ? e.message : String(e) }));
+			ledger = null;
+			if (holding) {
+				log?.('serve.end', { ms: gate.held });
+				gate.leave();
+			}
+			holding = false;
+		})().finally(() => (releasing = null)));
 	rpc.handle('begin', async () => {
+		// The driver begins anew: its session before is over
+		if (holding) await release();
+		if (ended) throw new Error('Connection closed');
 		// Refused: the log says which session is in the way and for how long already
 		const busy = gate.busy ? { busyWith: gate.holder || '?', busyFor: gate.held } : {};
 		holding = gate.enter(who?.() ?? '');
@@ -174,8 +192,7 @@ export function serve(rpc: Pick<Rpc, 'handle'>, { tree, gate, onWrite, scope, al
 		return { value };
 	});
 	rpc.handle('end', async (params) => {
-		await keepLedger(true);
-		release();
+		await release();
 		if (params) onEnd?.(params as unknown as SessionSummary);
 	});
 	rpc.handle('snapshot', async () => {
@@ -189,7 +206,7 @@ export function serve(rpc: Pick<Rpc, 'handle'>, { tree, gate, onWrite, scope, al
 	});
 	// Versions both sides agreed on without a step here (the same content, a conflict decided for this side's file,
 	// a deletion passed on): taken over only where the path is still as the driver saw it
-	rpc.handle('note', async (params) => {
+	rpc.handle('note', step(async (params) => {
 		if (!ledger || !Array.isArray(params)) return;
 		for (const { path, expect, was, stamp: raw } of params as unknown as Note[]) {
 			const stamp = stampOf(raw);
@@ -201,7 +218,7 @@ export function serve(rpc: Pick<Rpc, 'handle'>, { tree, gate, onWrite, scope, al
 			if (state) noted(path, { state, ...(here ? {} : { gone: true as const }), ...stamp });
 		}
 		await keepLedger();
-	});
+	}));
 	rpc.handle('hash', async (params) => ({ value: await side.hash((params as string[]).filter(reachable)) }));
 	rpc.handle('get', async (params) => {
 		// Gone since the plan (or no longer taking part): the asking side skips the step (`isGone`)
@@ -209,7 +226,7 @@ export function serve(rpc: Pick<Rpc, 'handle'>, { tree, gate, onWrite, scope, al
 		const file = await tree.read(params as string);
 		return { value: stateToJson(stateOf(file)), download: file.stream() };
 	});
-	rpc.handle('put', async (params, upload) => {
+	rpc.handle('put', step(async (params, upload) => {
 		const { path, keep, expect, stamp } = params as { path: string; keep?: string; expect: FileState | null; stamp?: unknown };
 		if (!upload) throw new Error(`No content: ${path}`);
 		if (!reachable(path)) {
@@ -223,14 +240,14 @@ export function serve(rpc: Pick<Rpc, 'handle'>, { tree, gate, onWrite, scope, al
 		if (version && !('stale' in reply)) noted(path, { state: reply.state, ...version });
 		await keepLedger();
 		return { value };
-	});
-	rpc.handle('mkdir', async (params) => {
+	}));
+	rpc.handle('mkdir', step(async (params) => {
 		const { path, stamp } = typeof params === 'string' ? { path: params, stamp: null } : (params as { path: string; stamp?: unknown });
 		await side.mkdir(within(path));
 		const version = stampOf(stamp);
 		if (version) noted(path, { state: DIR, ...version });
-	});
-	rpc.handle('remove', async (params) => {
+	}));
+	rpc.handle('remove', step(async (params) => {
 		const { path, kind, expect, stamp } = params as { path: string; kind: FileState['kind']; expect: FileState | null; stamp?: unknown };
 		within(path);
 		if (keep?.(path)) throw new Error(`Kept: ${path}`);
@@ -239,15 +256,18 @@ export function serve(rpc: Pick<Rpc, 'handle'>, { tree, gate, onWrite, scope, al
 		const was = ledger?.get(path)?.state ?? expect;
 		if (version && outcome === 'done' && was) noted(path, { state: was, gone: true, ...version });
 		return { value: outcome };
-	});
-	rpc.handle('rename', async (params) => {
+	}));
+	rpc.handle('rename', step(async (params) => {
 		const { from, to, expect } = params as { from: string; to: string; expect: FileState | null };
 		within(from);
 		within(to);
 		if (keep?.(from)) throw new Error(`Kept: ${from}`);
 		return { value: await side.rename(from, to, expect) };
-	});
-	return release;
+	}));
+	return () => {
+		ended = true;
+		void release();
+	};
 }
 
 /** Passes at most `max` bytes on, then fails as a full storage does */

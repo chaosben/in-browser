@@ -26,10 +26,10 @@ export function lockedHub(admit: (entry: Entry) => boolean) {
 	return { point, outside, inside: meetingNetwork({ origin: () => 'ws://hub', connect: (url) => point.connect(url, true), retry: 50 }) };
 }
 
-/** A meeting point in memory and a network of devices that meet there */
-export function hub(): Network {
+/** A meeting point in memory and a network of devices that meet there; `retry`: shorter waits before calling again */
+export function hub(retry?: number): Network {
 	const point = memoryMeetingPoint();
-	return meetingNetwork({ origin: () => 'ws://test', connect: point.connect });
+	return meetingNetwork({ origin: () => 'ws://test', connect: point.connect, retry });
 }
 
 let pairs = 0;

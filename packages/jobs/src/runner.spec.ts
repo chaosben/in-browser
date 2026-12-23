@@ -48,6 +48,8 @@ describe('JobRunner', () => {
 		let now = Date.now();
 		const runner = new JobRunner({ store, net: net({ [a]: FEED('A'), [b]: new Error('boom') }), device: { id: 'node1', name: 'Server' }, now: () => now });
 		await runner.tick();
+		// Its sign of life comes first: a page asks only an executor it knows
+		expect(writes[0]).toBe(devicePath('node1'));
 		const done = JSON.parse(files[pathOf(a)]);
 		expect(done).toMatchObject({ extra: 'kept', result: { title: 'A' } });
 		// One kind's error doesn't stop the pass: it is the job's error, the next job was done
