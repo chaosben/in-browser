@@ -100,6 +100,64 @@ test('plays a folder, keeps it as a playlist and changes the playlist', async ({
 	await shot(page, 'media-player-playlist');
 });
 
+test('Start Page widget: name, symbol and controls never lie over each other, and the sound outlives a change of view', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 900 });
+	await page.goto('/media-player');
+	await holiday(page);
+	// Music in both views, a quarter and the least width; the pictures beside them
+	await page.evaluate(async () => {
+		let dir = await (await navigator.storage.getDirectory()).getDirectoryHandle('files');
+		for (const name of ['.apps', 'start']) dir = await dir.getDirectoryHandle(name, { create: true });
+		const put = async (folder: FileSystemDirectoryHandle, name: string, value: unknown) => {
+			const writable = await (await folder.getFileHandle(name, { create: true })).createWritable();
+			await writable.write(JSON.stringify(value));
+			await writable.close();
+		};
+		const widgets = await dir.getDirectoryHandle('widgets', { create: true });
+		const items: object[] = [];
+		const add = async (id: string, path: string, view: string, x: number, w: number) => {
+			await put(widgets, `${id}.json`, { format: 'start-widget', version: 1, type: 'media', title: id, config: { path, view, seconds: 5 } });
+			items.push({ id, x, y: 0, w, h: 28 });
+		};
+		await add('compact', '/Holiday/3 waves.wav', 'compact', 0, 3);
+		await add('narrow', '/Holiday/3 waves.wav', 'compact', 3, 2);
+		await add('music', '/Holiday/3 waves.wav', 'picture', 5, 2);
+		await add('pictures', '/Holiday/1 beach.png', 'picture', 7, 5);
+		await put(dir, 'layout.json', { format: 'start-layout', version: 2, pages: [{ id: 'a', name: '', density: 'normal', items }] });
+	});
+	await page.goto('/start');
+	for (const id of ['compact', 'narrow', 'music']) {
+		const card = page.locator(`[data-widget="${id}"] > section`);
+		const box = async (selector: string) => (await card.locator(selector).boundingBox())!;
+		await expect(card.locator('[data-media-title]')).toHaveText('3 waves.wav');
+		const [head, title, controls] = [await box('header'), await box('[data-media-title]'), await box('[data-media-controls]')];
+		expect(title.y, id).toBeGreaterThanOrEqual(head.y + head.height);
+		expect(controls.y, id).toBeGreaterThanOrEqual(title.y + title.height);
+		// Every button can be hit where it is: inside the card, nothing over it
+		for (const button of await card.locator('[data-media-controls] button').all()) await button.click({ trial: true });
+		await card.locator('h2').click({ trial: true });
+	}
+
+	// The picture plays: its controls come with the mouse and go again
+	const pictures = page.locator('[data-widget="pictures"]');
+	await expect(pictures.getByRole('img', { name: '1 beach.png' })).toBeVisible();
+	const controls = pictures.locator('[data-media-controls]');
+	await expect(controls).toHaveCSS('opacity', '0');
+	await pictures.getByRole('img', { name: '1 beach.png' }).hover({ position: { x: 60, y: 20 } });
+	await expect(controls).toHaveCSS('opacity', '1');
+	await shot(page, 'start-media');
+	await expect(controls).toHaveCSS('opacity', '0', { timeout: 5000 });
+
+	// Another view keeps the element that plays
+	const audio = page.locator('[data-widget="compact"] audio');
+	await audio.evaluate((el) => el.setAttribute('data-same', ''));
+	await page.locator('[data-widget="compact"]').getByRole('button', { name: 'Actions for “compact”' }).click();
+	await page.getByRole('menuitem', { name: 'View' }).click();
+	await page.getByRole('menuitem', { name: /Picture \(default\)/ }).click();
+	await expect(page.locator('[data-widget="compact"]').getByText('3 waves.wav')).toBeVisible();
+	await expect(audio).toHaveAttribute('data-same', '');
+});
+
 test('a paired phone steers the player and shows the current picture from its own copy', async ({ browser }) => {
 	test.setTimeout(150_000);
 	const laptopContext = await browser.newContext({ locale: 'en-US', viewport: { width: 1280, height: 800 } });

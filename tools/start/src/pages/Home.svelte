@@ -533,9 +533,12 @@
 		const head = card?.querySelector<HTMLElement>('header');
 		const content = card?.querySelector<HTMLElement>('[data-content]');
 		if (!card || !head || !content) return;
-		// Head, content (as high as it needs: without filling the body), the body's padding below and the border
+		const file = board.files.get(id);
+		const flush = !!file && 'widget' in file && widgetKind(file.widget.type)?.flush;
+		// Head, content (as high as it needs: without filling the body), the body's padding below (a `flush` kind's is
+		// part of its content) and the border
 		content.style.minHeight = '0';
-		const px = head.offsetHeight + content.offsetHeight + CARD[current.density].bodyPad + 2;
+		const px = head.offsetHeight + content.offsetHeight + (flush ? 0 : CARD[current.density].bodyPad) + 2;
 		content.style.minHeight = '';
 		const h = Math.min(MAX_ROWS, Math.max(MIN_ROWS, Math.ceil((px + GAP_PX) / ROW_PX)));
 		run(() => board.resize(id, { h }))();

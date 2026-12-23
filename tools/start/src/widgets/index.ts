@@ -34,6 +34,8 @@ export interface WidgetKind {
 	views: readonly string[];
 	/** Its titles and names can wrap in full (`config.wrap`): whether they do without a choice; missing: nothing to wrap */
 	wraps?: boolean;
+	/** Its content reaches the card's edges (a picture); it sets the padding of `CARD` itself where it needs one */
+	flush?: boolean;
 	/** Its height when added, in rows of the grid */
 	rows: number;
 }
@@ -46,7 +48,7 @@ export const WIDGET_KINDS: readonly WidgetKind[] = [
 	{ type: 'feed', icon: 'icon-[material-symbols-light--rss-feed]', defaults: () => ({ feeds: [], count: DEFAULT_COUNT, every: DEFAULT_EVERY }), component: FeedWidget, setUp: true, views: ['text', 'titles', 'images', 'tiles'], wraps: true, rows: 63 },
 	{ type: 'recent', icon: 'icon-[material-symbols-light--history]', defaults: () => ({ count: 10 }), component: RecentWidget, setUp: false, views: ['list', 'tiles'], wraps: false, rows: 42 },
 	{ type: 'folder', icon: 'icon-[material-symbols-light--folder-outline]', defaults: () => ({ path: '/' }), component: FolderWidget, setUp: true, views: ['list', 'tiles'], wraps: false, rows: 49 },
-	{ type: 'media', icon: 'icon-[material-symbols-light--play-circle-outline]', defaults: () => ({ seconds: 5 }), component: MediaWidget, setUp: true, views: ['picture', 'compact'], wraps: false, rows: 42 },
+	{ type: 'media', icon: 'icon-[material-symbols-light--play-circle-outline]', defaults: () => ({ seconds: 5 }), component: MediaWidget, setUp: true, views: ['picture', 'compact'], wraps: false, flush: true, rows: 42 },
 	{ type: 'note', icon: 'icon-[material-symbols-light--sticky-note-2-outline]', defaults: () => ({}), component: NoteWidget, setUp: false, views: [], rows: 28 },
 	{ type: 'status', icon: 'icon-[material-symbols-light--monitor-heart-outline]', defaults: () => ({}), component: StatusWidget, setUp: false, views: ['detailed', 'compact'], rows: 35 }
 ];

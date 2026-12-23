@@ -17,9 +17,11 @@
 		/** A click on the picture (full screen: show the controls) */
 		onclick?: (e: MouseEvent) => void;
 		ondblclick?: (e: MouseEvent) => void;
+		/** Music without its symbol and name (the page shows them itself) */
+		bare?: boolean;
 	}
 
-	let { player, dark = false, muted = false, onclick, ondblclick }: Props = $props();
+	let { player, dark = false, muted = false, onclick, ondblclick, bare = false }: Props = $props();
 	const t = $derived(mediaMessages());
 
 	/** The pictures shown: the one coming (loading, then on top) and the one before it under it */
@@ -145,13 +147,16 @@
 			onended={() => player.ended()}
 			onerror={() => player.unplayable()}
 		></audio>
-		<div class="flex max-w-full flex-col items-center gap-2 p-4 text-center">
-			<span class="icon-[material-symbols-light--music-note] size-20 opacity-60" aria-hidden="true"></span>
-			<span class="max-w-full truncate text-lg">{current?.name}</span>
-		</div>
+		{#if !bare}
+			<div class="flex max-w-full flex-col items-center gap-2 p-4 text-center">
+				<span class="icon-[material-symbols-light--music-note] size-20 opacity-60" aria-hidden="true"></span>
+				<span class="max-w-full truncate text-lg">{current?.name}</span>
+			</div>
+		{/if}
 	{/if}
 	{#if player.failed && current}
-		<div class="absolute inset-x-0 bottom-4 flex justify-center px-4">
+		<!-- At the top: controls may lie over the lower edge -->
+		<div class="absolute inset-x-0 top-4 flex justify-center px-4">
 			<p role="status" class="rounded bg-black/70 px-3 py-1 text-sm text-white">{t.cannotPlay(current.name)}</p>
 		</div>
 	{/if}

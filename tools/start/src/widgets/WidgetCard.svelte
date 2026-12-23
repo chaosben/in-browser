@@ -67,9 +67,9 @@
 			<h2 class={['min-w-0 flex-1 truncate font-medium', card.title]}>{title}</h2>
 			<MoreButton name={title} class={touch ? '' : 'opacity-60 hover:opacity-100'} entries={menu} />
 		</header>
-		<div class={['min-h-0 flex-1 overflow-y-auto', card.body]}>
+		<div class={['min-h-0 flex-1 overflow-y-auto', !kind?.flush && card.body]}>
 			<!-- At least as high as the body: a note's field fills it -->
-			<div data-content class="flex min-h-full flex-col pt-1">
+			<div data-content class={['flex min-h-full flex-col', !kind?.flush && 'pt-1']}>
 				{#if widget && kind}
 					<kind.component {id} {widget} {density} />
 				{:else}

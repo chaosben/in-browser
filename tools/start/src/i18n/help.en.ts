@@ -66,9 +66,9 @@ const help = {
 		items: {
 			views: {
 				title: 'How a widget shows its content',
-				text: '“View” (tab “Widget” or the widget’s menu) offers what fits the widget: links as rows, in columns or as tiles; tools as tiles or rows; feeds with text, as titles only (each with its time today, else its day), with pictures or as tiles; recently opened documents and a folder as a list or tiles; the state of the suite and the weather detailed or compact; a search with one field, one field per search, or the fields side by side; media with the picture or compact (only the name and the controls, for music). Every widget keeps its own view, on all your devices.',
+				text: '“View” (tab “Widget” or the widget’s menu) offers what fits the widget: links as rows, in columns or as tiles; tools as tiles or rows; feeds with text, as titles only (each with its time today, else its day), with pictures or as tiles; recently opened documents and a folder as a list or tiles; the state of the suite and the weather detailed or compact; a search with one field, one field per search, or the fields side by side; media with the picture or compact (only the name and the controls). Every widget keeps its own view, on all your devices.',
 				options: {
-					wrap: { label: '“Wrap text”', text: 'Below the views, for feeds, links, tools, recently opened documents, a folder and media (its compact view). On: titles and names are shown in full, over as many lines as they need – the widget scrolls more. Off: they are cut to one line (two or three in some views). On by default for feeds, off for the others. A feed entry’s text stays shortened either way.' }
+					wrap: { label: '“Wrap text”', text: 'Below the views, for feeds, links, tools, recently opened documents, a folder and media (the name of the music, and its compact view). On: titles and names are shown in full, over as many lines as they need – the widget scrolls more. Off: they are cut to one line (two or three in some views). On by default for feeds, off for the others. A feed entry’s text stays shortened either way.' }
 				},
 				tip: 'Turn “Wrap text” on where you miss the end of a name, above all on a phone or tablet, where no pointer can show the rest.'
 			},
@@ -115,7 +115,7 @@ const help = {
 			},
 			media: {
 				title: 'Media',
-				text: 'Plays the pictures, videos and music of a folder, a playlist or a single file – “Choose folder …” or “Choose file …” in the settings, with the “Picture duration” (5 seconds by default). Pictures alone run as a slideshow by themselves, without sound; videos and music start when you click play. The list starts again at its end (“Repeat”), a single file over and over; “Shuffle” mixes it. The button at the right of the controls shows it on the whole screen. Its menu has “Open in Media Player” and “Show in Files”. Playing ends when you leave the start page.',
+				text: 'Plays the pictures, videos and music of a folder, a playlist or a single file – “Choose folder …” or “Choose file …” in the settings, with the “Picture duration” (5 seconds by default). Pictures alone run as a slideshow by themselves, without sound; videos and music start when you click play. The list starts again at its end (“Repeat”), a single file over and over; “Shuffle” mixes it. A picture or video fills the widget; its controls appear over the lower edge when you move the mouse over it or tap it, and stay while it is paused. Music shows its name with the controls always below it. The button at the right of the controls shows it on the whole screen. Its menu has “Open in Media Player” and “Show in Files”. Playing ends when you leave the start page.',
 				link: { href: '/help/media-player', label: 'The Media Player' }
 			},
 			note: {
