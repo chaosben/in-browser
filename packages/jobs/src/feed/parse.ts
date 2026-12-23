@@ -25,7 +25,7 @@ export interface Feed {
 
 /** Larger input is refused before reading */
 export const MAX_FEED_BYTES = 2 * 1024 * 1024;
-export const MAX_ENTRIES = 40;
+export const MAX_ENTRIES = 100;
 const MAX_TITLE = 200;
 const MAX_SUMMARY = 240;
 const MAX_ELEMENTS = 50_000;
@@ -247,6 +247,13 @@ function atomLink(el: El, base: string): string | null {
 	const links = elements(el).filter((c) => local(c.name) === 'link');
 	const alternate = links.find((l) => !l.attrs.rel || l.attrs.rel === 'alternate') ?? links[0];
 	return webLink(alternate?.attrs.href, base);
+}
+
+/** The feed with as many of its entries, from the first, as fit into `max` characters of JSON */
+export function fitFeed(feed: Feed, max: number): Feed {
+	let size = JSON.stringify({ ...feed, entries: [] }).length;
+	const over = feed.entries.findIndex((e) => (size += JSON.stringify(e).length + 1) > max);
+	return over < 0 ? feed : { ...feed, entries: feed.entries.slice(0, over) };
 }
 
 /** Reads a feed; `url` is where it came from (relative links); throws `NotAFeed` */

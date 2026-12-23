@@ -127,7 +127,7 @@ const help: typeof enHelp = {
 		items: {
 			add: {
 				title: 'Feeds hinzufügen',
-				text: 'Gib in den Einstellungen eines Feed-Widgets die Adresse eines RSS- oder Atom-Feeds ein (https://…) und wähle „Hinzufügen“. Er wird sofort probiert: Der Dialog nennt den Namen des Feeds und die Zahl seiner Einträge, oder warum er nicht gelesen werden kann. Ein Widget kann mehrere Feeds zeigen, gemischt und das Neueste zuerst; „Angezeigte Einträge“ legt fest, wie viele.',
+				text: 'Gib in den Einstellungen eines Feed-Widgets die Adresse eines RSS- oder Atom-Feeds ein (https://…) und wähle „Hinzufügen“. Er wird sofort probiert: Der Dialog nennt den Namen des Feeds und die Zahl seiner Einträge, oder warum er nicht gelesen werden kann. Ein Widget kann mehrere Feeds zeigen, gemischt und das Neueste zuerst; „Angezeigte Einträge“ legt fest, wie viele (5 bis 100, Standard 8). Ein Feed enthält oft nur seine neuesten 10 bis 50 Einträge; für mehr nimm mehrere Feeds in ein Widget.',
 				options: {
 					browser: { label: 'Von diesem Browser abgeholt', text: 'Manche Feed-Server lassen Webseiten ihre Feeds lesen – die gehen überall, ohne alles Weitere, solange die Startseite offen ist.' },
 					hub: { label: 'Von deinem Hub abgeholt', text: 'Die meisten Server lassen Webseiten ihre Feeds nicht lesen (etwa vier von fünf). Die holt dein Hub ab, und die Einträge erreichen mit dem Sync alle deine Geräte – auch während kein Browser offen ist. Dieser Browser merkt sich, welche Server das sind, und versucht es dort erst nach 30 Tagen wieder (nach einem Tag, wenn er den Feed schon einmal lesen konnte) oder sofort, wenn du den Feed noch einmal hinzufügst.' },

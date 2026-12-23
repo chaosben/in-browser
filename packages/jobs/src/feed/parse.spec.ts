@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decodeFeed, MAX_FEED_BYTES, NotAFeed, parseFeed } from './parse.js';
+import { decodeFeed, fitFeed, MAX_FEED_BYTES, NotAFeed, parseFeed } from './parse.js';
 
 const RSS = `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE rss [<!ENTITY boom "&boom;&boom;">]>
@@ -61,5 +61,16 @@ describe('parseFeed', () => {
 		expect(() => decodeFeed(new Uint8Array(MAX_FEED_BYTES + 1))).toThrow(NotAFeed);
 		const latin1 = new Uint8Array([...new TextEncoder().encode('<?xml version="1.0" encoding="ISO-8859-1"?><t>'), 0xe4, ...new TextEncoder().encode('</t>')]);
 		expect(decodeFeed(latin1)).toContain('<t>ä</t>');
+	});
+
+	it('keeps the newest entries that fit instead of refusing a long feed', () => {
+		const items = Array.from({ length: 150 }, (_, i) => `<item><title>${i}</title><link>https://a.example/${'x'.repeat(900)}${i}</link></item>`);
+		const feed = parseFeed(`<rss><channel><title>Long</title>${items.join('')}</channel></rss>`, 'https://a.example/');
+		expect(feed.entries).toHaveLength(100);
+		const fitted = fitFeed(feed, 64 * 1024);
+		expect(JSON.stringify(fitted).length).toBeLessThanOrEqual(64 * 1024);
+		expect(fitted.entries.length).toBeGreaterThan(50);
+		expect(fitted.entries[0].title).toBe('0');
+		expect(fitFeed(feed, 1024 * 1024)).toBe(feed);
 	});
 });
