@@ -1,17 +1,20 @@
 import { SvelteMap } from 'svelte/reactivity';
+import { loadJson, storeJson } from '@in-browser/brand/storage.js';
 import { FilesError, list, readText, remove, watch, write } from '@in-browser/files/fs.js';
 import { askDevice } from '@in-browser/files/p2p/p2p.svelte.js';
 import type { Json } from '@in-browser/files/p2p/rpc.js';
 import { DEVICES, JOB_FORMAT, JOBS_ROOT, jobPath, parseExecutor, parseJob, type Executor, type Job, type JobError } from './job.js';
-import { careOf, clampEvery, keyOf, wantedAt, wantsRefresh, type Care } from './frame.js';
+import { isBlocked, noted, parseDirect, type Direct } from './blocked.js';
+import { careOf, clampEvery, isDue, keyOf, wantedAt, wantsRefresh, type Care } from './frame.js';
 import { kindOf } from './kinds/index.js';
-import { JobFailure, type Kind, type Net } from './kinds/kind.js';
+import { BLOCKED, JobFailure, type Kind, type Net } from './kinds/kind.js';
 import { JobRunner, type JobStore, type Outcome } from './runner.js';
 
 // Jobs for the tools of a page: `want` keeps a job (its file) as long as the page shows it, `view` gives its result
 // and why there is none, `ask` gets a result now – directly where the kind allows it, else from a hub on the live
 // channel `jobs` (a shortcut, never needed: without an answer the file way stays). While a page watches, the browser
-// itself does those of its jobs that nobody looks after, where the kind allows it (a feed whose server lets it).
+// itself does those of its jobs that nobody looks after, where the kind allows it (a feed whose server lets it). A
+// server that keeps web pages out is asked once and remembered (`blocked.ts`).
 
 /** The live channel jobs are asked on (answered by the hub, `packages/hub/src/jobs.ts`) */
 export const JOBS_CHANNEL = 'jobs';
@@ -37,14 +40,40 @@ const store: JobStore = {
 	remove: (path) => remove(path)
 };
 
+/** What this browser knows of servers read directly (`blocked.ts`) */
+const DIRECT_KEY = 'jobs:direct';
+const BLOCKED_ERROR: JobError = { code: 'unreachable', detail: BLOCKED };
+
+/**
+ * After a failed fetch: is the server there and only keeps web pages out? A request whose answer the page can't read
+ * gets through then; it fails too when the browser is offline or the server is gone (or forbids even that).
+ */
+async function keepsPagesOut(url: string, timeout: number): Promise<boolean> {
+	const stop = new AbortController();
+	const timer = setTimeout(() => stop.abort(), timeout);
+	try {
+		// Never from the cache: that would answer offline too
+		await fetch(url, { mode: 'no-cors', cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: stop.signal });
+		return true;
+	} catch {
+		return false;
+	} finally {
+		clearTimeout(timer);
+		// The content is of no use
+		stop.abort();
+	}
+}
+
 /** Fetching from the page: only what the server lets web pages read, without cookies */
 export const browserNet: Net = {
-	async get(url, { maxBytes, timeout }) {
+	async get(url, { maxBytes, timeout, mayBlock }) {
 		let response: Response;
 		try {
 			response = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(timeout) });
-		} catch {
-			// The server keeps web pages out (or isn't there): a browser can't tell which
+		} catch (e) {
+			// The error doesn't tell whether the server keeps web pages out or isn't there
+			const late = e instanceof DOMException && e.name === 'TimeoutError';
+			if (mayBlock && !late && (await keepsPagesOut(url, timeout))) throw new JobFailure('unreachable', BLOCKED);
 			throw new JobFailure('unreachable', 'browser');
 		}
 		if (!response.ok) throw new JobFailure('unreachable', `HTTP ${response.status}`);
@@ -89,6 +118,8 @@ class Jobs {
 	now = $state(Date.now());
 	/** Jobs this page wants (path → kind and every) */
 	private readonly used = new Map<string, { kind: string; every: number }>();
+	/** Which servers let this browser read them, kept per device */
+	private direct: Direct = parseDirect(loadJson<unknown>(DIRECT_KEY, null));
 	private readonly runner = new JobRunner({
 		store,
 		net: browserNet,
@@ -97,10 +128,17 @@ class Jobs {
 		only: (kind, key) => {
 			const path = jobPath(kind, key);
 			const use = this.used.get(path);
-			return !!use && kindOf(kind)?.browser === true && careOf(this.executors, kind, use.every, Date.now()).state !== 'cared';
+			const now = Date.now();
+			if (!use || !kindOf(kind)?.browser || careOf(this.executors, kind, use.every, now).state === 'cared') return false;
+			if (!isBlocked(this.direct, `${kind}/${key}`, now)) return true;
+			// Known to fail: said without asking the server again
+			const job = this.files.get(path);
+			if (!job || isDue(job, use.every, undefined, now)) this.own.set(path, BLOCKED_ERROR);
+			return false;
 		},
 		onOutcome: (kind, key, outcome) => {
 			const path = jobPath(kind, key);
+			this.note(kind, key, outcome);
 			if ('error' in outcome) this.own.set(path, outcome.error);
 			else this.own.delete(path);
 		},
@@ -140,6 +178,15 @@ class Jobs {
 	private work() {
 		if (document.visibilityState !== 'visible' || !this.used.size) return;
 		this.runner.tick().catch((e: unknown) => console.warn('[jobs]', e));
+	}
+
+	/** Remembers whether the server let this browser read it (read again first: other tabs write too) */
+	private note(kind: string, key: string, outcome: Outcome) {
+		const read = 'result' in outcome;
+		if (!read && outcome.error.detail !== BLOCKED) return;
+		const before = parseDirect(loadJson<unknown>(DIRECT_KEY, null));
+		this.direct = noted(before, `${kind}/${key}`, read ? 'read' : 'blocked', Date.now());
+		if (this.direct !== before) storeJson(DIRECT_KEY, this.direct);
 	}
 
 	private async loadExecutors() {
@@ -188,7 +235,11 @@ class Jobs {
 		const kind = kindOf(kindName);
 		const request = kind?.normalize(raw);
 		if (!kind || !request) return;
-		const path = jobPath(kind.kind, keyOf(request));
+		const key = keyOf(request);
+		const path = jobPath(kind.kind, key);
+		const { [`${kind.kind}/${key}`]: known, ...others } = parseDirect(loadJson<unknown>(DIRECT_KEY, null));
+		this.direct = others;
+		if (known) storeJson(DIRECT_KEY, others);
 		this.used.delete(path);
 		this.own.delete(path);
 		this.files.set(path, null);
@@ -216,15 +267,19 @@ class Jobs {
 
 	/**
 	 * A result now: the browser itself where the kind allows it, else a hub that knows the kind and is connected
-	 * (live channel `jobs`). An existing job file gets the result too.
+	 * (live channel `jobs`). An existing job file gets the result too. A server known to keep web pages out isn't tried
+	 * from here, unless `fresh` (the user adds the feed).
 	 */
-	async ask(kindName: string, raw: unknown): Promise<Outcome> {
+	async ask(kindName: string, raw: unknown, { fresh = false } = {}): Promise<Outcome> {
 		const kind = kindOf(kindName);
 		const request = kind?.normalize(raw);
 		if (!kind || !request) return { error: { code: 'refused', detail: 'request' } };
 		let outcome: Outcome = { error: { code: 'unreachable', detail: 'none' } };
-		if (kind.browser) {
+		const key = keyOf(request);
+		if (kind.browser && !fresh && isBlocked(this.direct, `${kind.kind}/${key}`, Date.now())) outcome = { error: BLOCKED_ERROR };
+		else if (kind.browser) {
 			outcome = await new JobRunner({ store, net: browserNet, kinds: [kind], keepErrors: true }).answer(kind.kind, request);
+			this.note(kind.kind, key, outcome);
 			if ('result' in outcome) {
 				this.own.delete(jobPath(kind.kind, keyOf(request)));
 				return outcome;

@@ -26,6 +26,7 @@ export const feedKind: Kind<FeedRequest, Feed> = {
 		const answer = await net.get(request.url, {
 			maxBytes: MAX_FEED_BYTES,
 			timeout: 20_000,
+			mayBlock: true,
 			accept: 'application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.5'
 		});
 		try {

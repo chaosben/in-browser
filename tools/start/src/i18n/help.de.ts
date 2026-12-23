@@ -130,7 +130,7 @@ const help: typeof enHelp = {
 				text: 'Gib in den Einstellungen eines Feed-Widgets die Adresse eines RSS- oder Atom-Feeds ein (https://…) und wähle „Hinzufügen“. Er wird sofort probiert: Der Dialog nennt den Namen des Feeds und die Zahl seiner Einträge, oder warum er nicht gelesen werden kann. Ein Widget kann mehrere Feeds zeigen, gemischt und das Neueste zuerst; „Angezeigte Einträge“ legt fest, wie viele.',
 				options: {
 					browser: { label: 'Von diesem Browser abgeholt', text: 'Manche Feed-Server lassen Webseiten ihre Feeds lesen – die gehen überall, ohne alles Weitere, solange die Startseite offen ist.' },
-					hub: { label: 'Von deinem Hub abgeholt', text: 'Die meisten Server lassen Webseiten ihre Feeds nicht lesen (etwa vier von fünf). Die holt dein Hub ab, und die Einträge erreichen mit dem Sync alle deine Geräte – auch während kein Browser offen ist.' },
+					hub: { label: 'Von deinem Hub abgeholt', text: 'Die meisten Server lassen Webseiten ihre Feeds nicht lesen (etwa vier von fünf). Die holt dein Hub ab, und die Einträge erreichen mit dem Sync alle deine Geräte – auch während kein Browser offen ist. Dieser Browser merkt sich, welche Server das sind, und versucht es dort erst nach 30 Tagen wieder (nach einem Tag, wenn er den Feed schon einmal lesen konnte) oder sofort, wenn du den Feed noch einmal hinzufügst.' },
 					none: { label: 'Keins von beiden', text: 'Ohne Hub bleibt so ein Feed leer, und das Widget sagt es, mit einem Link zur Hilfe zum Hub.' }
 				},
 				tip: 'Sagt das Widget „Diesen Feed kann nur ein Hub abholen“, richte einen Hub auf einem Rechner ein, der immer läuft – er hält auch deine Dateien synchron, während deine Browser geschlossen sind.',

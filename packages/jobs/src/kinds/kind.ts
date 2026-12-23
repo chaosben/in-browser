@@ -5,8 +5,12 @@ import type { JobError } from '../job.js';
 
 /** The one way a kind reaches the network: only public https addresses (checked where it runs), size and time capped */
 export interface Net {
-	get(url: string, options: { maxBytes: number; timeout: number; accept?: string }): Promise<{ bytes: Uint8Array; type: string; url: string }>;
+	/** `mayBlock`: the server may keep web pages out – a browser then finds out whether it does (`BLOCKED`) */
+	get(url: string, options: { maxBytes: number; timeout: number; accept?: string; mayBlock?: boolean }): Promise<{ bytes: Uint8Array; type: string; url: string }>;
 }
+
+/** The detail of an `unreachable` whose server is there but keeps web pages out (only a browser says it) */
+export const BLOCKED = 'blocked';
 
 /** A failed run, in the words of `JobError` */
 export class JobFailure extends Error {

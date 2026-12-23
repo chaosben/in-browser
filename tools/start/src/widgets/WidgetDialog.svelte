@@ -115,7 +115,7 @@
 		newFeed = '';
 		if (!feeds.includes(url)) feeds.push(url);
 		checks[url] = m.feed.checking;
-		const outcome = await jobs.ask('feed', request);
+		const outcome = await jobs.ask('feed', request, { fresh: true });
 		if ('result' in outcome) {
 			const feed = outcome.result as Feed;
 			checks[url] = m.feed.found(feed.title || url, feed.entries.length);

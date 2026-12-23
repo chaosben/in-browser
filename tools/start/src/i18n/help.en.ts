@@ -133,7 +133,7 @@ const help = {
 				text: 'In the settings of a feeds widget, enter the address of an RSS or Atom feed (https://…) and choose “Add”. It is tried at once: the dialog says the feed’s name and number of entries, or why it can’t be read. A widget can show several feeds, mixed and newest first; “Entries shown” sets how many.',
 				options: {
 					browser: { label: 'Fetched by this browser', text: 'Some feed servers let web pages read their feeds – those work everywhere, without anything else, while the start page is open.' },
-					hub: { label: 'Fetched by your hub', text: 'Most servers keep web pages from reading their feeds (about four of five). Your hub fetches those, and the entries reach all your devices with the sync – also while no browser is open.' },
+					hub: { label: 'Fetched by your hub', text: 'Most servers keep web pages from reading their feeds (about four of five). Your hub fetches those, and the entries reach all your devices with the sync – also while no browser is open. This browser remembers which servers those are and tries them again only after 30 days (after a day if it could read the feed before), or at once when you add the feed again.' },
 					none: { label: 'Neither', text: 'Without a hub such a feed stays empty, and the widget says so, with a link to the help on the hub.' }
 				},
 				tip: 'If the widget says “Only a hub can fetch this feed”, set up a hub on a computer that is always on – it also keeps your files in sync while your browsers are closed.',
