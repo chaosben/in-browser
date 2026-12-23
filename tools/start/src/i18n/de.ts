@@ -156,6 +156,7 @@ const de: Messages = {
 		compass,
 		wind: (force: number, speed: string, from: number | null) =>
 			`Windstärke ${force}${from === null ? '' : ` aus ${compass[from]}`} (${speed} km/h)`,
+		temps: (now: string, low: string | null, high: string | null) => `Jetzt ${now}${low === null ? '' : `, heute ${low} bis ${high}`}`,
 		rain: (percent: number) => `Regen ${percent} %`,
 		source: 'Wetterdaten: Open-Meteo',
 		codes: {

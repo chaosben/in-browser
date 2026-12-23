@@ -53,6 +53,20 @@ export function weatherEveryFor(request: WeatherRequest, widgets: readonly (Widg
 	return times.length ? Math.min(...times) : DEFAULT_WEATHER_EVERY;
 }
 
+/**
+ * The degrees from `low` to `high` as a scale of at most `room` numbers: all of them, else evenly left out – never
+ * the lowest, `now` and the highest
+ */
+export function temperatureScale(low: number, now: number, high: number, room: number): number[] {
+	const all = Array.from({ length: high - low + 1 }, (_, i) => low + i);
+	for (let step = 1; step <= all.length; step++) {
+		const near = (n: number, to: number, by: number) => Math.abs(n - to) < by;
+		const scale = all.filter((n) => n === low || n === now || n === high || ((n - low) % step === 0 && !near(n, high, step) && !near(n, now, step / 2)));
+		if (scale.length <= room) return scale;
+	}
+	return [...new Set([low, now, high])];
+}
+
 /** Upper bounds of the wind forces 0–11 in km/h; from the last one on it is 12 */
 const BEAUFORT = [1, 6, 12, 20, 29, 39, 50, 62, 75, 89, 103, 118];
 export const windForce = (kmh: number): number => BEAUFORT.filter((limit) => kmh >= limit).length;

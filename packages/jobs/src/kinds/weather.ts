@@ -37,7 +37,7 @@ export function forecastUrl({ lat, lon }: WeatherRequest): string {
 		timezone: 'auto',
 		timeformat: 'unixtime',
 		forecast_days: '8',
-		forecast_hours: '24'
+		forecast_hours: '25'
 	});
 	return `${WEATHER_HOST}/v1/forecast?${query}`;
 }
@@ -58,10 +58,11 @@ export function readForecast(raw: unknown): Weather {
 	const column = (table: Record<string, unknown[]> | undefined, name: string) => (Array.isArray(table?.[name]) ? table[name] : []);
 	const hourTimes = column(r.hourly, 'time');
 	const dayTimes = column(r.daily, 'time');
+	// A chance of rain is given for the hour before its time: that of 13–14 h stands at 14 h (so one hour more is asked)
 	const hours = hourTimes.slice(0, 24).flatMap((time, i) => {
 		const temp = column(r.hourly, 'temperature_2m')[i];
 		const code = column(r.hourly, 'weather_code')[i];
-		return isNum(time) && isNum(temp) && isNum(code) ? [{ time, temp, code, rain: orZero(column(r.hourly, 'precipitation_probability')[i]), day: column(r.hourly, 'is_day')[i] !== 0, ...windOf(column(r.hourly, 'wind_speed_10m')[i], column(r.hourly, 'wind_direction_10m')[i]) }] : [];
+		return isNum(time) && isNum(temp) && isNum(code) ? [{ time, temp, code, rain: orZero(column(r.hourly, 'precipitation_probability')[i + 1]), day: column(r.hourly, 'is_day')[i] !== 0, ...windOf(column(r.hourly, 'wind_speed_10m')[i], column(r.hourly, 'wind_direction_10m')[i]) }] : [];
 	});
 	const days = dayTimes.slice(0, 8).flatMap((time, i) => {
 		const max = column(r.daily, 'temperature_2m_max')[i];

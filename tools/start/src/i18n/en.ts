@@ -158,6 +158,8 @@ const en = {
 		/** `from`: the compass point, null when it is calm or not known */
 		wind: (force: number, speed: string, from: number | null) =>
 			`Wind force ${force}${from === null ? '' : ` from ${compass[from]}`} (${speed} km/h)`,
+		/** `low`/`high`: null without a forecast of the day */
+		temps: (now: string, low: string | null, high: string | null) => `Now ${now}${low === null ? '' : `, today ${low} to ${high}`}`,
 		rain: (percent: number) => `Rain ${percent} %`,
 		source: 'Weather data: Open-Meteo',
 		codes: {

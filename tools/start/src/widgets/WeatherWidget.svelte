@@ -6,7 +6,7 @@
 	import { jobs } from '@in-browser/jobs/client.svelte.js';
 	import type { Weather } from '@in-browser/jobs/kinds/weather.js';
 	import { board } from '#lib/model/board.svelte.js';
-	import { compassPoint, completeWeather, hiddenParts, placeOf, weatherEveryFor, weatherRequest, windForce, type WeatherPart } from '#lib/model/weather.js';
+	import { compassPoint, completeWeather, hiddenParts, placeOf, temperatureScale, weatherEveryFor, weatherRequest, windForce, type WeatherPart } from '#lib/model/weather.js';
 	import { intlLocale, m } from '#lib/i18n/index.js';
 	import WeatherIcon, { type Sky } from './WeatherIcon.svelte';
 	import { viewOf, type WidgetProps } from './index.js';
@@ -73,6 +73,16 @@
 	let width = $state(0);
 	/** How many columns of `min` px have room, with the gap of 4 px */
 	const columns = (min: number) => Math.max(1, Math.floor((width + 4) / (min + 4)));
+	/** The scale of the day's temperatures beside the picture: as many numbers as have room (widths by the count of
+	 *  characters); `small`: only with the one now set smaller */
+	function temperatures(low: number, now: number, high: number) {
+		const picture = { compact: 36, normal: 48, roomy: 64 }[density] + 12;
+		const size = { compact: 24, normal: 30, roomy: 36 }[density];
+		const cell = Math.max(`${low}`.length, `${high}`.length) * 7.7 + 6;
+		const room = (px: number) => 1 + Math.floor((width - picture - degrees(now).length * px * 0.7) / cell);
+		const small = room(size) < new Set([low, now, high]).size;
+		return { small, scale: temperatureScale(low, now, high, room(small ? 18 : size)) };
+	}
 	/** The next 24 hours, evenly apart */
 	const step = $derived([1, 2, 3, 4, 6, 8].find((hours) => 24 / hours <= columns(42)) ?? 12);
 
@@ -103,24 +113,33 @@
 	<p class="text-sm opacity-70">{view?.error ? m.weather.failed : m.weather.waiting}</p>
 {:else}
 	{@const now = look(weather.now.code)}
-	{@const today = weather.days[0]}
+	<!-- The day and hour it is now, also in a forecast some hours old -->
+	{@const today = weather.days.findLast((d) => d.time * 1000 <= jobs.now) ?? weather.days[0]}
+	{@const hour = weather.hours.findLast((h) => h.time * 1000 <= jobs.now) ?? weather.hours[0]}
 	{@const wind = windOf(weather.now.wind, weather.now.from)}
+	{@const temp = Math.round(weather.now.temp)}
+	{@const low = today ? Math.min(Math.round(today.min), temp) : null}
+	{@const high = today ? Math.max(Math.round(today.max), temp) : null}
+	{@const temps = m.weather.temps(degrees(temp), low === null ? null : degrees(low), high === null ? null : degrees(high))}
+	{@const row = temperatures(low ?? temp, temp, high ?? temp)}
 	<div class="flex min-w-0 flex-col gap-3" bind:clientWidth={width}>
 		<div class="flex items-center gap-3">
 			<WeatherIcon sky={now.sky} day={weather.now.day} label={now.text} class={[nowSize, 'shrink-0']} />
 			<div class="min-w-0 flex-1">
-				<p class="flex items-baseline gap-2">
-					<span class={[tempSize, 'font-light']}>{degrees(weather.now.temp)}</span>
-					{#if today}<span class="text-sm opacity-70">{span(today)}</span>{/if}
+				<!-- The degrees of the day as a scale, the one it is now set off -->
+				<p class="flex w-fit items-baseline gap-1.5 whitespace-nowrap" title={temps} role="img" aria-label={temps}>
+					{#each row.scale as n (n)}
+						{#if n === temp}<span class={[row.small ? 'text-lg' : tempSize, 'font-medium']}>{degrees(n)}</span>{:else}<span class="text-xs tabular-nums opacity-60">{n}</span>{/if}
+					{/each}
 				</p>
 				<p class="truncate text-sm">{now.text} · {place.name}</p>
-				{#if shows('wind') || (shows('rain') && today)}
+				{#if shows('wind') || (shows('rain') && hour)}
 					<p class="text-xs opacity-70">
 						{#if shows('wind')}
 							{@render arrow(wind.from)}
 							{wind.text}
 						{/if}
-						{#if shows('rain') && today}{shows('wind') ? '· ' : ''}{m.weather.rain(today.rain)}{/if}
+						{#if shows('rain') && hour}{shows('wind') ? '· ' : ''}{m.weather.rain(hour.rain)}{/if}
 					</p>
 				{/if}
 			</div>
