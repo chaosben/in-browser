@@ -5,6 +5,7 @@
 import type { Database, SqlValue } from 'sql.js';
 import {
 	OLD_MERGE_MARKER,
+	UNKNOWN_VALUE,
 	MAX_SCHEMA,
 	MIN_SCHEMA,
 	bookmarkKey,
@@ -48,6 +49,7 @@ function rows(db: Database, sql: string): Row[] {
 
 const num = (v: SqlValue) => (v === null ? null : Number(v));
 const str = (v: SqlValue) => (v === null ? null : String(v));
+const known = (v: SqlValue) => (v === UNKNOWN_VALUE ? null : str(v));
 
 function hasColumn(db: Database, table: string, column: string): boolean {
 	return rows(db, `PRAGMA table_info("${table}")`).some((r) => r[1] === column);
@@ -55,6 +57,14 @@ function hasColumn(db: Database, table: string, column: string): boolean {
 
 function tables(db: Database): Set<string> {
 	return new Set(rows(db, "SELECT name FROM sqlite_master WHERE type = 'table'").map((r) => String(r[0])));
+}
+
+/**
+ * Whether JW Library's version of January 2027 or later made the database: the same schema number (16), but built
+ * anew, with the time of its installation in `_sqlx_migrations`
+ */
+export function isNewFormat(db: Database): boolean {
+	return tables(db).has('_sqlx_migrations');
 }
 
 export function schemaOf(db: Database): number {
@@ -83,13 +93,15 @@ export function readData(db: Database): JwlData {
 			language: num(r[7]),
 			type: Number(r[8]),
 			title: str(r[9]),
-			specialty: str(r[10]),
-			edition: str(r[11])
+			specialty: known(r[10]),
+			edition: known(r[11])
 		};
 		if (loc.keySymbol === OLD_MERGE_MARKER) continue;
 		const key = locKey(loc);
 		locById.set(Number(r[0]), key);
-		out.locations.set(key, loc);
+		// Two rows may be the same place (one with the placeholder, one without): a title is kept
+		const same = out.locations.get(key);
+		out.locations.set(key, same && loc.title === null ? same : loc);
 	}
 
 	// Highlights and their ranges
@@ -387,7 +399,8 @@ export function writeData(db: Database, data: JwlData, options: WriteOptions): M
 			})
 		);
 
-		// Files: two with the same path get one named after its key; the hash goes back as it came
+		// Files: flat, without the folder newer versions keep them in; two with the same path get one named after its
+		// key; the hash goes back as it came
 		const mediaId = new Map<string, number>();
 		const mediaPath = new Map<string, string>();
 		const usedPaths = new Set<string>();
@@ -395,7 +408,7 @@ export function writeData(db: Database, data: JwlData, options: WriteOptions): M
 			'INSERT INTO IndependentMedia (IndependentMediaId, OriginalFilename, FilePath, MimeType, Hash) VALUES (?,?,?,?,?)',
 			[...data.media.keys()].sort(byString).map((hash, i) => {
 				const m = data.media.get(hash)!;
-				let path = m.path;
+				let path = m.path.slice(m.path.lastIndexOf('/') + 1);
 				if (usedPaths.has(path)) path = uuidOf(hash);
 				usedPaths.add(path);
 				mediaId.set(hash, i + 1);

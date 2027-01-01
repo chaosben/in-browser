@@ -47,8 +47,8 @@ export interface WriteJob {
 	name: string;
 	deviceName: string;
 	data: JwlData;
-	/** A database JW Library made (`JwlFile.database`): schema, triggers and metadata come from it; null for a new
-	 * file (JW Library's schema 16) */
+	/** A database JW Library made (`JwlFile.database`): schema, triggers and metadata come from it, unless it is in
+	 * the format since January 2027; null for a new file (JW Library's schema 16) */
 	template: Uint8Array | null;
 	files: Map<string, Blob>;
 }

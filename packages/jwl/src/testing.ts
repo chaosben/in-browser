@@ -1,9 +1,11 @@
 // Fixtures of the browser specs that write real files: an empty database with JW Library's schema, and a small
 // backup's data with its files.
 
+import { zipSync } from 'fflate';
 import initSqlJs from 'sql.js';
 import sqlWasmUrl from 'sql.js/dist/sql-wasm-browser.wasm?url';
 import schema from './schema-v16.sql?raw';
+import { readJwl } from './jwl-file.js';
 import { emptyData, locKey, noteTarget, playlistKey, playlistTarget, tagKey, type JwlData, type Location } from './model.js';
 
 export async function template(): Promise<Uint8Array> {
@@ -18,6 +20,29 @@ export async function template(): Promise<Uint8Array> {
 	const bytes = db.export();
 	db.close();
 	return bytes;
+}
+
+/** A written backup as JW Library makes it since January 2027: placeholders, media in a folder, the unique index that
+ * ignores case, its table of migrations, manifest version 2 */
+export async function inNewFormat(blob: Blob): Promise<Blob> {
+	const { database, manifest, files, data } = await readJwl(blob);
+	const SQL = await initSqlJs({ locateFile: () => sqlWasmUrl });
+	const db = new SQL.Database(database);
+	db.exec(`DROP INDEX IX_Location_Media;
+		CREATE UNIQUE INDEX IX_Location_Key ON Location (COALESCE(KeySymbol, '') COLLATE NOCASE, COALESCE(MepsLanguage, ''), COALESCE(DocumentId, ''), COALESCE(Track, ''),
+			COALESCE(BookNumber, ''), COALESCE(ChapterNumber, ''), COALESCE(Specialty, '') COLLATE NOCASE, COALESCE(Edition, '') COLLATE NOCASE, IssueTagNumber, Type);
+		CREATE TABLE _sqlx_migrations (version BIGINT PRIMARY KEY, installed_on TIMESTAMP NOT NULL);
+		INSERT INTO _sqlx_migrations VALUES (1, '2027-01-01 15:01:21');
+		UPDATE Location SET Specialty = '?UNKNOWN?', Edition = '?UNKNOWN?' WHERE BookNumber IS NULL;
+		UPDATE IndependentMedia SET FilePath = 'independent-media/' || FilePath;
+		UPDATE PlaylistItem SET ThumbnailFilePath = 'independent-media/' || ThumbnailFilePath;`);
+	const entries: Record<string, Uint8Array> = {
+		'manifest.json': new TextEncoder().encode(JSON.stringify({ ...manifest, version: 2 })),
+		'userData.db': db.export()
+	};
+	db.close();
+	for (const [key, file] of files) entries[`independent-media/${data.media.get(key)!.path}`] = new Uint8Array(await file.arrayBuffer());
+	return new Blob([zipSync(entries) as BlobPart]);
 }
 
 export const doc: Location = { book: null, chapter: null, document: 7, track: null, issue: 20260100, keySymbol: 'w', language: 2, type: 0, title: 'Article', specialty: null, edition: null };

@@ -13,6 +13,12 @@ export const MAX_SCHEMA = 16;
 /** The hidden location in-browser put into merged backups until 2026-11-26: never data, dropped when read */
 export const OLD_MERGE_MARKER = 'in-browser-merge';
 
+/**
+ * What JW Library writes into `Specialty` and `Edition` since January 2027 where it knows neither – older versions
+ * (and the new one in some rows) leave them empty. Read as empty, so a place is the same in files of both.
+ */
+export const UNKNOWN_VALUE = '?UNKNOWN?';
+
 export interface Location {
 	book: number | null;
 	chapter: number | null;
@@ -27,14 +33,17 @@ export interface Location {
 	edition: string | null;
 }
 
-/** A location's natural key: everything but its title (specialty and edition empty when missing) */
+/**
+ * A location's natural key: everything but its title (specialty and edition empty when missing), texts in lower
+ * case – JW Library's unique index `IX_Location_Key` (since January 2027) ignores case too
+ */
 export type LocKey = string;
 
 const n = (v: number | null) => (v === null ? '-' : String(v));
 const s = (v: string | null) => (v === null ? '-' : v);
 
 export function locKey(l: Location): LocKey {
-	return [s(l.keySymbol), n(l.language), n(l.book), n(l.chapter), n(l.document), n(l.track), l.issue, l.type, l.specialty ?? '', l.edition ?? ''].join('|');
+	return [s(l.keySymbol), n(l.language), n(l.book), n(l.chapter), n(l.document), n(l.track), l.issue, l.type, l.specialty ?? '', l.edition ?? ''].join('|').toLowerCase();
 }
 
 export interface BlockRange {

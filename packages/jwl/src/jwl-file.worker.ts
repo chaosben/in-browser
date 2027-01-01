@@ -8,7 +8,7 @@ import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import schema from './schema-v16.sql?raw';
 import { ZipOut, defaultThumbnail, localIso, unzipBlob } from './archive.js';
-import { JwlFormatError, readData, verify, writeData } from './database.js';
+import { JwlFormatError, isNewFormat, readData, verify, writeData } from './database.js';
 import type { FileReply, FileRequest, JwlManifest, ReadResult, WriteJob } from './jwl-file.js';
 import { foldWal } from './wal.js';
 
@@ -81,7 +81,7 @@ async function read(file: Blob): Promise<ReadResult> {
 async function write(job: WriteJob) {
 	const now = new Date();
 	const SQL = await engine();
-	const db = job.template ? new SQL.Database(job.template) : emptyDatabase(SQL);
+	const db = targetDatabase(SQL, job.template);
 	let database: Uint8Array;
 	let paths: Map<string, string>;
 	try {
@@ -125,6 +125,19 @@ async function write(job: WriteJob) {
 	await zip.whole('default_thumbnail.png', await defaultThumbnail());
 	await zip.whole(DATABASE, database);
 	await zip.end();
+}
+
+/**
+ * The database a file is written into: a copy of the template. Files are always written in the format from before
+ * January 2027 (.claude/rules/jwl.md), so a template in the newer one gives way to an empty database – its content
+ * is replaced anyway, and the installation noted in it belongs to the device that made it.
+ */
+function targetDatabase(SQL: SqlJsStatic, template: Uint8Array | null) {
+	if (!template) return emptyDatabase(SQL);
+	const db = new SQL.Database(template);
+	if (!isNewFormat(db)) return db;
+	db.close();
+	return emptyDatabase(SQL);
 }
 
 /** A database as JW Library makes it, without data (a new file): its whole schema, `LastModified` set before the
