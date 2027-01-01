@@ -1,7 +1,7 @@
 {
 	"name": "@in-browser/text-editor",
 	"private": true,
-	"license": "MIT",
+	"license": "GPL-3.0-only",
 	"type": "module",
 	"description": "Text Editor tool of in-browser (included as source code, route /text-editor)",
 	"exports": {

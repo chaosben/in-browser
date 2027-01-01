@@ -100,5 +100,10 @@ and testing by Benjamin, much of the implementation written together with Claude
 
 ## License
 
-[MIT](LICENSE). Bundled third-party software and its licenses are listed in
+Copyright © 2026 Benjamin Schwarze
+
+[GNU General Public License, version 3](LICENSE) (`GPL-3.0-only`): use, change and pass it on freely; whoever passes
+it on, changed or not, does so under the same license and with the source code. It comes without any warranty.
+Versions up to commit `284d5d3` were published under the MIT License. Bundled third-party software and its licenses
+are listed in
 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).

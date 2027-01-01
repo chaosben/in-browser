@@ -1,7 +1,7 @@
 {
 	"name": "@in-browser/brand",
 	"private": true,
-	"license": "MIT",
+	"license": "GPL-3.0-only",
 	"type": "module",
 	"description": "Shared brand components of in-browser (included as source code)",
 	"exports": {

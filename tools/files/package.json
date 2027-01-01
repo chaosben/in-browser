@@ -1,7 +1,7 @@
 {
 	"name": "@in-browser/files-app",
 	"private": true,
-	"license": "MIT",
+	"license": "GPL-3.0-only",
 	"type": "module",
 	"description": "Files tool of in-browser: file manager of the shared browser file system (included as source code, route /files)",
 	"exports": {

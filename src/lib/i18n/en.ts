@@ -37,7 +37,7 @@ const en = {
 		devices: { title: 'Sync without a cloud', text: 'from device to device' },
 		offline: { title: 'Installable & offline', text: 'works without internet, too' },
 		encrypted: { title: 'Encrypted folders', text: 'gocryptfs and Cryptomator, unlocked right in the browser' },
-		openSource: { title: 'Open source', text: 'MIT license', link: 'Source code on GitHub' }
+		openSource: { title: 'Open source', text: 'GNU GPL version 3', link: 'Source code on GitHub' }
 	},
 
 	footer: {

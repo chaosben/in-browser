@@ -1,7 +1,7 @@
 {
 	"name": "@in-browser/hub",
 	"private": true,
-	"license": "MIT",
+	"license": "GPL-3.0-only",
 	"type": "module",
 	"description": "Always-on device for the P2P sync of in-browser: runs in Node, keeps the files in a folder (bundled and served by the site, see .claude/rules/hub.md)",
 	"exports": {

@@ -34,7 +34,7 @@ const de: Messages = {
 		devices: { title: 'Sync ohne Cloud', text: 'von Gerät zu Gerät' },
 		offline: { title: 'Installierbar & offline', text: 'läuft auch ohne Internet' },
 		encrypted: { title: 'Verschlüsselte Ordner', text: 'gocryptfs und Cryptomator, direkt im Browser entsperrt' },
-		openSource: { title: 'Open Source', text: 'MIT-Lizenz', link: 'Quellcode auf GitHub' }
+		openSource: { title: 'Open Source', text: 'GNU GPL Version 3', link: 'Quellcode auf GitHub' }
 	},
 
 	footer: {

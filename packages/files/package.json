@@ -1,7 +1,7 @@
 {
 	"name": "@in-browser/files",
 	"private": true,
-	"license": "MIT",
+	"license": "GPL-3.0-only",
 	"type": "module",
 	"description": "Shared file system of in-browser in the browser storage (OPFS), file dialog, sync with a folder on disk (included as source code)",
 	"exports": {

@@ -1,7 +1,7 @@
 {
 	"name": "@in-browser/screen-capture",
 	"private": true,
-	"license": "MIT",
+	"license": "GPL-3.0-only",
 	"type": "module",
 	"description": "Screen Capture tool of in-browser (included as source code, routes under /screen-capture)",
 	"exports": {

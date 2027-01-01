@@ -1,7 +1,7 @@
 {
 	"name": "@in-browser/pdf-editor",
 	"private": true,
-	"license": "MIT",
+	"license": "GPL-3.0-only",
 	"type": "module",
 	"description": "PDF Editor of in-browser: view, annotate, organize and fill in PDFs in place (included as source code, routes under /pdf-editor)",
 	"exports": {

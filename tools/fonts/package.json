@@ -1,7 +1,7 @@
 {
 	"name": "@in-browser/fonts",
 	"private": true,
-	"license": "MIT",
+	"license": "GPL-3.0-only",
 	"type": "module",
 	"description": "Fonts tool of in-browser: the user's own fonts for every tool (included as source code, route /fonts)",
 	"exports": {

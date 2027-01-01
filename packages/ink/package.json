@@ -1,7 +1,7 @@
 {
 	"name": "@in-browser/ink",
 	"private": true,
-	"license": "MIT",
+	"license": "GPL-3.0-only",
 	"type": "module",
 	"description": "Shared ink core of in-browser: strokes, shapes and pictures on pages, pen math (included as source code)",
 	"exports": {

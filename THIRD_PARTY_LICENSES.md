@@ -1,6 +1,6 @@
 # Third-party licenses
 
-The code in this repository is licensed under the [MIT License](LICENSE). The deployed site and the hub bundle
+The code in this repository is licensed under the [GNU GPL, version 3](LICENSE). The deployed site and the hub bundle
 the following third-party software. All of it is used unmodified. The full license texts ship with each package
 (see the source links).
 
@@ -17,7 +17,7 @@ the following third-party software. All of it is used unmodified. The full licen
 | [Phosphor Icons](https://phosphoricons.com) (`@iconify-json/ph`) | 1.2.2 (Iconify set) | MIT | © Phosphor Icons | icon picker | https://github.com/phosphor-icons/core |
 | [Tabler Icons](https://tabler.io/icons) (`@iconify-json/tabler`) | 1.2.46 (Iconify set) | MIT | © Paweł Kuna | icon picker | https://github.com/tabler/tabler-icons |
 | [client-zip](https://github.com/Touffy/client-zip) (`client-zip`) | 2.5.1 | MIT | © 2020 David Junger | Files | https://github.com/Touffy/client-zip |
-| [ws](https://github.com/websockets/ws) (`ws`) | 8.23.3 | MIT | © 2011 Einar Otto Stangvik, © 2013 Arnout Kazemier and contributors, © 2016 Luigi Pinca and contributors | meeting point outside the Worker (`packages/meet`): the dev server, and the hub's web server (bundled into the hub) | https://github.com/websockets/ws |
+| [ws](https://github.com/websockets/ws) (`ws`) | 8.23.4 | MIT | © 2011 Einar Otto Stangvik, © 2013 Arnout Kazemier and contributors, © 2016 Luigi Pinca and contributors | meeting point outside the Worker (`packages/meet`): the dev server, and the hub's web server (bundled into the hub) | https://github.com/websockets/ws |
 | [uqr](https://github.com/unjs/uqr) (`uqr`) | 0.1.3 | MIT | © Project Nayuki, © 2023 Anthony Fu | QR codes of pairing and sharing (`packages/files`) | https://github.com/unjs/uqr |
 | [bwip-js](https://github.com/metafloor/bwip-js) (`bwip-js`) | 4.11.4 | MIT | © 2011-2026 Mark Warren | Barcodes and QR codes (`packages/graphics`; PDF Editor, Screen Capture) | https://github.com/metafloor/bwip-js |
 | [CodeMirror](https://codemirror.net) (`@codemirror/*`, `@lezer/*`, `style-mod`, `crelt`, `w3c-keyname`, `@marijn/find-cluster-break`) | 6.x (exact versions in `package-lock.json`) | MIT | © 2016–2024 Marijn Haverbeke and others | Text Editor | https://github.com/codemirror |
@@ -49,15 +49,15 @@ the following third-party software. All of it is used unmodified. The full licen
 
 ## hub
 
-The sync process of the [hub](packages/hub/README.md) (`/hub/peer-<commit>.js`) bundles no third-party
-component: it reaches the other devices with Node's own WebSocket.
+The sync process of the [hub](packages/hub/README.md) (`/hub/peer-<commit>.js`) reaches the other devices with Node's
+own WebSocket. Its web server (a hub as the meeting point) bundles ws (MIT, table above).
 
 ## Mediabunny (MPL-2.0)
 
 Screen Capture (compiled and minified) includes Mediabunny unmodified,
 under the [Mozilla Public License 2.0](https://www.mozilla.org/en-US/MPL/2.0/). The source code of exactly this
 version is available at https://github.com/Vanilagy/mediabunny/tree/v1.66.0. The MPL applies to Mediabunny's files
-only; it does not extend to the rest of this project.
+only; it does not extend to the rest of this project, and it allows the combination with code under the GPL.
 
 ## Apache-2.0: Material Symbols, PDF.js
 
